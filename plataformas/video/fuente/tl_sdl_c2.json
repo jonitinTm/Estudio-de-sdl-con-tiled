@@ -1,0 +1,452 @@
+{
+ "num": 2,
+ "titulo": "Dijkstra y A*",
+ "serie": "SDL3 · TILED · BOX2D 3  ·  ENEMIGOS CON PATHFINDING  ·  4 CLASES",
+ "badge": "AI",
+ "total": 305.136,
+ "escenas": [
+  {
+   "id": "s2_portada",
+   "tipo": "portada",
+   "titulo": "Dijkstra y A*",
+   "num": 2,
+   "objetivos": [
+    [
+     "Casillas con coste",
+     1
+    ],
+    [
+     "Dijkstra y la cola de prioridad",
+     1
+    ],
+    [
+     "A*: F = G + H",
+     2
+    ],
+    [
+     "Las tres heurísticas",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Clase dos. BFS encuentra el camino con menos pasos, pero en un juego no todos los pasos cuestan lo mismo.",
+     "start": 0.9,
+     "end": 7.3213333333333335
+    },
+    {
+     "text": "Hoy verás Dijkstra, que tiene en cuenta el coste de cada casilla, y A estrella, que además apunta hacia el objetivo y es mucho más rápido.",
+     "start": 7.8213333333333335,
+     "end": 15.693333333333333
+    },
+    {
+     "text": "Es justo lo que usarán tus dos enemigos.",
+     "start": 16.193333333333335,
+     "end": 18.625333333333334
+    }
+   ],
+   "end": 20.525333333333332
+  },
+  {
+   "id": "s2_coste",
+   "tipo": "demo",
+   "titulo": "No todas las casillas cuestan igual",
+   "demo": "sdl_dij",
+   "archivo": "Pathfinding.cpp",
+   "code": "int Pathfinding::MovementCost(int x, int y)\n{\n    if (!IsWalkable(x, y)) return -1;   // pared\n    int gid = navLayer->Get(x, y);\n    if (gid == waterGid) return 5;       // agua\n    return 1;                            // suelo\n}",
+   "start": 20.525333333333332,
+   "frases": [
+    {
+     "text": "Imagina que tu mapa tiene agua. Se puede cruzar, pero es lenta. Para el enemigo, pisar agua cuesta cinco, y pisar suelo cuesta uno.",
+     "start": 21.42533333333333,
+     "end": 29.16933333333333
+    },
+    {
+     "text": "BFS no sabe nada de costes: cruza el agua sin pensarlo, porque para él todos los pasos valen uno. Es el camino de la izquierda.",
+     "start": 29.66933333333333,
+     "end": 37.562666666666665
+    },
+    {
+     "text": "Dijkstra suma el coste de cada casilla, y elige el camino más barato, aunque tenga más pasos. Rodea el agua, a la derecha.",
+     "start": 38.062666666666665,
+     "end": 45.422666666666665
+    },
+    {
+     "text": "Los costes los pintas en Tiled, en la capa de navegación, y MovementCost los traduce a números.",
+     "start": 45.922666666666665,
+     "end": 51.59733333333333
+    }
+   ],
+   "end": 53.49733333333333
+  },
+  {
+   "id": "s2_dijk",
+   "tipo": "codigo",
+   "titulo": "Dijkstra: la cola de prioridad",
+   "archivo": "Pathfinding.cpp",
+   "code": "std::priority_queue<std::pair<int, Vector2D>,\n    std::vector<std::pair<int, Vector2D>>,\n    std::greater<std::pair<int, Vector2D>>> frontierDijkstra;\nstd::vector<std::vector<int>> costSoFar;\n\n// para cada vecino n de la casilla (fx, fy):\nint move = MovementCost(nx, ny); if (move < 0) continue;\nint newCost = costSoFar[fx][fy] + move;\nif (!IsVisited(n) || newCost < costSoFar[nx][ny]) {\n    costSoFar[nx][ny] = newCost;\n    frontierDijkstra.push({ newCost, n });\n    breadcrumbs[nx][ny] = Vector2D(fx, fy);\n}",
+   "start": 53.49733333333333,
+   "frases": [
+    {
+     "text": "La diferencia clave: la frontera ya no es una cola normal, sino una cola de prioridad. Siempre sale la casilla más barata.",
+     "start": 54.39733333333333,
+     "end": 61.62933333333333,
+     "hl": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Ojo con std greater: por defecto, la priority queue saca el mayor. Con greater, saca el menor coste, que es lo que queremos.",
+     "start": 62.12933333333333,
+     "end": 69.57466666666666,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "costSoFar guarda, para cada casilla, lo que cuesta llegar hasta ella desde el enemigo.",
+     "start": 70.07466666666666,
+     "end": 75.25866666666666,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "El coste nuevo de un vecino es el coste hasta la casilla actual, más lo que cuesta pisar el vecino.",
+     "start": 75.75866666666666,
+     "end": 81.66799999999999,
+     "hl": [
+      8
+     ]
+    },
+    {
+     "text": "Y si el vecino es nuevo, o hemos encontrado una forma más barata de llegar a él, actualizamos su coste y lo metemos en la frontera.",
+     "start": 82.16799999999999,
+     "end": 89.65599999999999,
+     "hl": [
+      9,
+      10,
+      11,
+      12,
+      13
+     ]
+    }
+   ],
+   "end": 91.556
+  },
+  {
+   "id": "s2_ej",
+   "tipo": "calc",
+   "titulo": "Ejemplo: sumar costes",
+   "lines": [
+    [
+     "Camino A: 4 casillas de suelo",
+     1
+    ],
+    [
+     "Coste A = 1 + 1 + 1 + 1 = 4",
+     1
+    ],
+    [
+     "Camino B: 2 casillas de agua",
+     2
+    ],
+    [
+     "Coste B = 5 + 5 = 10",
+     2
+    ],
+    [
+     "Dijkstra → A (más barato)   ·   BFS → B (menos pasos)",
+     3
+    ]
+   ],
+   "start": 91.556,
+   "frases": [
+    {
+     "text": "Un ejemplo. Del enemigo al jugador hay dos caminos.",
+     "start": 92.456,
+     "end": 95.4
+    },
+    {
+     "text": "El de arriba tiene cuatro casillas de suelo: uno más uno más uno más uno, cuatro.",
+     "start": 95.9,
+     "end": 100.61466666666668
+    },
+    {
+     "text": "El de abajo tiene solo dos casillas, pero son de agua: cinco más cinco, diez.",
+     "start": 101.11466666666668,
+     "end": 105.68
+    },
+    {
+     "text": "Dijkstra elige el de arriba, coste cuatro, aunque tenga más pasos. BFS habría elegido el de abajo, porque solo cuenta pasos.",
+     "start": 106.18,
+     "end": 113.81733333333334
+    }
+   ],
+   "end": 115.71733333333334
+  },
+  {
+   "id": "s2_astar",
+   "tipo": "demo",
+   "titulo": "A*: apuntar hacia el objetivo",
+   "demo": "sdl_astar",
+   "archivo": "Pathfinding.cpp",
+   "code": "int g = costSoFar[fx][fy] + MovementCost(nx, ny);\nfloat h = n.distanceManhattan(destination);\n\ncostSoFar[nx][ny] = g;     // G: lo pagado\n// F = G + H: la prioridad\nfrontierAStar.push({ g + (int)h, n });",
+   "start": 115.71733333333334,
+   "frases": [
+    {
+     "text": "Dijkstra es correcto, pero explora en todas direcciones, incluso hacia donde no está el jugador. En un mapa grande, eso es mucho trabajo.",
+     "start": 116.61733333333335,
+     "end": 124.63866666666668
+    },
+    {
+     "text": "A estrella añade una idea: una estimación de lo que falta hasta el jugador. La llamamos H, la heurística.",
+     "start": 125.13866666666668,
+     "end": 131.26133333333334
+    },
+    {
+     "text": "La prioridad de cada casilla es F igual a G más H. G es lo que ya has pagado desde el enemigo, y H lo que crees que te falta.",
+     "start": 131.76133333333334,
+     "end": 139.804
+    },
+    {
+     "text": "Así, las casillas que van hacia el jugador salen antes de la cola, y la búsqueda avanza en su dirección. Fíjate en los contadores: A estrella visita muchas menos casillas.",
+     "start": 140.304,
+     "end": 150.608
+    },
+    {
+     "text": "Y lo importante: con una buena heurística, el camino sigue siendo el mejor.",
+     "start": 151.108,
+     "end": 155.31066666666666
+    }
+   ],
+   "end": 157.21066666666667
+  },
+  {
+   "id": "s2_heur",
+   "tipo": "calc",
+   "titulo": "Las tres heurísticas, con números",
+   "lines": [
+    [
+     "De (2, 5) a (6, 8):  dx = 4, dy = 3",
+     0
+    ],
+    [
+     "Manhattan = 4 + 3 = 7   ← tu mapa de casillas",
+     1
+    ],
+    [
+     "Euclídea = √(16 + 9) = 5   ← movimiento libre",
+     2
+    ],
+    [
+     "Al cuadrado = 16 + 9 = 25   ✗ exagera",
+     3
+    ]
+   ],
+   "start": 157.21066666666667,
+   "frases": [
+    {
+     "text": "Hay tres formas de calcular H. Usemos un ejemplo: del enemigo en dos, cinco, al jugador en seis, ocho. La diferencia es cuatro en x y tres en y.",
+     "start": 158.11066666666667,
+     "end": 167.19866666666667
+    },
+    {
+     "text": "Manhattan suma las dos diferencias: siete. Es lo que caminarías si solo puedes ir en horizontal y vertical, como en tu mapa. Es la que deberías usar.",
+     "start": 167.69866666666667,
+     "end": 176.57333333333332
+    },
+    {
+     "text": "La euclídea es la línea recta: la raíz de dieciséis más nueve, cinco. Útil si el enemigo se mueve en diagonal, como el volador.",
+     "start": 177.07333333333332,
+     "end": 184.71066666666667
+    },
+    {
+     "text": "Y la euclídea al cuadrado, sin raíz: veinticinco. Es rápida, pero exagera mucho lo que falta. Con ella, A estrella corre hacia el jugador, pero ya no garantiza el mejor camino.",
+     "start": 185.21066666666667,
+     "end": 195.45066666666668
+    }
+   ],
+   "end": 197.35066666666668
+  },
+  {
+   "id": "s2_errores",
+   "tipo": "comparar",
+   "titulo": "Errores típicos al programar A*",
+   "pares": [
+    [
+     "costSoFar[nx][ny] = g + (int)h;",
+     "costSoFar[nx][ny] = g;",
+     "guardar F",
+     1
+    ],
+    [
+     "std::priority_queue<std::pair<int, Vector2D>> q;",
+     "... std::greater<std::pair<int, Vector2D>>> q;",
+     "sin greater",
+     2
+    ],
+    [
+     "void ResetPath(start) { /* sin vaciar */ }",
+     "frontierAStar = decltype(frontierAStar)();",
+     "no vaciar",
+     3
+    ]
+   ],
+   "start": 197.35066666666668,
+   "frases": [
+    {
+     "text": "Estos son los tres errores que más se cometen al pasar de Dijkstra a A estrella.",
+     "start": 198.2506666666667,
+     "end": 202.58133333333336
+    },
+    {
+     "text": "Guardar F en costSoFar: la H se va sumando en cada paso y los costes se disparan. En costSoFar va solo G.",
+     "start": 203.08133333333336,
+     "end": 210.0146666666667
+    },
+    {
+     "text": "Usar std less, o no poner comparador: la cola saca el más caro primero, y el enemigo elige caminos absurdos.",
+     "start": 210.5146666666667,
+     "end": 217.51200000000003
+    },
+    {
+     "text": "Y no vaciar la frontera de A estrella en ResetPath: la búsqueda nueva se mezcla con la vieja.",
+     "start": 218.01200000000003,
+     "end": 223.28133333333335
+    }
+   ],
+   "end": 225.18133333333336
+  },
+  {
+   "id": "s2_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Si la heurística H vale siempre cero, ¿a qué se parece A estrella?",
+   "opciones": [
+    "A BFS",
+    "A Dijkstra",
+    "A ir en línea recta",
+    "No funciona"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 225.18133333333336,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Si la heurística H vale siempre cero, ¿a qué se parece A estrella?",
+     "start": 226.08133333333336,
+     "end": 231.2226666666667
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 231.7226666666667,
+     "end": 235.02933333333337,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: A Dijkstra.",
+     "start": 240.52933333333337,
+     "end": 243.08933333333337
+    },
+    {
+     "text": "Con H igual a cero, F es igual a G: es exactamente Dijkstra.",
+     "start": 243.58933333333337,
+     "end": 247.68533333333338
+    }
+   ],
+   "end": 249.58533333333338
+  },
+  {
+   "id": "s2_q2",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Tu mapa es de casillas, y el enemigo solo se mueve en horizontal y vertical. ¿Qué heurística usas?",
+   "opciones": [
+    "Manhattan",
+    "Euclídea al cuadrado",
+    "Ninguna",
+    "Aleatoria"
+   ],
+   "correcta": 0,
+   "revela": 2,
+   "start": 249.58533333333338,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Tu mapa es de casillas, y el enemigo solo se mueve en horizontal y vertical. ¿Qué heurística usas?",
+     "start": 250.4853333333334,
+     "end": 257.54666666666674
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 258.04666666666674,
+     "end": 261.3533333333334,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la A: Manhattan.",
+     "start": 266.8533333333334,
+     "end": 269.26400000000007
+    },
+    {
+     "text": "Manhattan mide exactamente los pasos sin obstáculos, y nunca exagera. Con ella, A estrella encuentra el mejor camino.",
+     "start": 269.76400000000007,
+     "end": 276.65466666666674
+    }
+   ],
+   "end": 278.5546666666667
+  },
+  {
+   "id": "s2_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 2",
+   "items": [
+    [
+     "Dijkstra: coste + cola de prioridad",
+     1
+    ],
+    [
+     "A*: F = G + H",
+     2
+    ],
+    [
+     "Manhattan · costSoFar = G",
+     3
+    ]
+   ],
+   "siguiente": "Clase 3 · El enemigo volador",
+   "start": 278.5546666666667,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 279.4546666666667,
+     "end": 280.3933333333334
+    },
+    {
+     "text": "Dijkstra suma el coste de cada casilla, con una cola de prioridad que saca siempre la más barata. Recuerda std greater.",
+     "start": 280.8933333333334,
+     "end": 288.18933333333337
+    },
+    {
+     "text": "A estrella ordena por F igual a G más H: lo pagado más lo que falta. Visita muchas menos casillas.",
+     "start": 288.68933333333337,
+     "end": 295.1106666666667
+    },
+    {
+     "text": "Para tu mapa, Manhattan. Y en costSoFar, solo G.",
+     "start": 295.6106666666667,
+     "end": 298.6826666666667
+    },
+    {
+     "text": "En la próxima clase usamos todo esto en tu primer enemigo: el que vuela.",
+     "start": 299.1826666666667,
+     "end": 303.23600000000005
+    }
+   ],
+   "end": 305.136
+  }
+ ]
+}

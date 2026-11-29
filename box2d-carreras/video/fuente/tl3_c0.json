@@ -1,0 +1,463 @@
+{
+ "num": 0,
+ "titulo": "Antes de empezar",
+ "total": 307.0586666666668,
+ "escenas": [
+  {
+   "id": "c0_portada",
+   "tipo": "portada",
+   "titulo": "Antes de empezar",
+   "num": 0,
+   "objetivos": [
+    [
+     "El bucle del juego",
+     1
+    ],
+    [
+     "Coordenadas de pantalla",
+     1
+    ],
+    [
+     "Cómo es el handout",
+     1
+    ],
+    [
+     "Leer su C++",
+     1
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Hola. Antes de entrar en la física, esta clase cero te da todo lo que necesitas para entender el resto del curso sin atascarte.",
+     "start": 0.9,
+     "end": 8.324
+    },
+    {
+     "text": "Veremos cómo funciona por dentro un juego en tiempo real, cómo son las coordenadas de la pantalla, cómo está organizado el handout, y cómo leer su código C++.",
+     "start": 8.824,
+     "end": 18.296
+    },
+    {
+     "text": "Si alguna vez, más adelante, algo no te cuadra, vuelve a esta clase. Aquí están las bases.",
+     "start": 18.796,
+     "end": 24.299999999999997
+    }
+   ],
+   "end": 26.199999999999996
+  },
+  {
+   "id": "c0_bucle",
+   "tipo": "demo",
+   "titulo": "El bucle del juego",
+   "demo": "bucle",
+   "code": "while (!WindowShouldClose())\n{\n    LeerInput();     // teclas\n    Actualizar();    // física + reglas\n    Dibujar();       // pantalla\n}",
+   "start": 26.199999999999996,
+   "frases": [
+    {
+     "text": "Un videojuego no es como una película. Es un bucle que se repite sesenta veces por segundo, siempre con los mismos tres pasos.",
+     "start": 27.099999999999994,
+     "end": 34.88666666666666
+    },
+    {
+     "text": "Primero, leer la entrada: qué teclas están pulsadas ahora mismo.",
+     "start": 35.38666666666666,
+     "end": 39.29066666666667,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Segundo, actualizar: mover las cosas, simular la física, comprobar las reglas del juego.",
+     "start": 39.79066666666667,
+     "end": 45.102666666666664,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "Y tercero, dibujar: pintar todo en su sitio nuevo.",
+     "start": 45.602666666666664,
+     "end": 48.58933333333333,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Cada vuelta del bucle es un frame. Mira el contador de la animación: en un segundo hay sesenta vueltas.",
+     "start": 49.08933333333333,
+     "end": 55.126666666666665
+    },
+    {
+     "text": "La física de Box2D vive en el segundo paso. Y como el bucle se repite tan rápido, pequeños cambios en cada frame se ven como movimiento continuo.",
+     "start": 55.626666666666665,
+     "end": 64.864
+    }
+   ],
+   "end": 66.76400000000001,
+   "archivo": "main.cpp"
+  },
+  {
+   "id": "c0_coords",
+   "tipo": "demo",
+   "titulo": "Coordenadas de pantalla",
+   "demo": "coords",
+   "code": "// (0, 0) = esquina superior izquierda\n// x crece hacia la derecha\n// y crece hacia ABAJO\n\nb2Vec2 arriba(0.0f, -1.0f);\nb2Vec2 abajo(0.0f, 1.0f);\nb2Vec2 derecha(1.0f, 0.0f);",
+   "start": 66.76400000000001,
+   "frases": [
+    {
+     "text": "En la pantalla, el punto cero, cero está arriba a la izquierda.",
+     "start": 67.66400000000002,
+     "end": 71.22666666666669
+    },
+    {
+     "text": "La x crece hacia la derecha, como en el colegio. Pero la y crece hacia abajo, al revés que en matemáticas.",
+     "start": 71.72666666666669,
+     "end": 77.7426666666667
+    },
+    {
+     "text": "Por eso, en todo el curso, arriba es la y negativa. Si quieres que algo suba, su velocidad en y es negativa.",
+     "start": 78.2426666666667,
+     "end": 84.83466666666669
+    },
+    {
+     "text": "Y en tu juego de carreras, el morro del coche, en su sistema local, apunta hacia cero, menos uno: hacia arriba.",
+     "start": 85.33466666666669,
+     "end": 91.50000000000003
+    },
+    {
+     "text": "Los ángulos también giran al revés de lo que esperas: un ángulo positivo gira en el sentido de las agujas del reloj.",
+     "start": 92.00000000000003,
+     "end": 98.67733333333337
+    }
+   ],
+   "end": 100.57733333333337,
+   "archivo": "Coordenadas"
+  },
+  {
+   "id": "c0_handout",
+   "tipo": "puntos",
+   "titulo": "Cómo está organizado el handout",
+   "items": [
+    [
+     "Application",
+     "crea los módulos y los llama en orden",
+     1
+    ],
+    [
+     "ModulePhysics",
+     "mundo de Box2D, cuerpos, Step, choques",
+     2
+    ],
+    [
+     "ModuleGame",
+     "tu juego: coche, circuito, reglas",
+     3
+    ],
+    [
+     "Fases",
+     "Start · PreUpdate · Update · PostUpdate · CleanUp",
+     4
+    ]
+   ],
+   "start": 100.57733333333337,
+   "frases": [
+    {
+     "text": "El handout de física divide el juego en módulos. Cada módulo se encarga de una cosa.",
+     "start": 101.47733333333338,
+     "end": 106.49066666666671
+    },
+    {
+     "text": "Application es el jefe: crea todos los módulos y llama a sus funciones en orden, en cada vuelta del bucle.",
+     "start": 106.99066666666671,
+     "end": 113.34800000000004
+    },
+    {
+     "text": "ModulePhysics es el que habla con Box2D: crea el mundo, los cuerpos, hace el Step, y escucha los choques.",
+     "start": 113.84800000000004,
+     "end": 120.33333333333337
+    },
+    {
+     "text": "ModuleGame, o la escena, es tu juego: crea el coche y el circuito, lee las teclas, y decide qué pasa cuando algo choca.",
+     "start": 120.83333333333337,
+     "end": 127.72400000000003
+    },
+    {
+     "text": "Y cada módulo tiene las mismas fases: Init y Start al arrancar, PreUpdate, Update y PostUpdate en cada frame, y CleanUp al cerrar.",
+     "start": 128.22400000000005,
+     "end": 136.6293333333334
+    }
+   ],
+   "end": 138.5293333333334
+  },
+  {
+   "id": "c0_flecha",
+   "tipo": "codigo",
+   "titulo": "Leer el C++ del handout",
+   "code": "PhysBody* body = App->physics->CreateRectangle(x, y, w, h);\n\nb2Vec2 v = body->body->GetLinearVelocity();\nfloat vx = v.x;              // punto: no es puntero\n\nfloat half = 0.5f;           // f = float\n\nvoid Car::Drive(float throttle) { ... }",
+   "start": 138.5293333333334,
+   "frases": [
+    {
+     "text": "Vamos a leer una línea típica del handout, palabra por palabra. App es un puntero a la aplicación.",
+     "start": 139.4293333333334,
+     "end": 145.36000000000007,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "La flecha se usa con punteros: App flecha physics significa el módulo de física que está dentro de la aplicación.",
+     "start": 145.86000000000007,
+     "end": 152.47333333333341,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Y CreateRectangle es una función de ese módulo, que crea un cuerpo y te devuelve un PhysBody.",
+     "start": 152.97333333333341,
+     "end": 158.5840000000001,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "El punto, en cambio, se usa con objetos que no son punteros, como un b2Vec2: v punto x.",
+     "start": 159.0840000000001,
+     "end": 164.75866666666676,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "La f después de un número, como en cero coma cinco f, solo indica que es un float, un número con decimales.",
+     "start": 165.25866666666676,
+     "end": 171.59466666666677,
+     "hl": [
+      6
+     ]
+    },
+    {
+     "text": "Y Car dos puntos dos puntos Drive significa: la función Drive que pertenece a la clase Car.",
+     "start": 172.09466666666677,
+     "end": 177.89733333333345,
+     "hl": [
+      8
+     ]
+    }
+   ],
+   "end": 179.79733333333346,
+   "archivo": "ModuleGame.cpp"
+  },
+  {
+   "id": "c0_physbody",
+   "tipo": "puntos",
+   "titulo": "PhysBody: el puente con Box2D",
+   "items": [
+    [
+     "PhysBody",
+     "puente entre tu juego y Box2D",
+     0
+    ],
+    [
+     "body",
+     "el b2Body real: fuerzas, impulsos",
+     1
+    ],
+    [
+     "width, height, GetPosition()",
+     "datos en píxeles para dibujar",
+     2
+    ],
+    [
+     "listener",
+     "a quién avisar en un choque",
+     3
+    ]
+   ],
+   "start": 179.79733333333346,
+   "frases": [
+    {
+     "text": "Una pieza que verás en todas partes es PhysBody. Es una clase pequeña del handout que hace de puente entre tu juego y Box2D.",
+     "start": 180.69733333333346,
+     "end": 188.48400000000012
+    },
+    {
+     "text": "Dentro guarda el b2Body de Box2D, el de verdad, al que le aplicas fuerzas e impulsos.",
+     "start": 188.98400000000012,
+     "end": 194.44533333333345
+    },
+    {
+     "text": "También guarda el ancho y el alto en píxeles, para dibujar, y funciones cómodas como GetPosition, que ya te da la posición en píxeles.",
+     "start": 194.94533333333345,
+     "end": 202.81733333333347
+    },
+    {
+     "text": "Y un listener: el módulo al que hay que avisar cuando este cuerpo choque.",
+     "start": 203.31733333333347,
+     "end": 207.09333333333348
+    },
+    {
+     "text": "Cuando en el código veas pbody flecha body, es eso: del PhysBody, saca el cuerpo de Box2D.",
+     "start": 207.59333333333348,
+     "end": 213.18266666666682
+    }
+   ],
+   "end": 215.08266666666682
+  },
+  {
+   "id": "c0_como",
+   "tipo": "puntos",
+   "titulo": "Cómo sacarle partido al curso",
+   "items": [
+    [
+     "1. Mira la clase entera",
+     "para la idea general",
+     1
+    ],
+    [
+     "2. Repasa por capítulos",
+     "pausa y lee el código resaltado",
+     2
+    ],
+    [
+     "3. Contesta las preguntas",
+     "antes de ver la respuesta",
+     3
+    ],
+    [
+     "4. Practica y programa",
+     "app + tu proyecto + apuntes",
+     4
+    ]
+   ],
+   "start": 215.08266666666682,
+   "frases": [
+    {
+     "text": "Y por último, cómo estudiar con este curso para entenderlo todo a la primera.",
+     "start": 215.98266666666683,
+     "end": 220.14266666666683
+    },
+    {
+     "text": "Mira cada clase entera una vez, sin pausar, para tener la idea general.",
+     "start": 220.64266666666683,
+     "end": 224.84533333333349
+    },
+    {
+     "text": "Después, vuelve a cada capítulo, pausa en el código y léelo línea a línea. Las líneas que se iluminan son las que se están explicando.",
+     "start": 225.34533333333349,
+     "end": 233.2813333333335
+    },
+    {
+     "text": "En las preguntas de repaso, pausa de verdad y contesta antes de ver la respuesta. Equivocarse ahí es como mejor se aprende.",
+     "start": 233.7813333333335,
+     "end": 241.1413333333335
+    },
+    {
+     "text": "Y al terminar cada clase, haz los ejercicios de la app y escribe el código en tu proyecto. Debajo de cada vídeo tienes los apuntes con todo el texto.",
+     "start": 241.6413333333335,
+     "end": 250.6013333333335
+    }
+   ],
+   "end": 252.50133333333352
+  },
+  {
+   "id": "c0_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Quieres que un objeto suba por la pantalla. ¿Cómo debe ser su velocidad en y?",
+   "opciones": [
+    "Positiva",
+    "Negativa",
+    "Cero",
+    "Da igual"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 252.50133333333352,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Quieres que un objeto suba por la pantalla. ¿Cómo debe ser su velocidad en y?",
+     "start": 253.40133333333353,
+     "end": 258.9480000000002
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 259.4480000000002,
+     "end": 262.7546666666669,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: Negativa.",
+     "start": 268.2546666666669,
+     "end": 270.7720000000002
+    },
+    {
+     "text": "En pantalla, la y crece hacia abajo. Subir es ir hacia la y negativa.",
+     "start": 271.2720000000002,
+     "end": 275.4106666666669
+    }
+   ],
+   "end": 277.31066666666686
+  },
+  {
+   "id": "c0_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 0",
+   "items": [
+    [
+     "Bucle: leer · actualizar · dibujar",
+     1
+    ],
+    [
+     "Pantalla: y hacia abajo",
+     2
+    ],
+    [
+     "Módulos y PhysBody",
+     3
+    ],
+    [
+     "->, . y la f de float",
+     4
+    ]
+   ],
+   "siguiente": "Clase 1 · Los cimientos de Box2D",
+   "start": 277.31066666666686,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 278.21066666666684,
+     "end": 279.1493333333335
+    },
+    {
+     "text": "Un juego es un bucle de tres pasos: leer, actualizar y dibujar, sesenta veces por segundo.",
+     "start": 279.6493333333335,
+     "end": 285.1960000000002
+    },
+    {
+     "text": "En pantalla, la y crece hacia abajo: arriba es negativo.",
+     "start": 285.6960000000002,
+     "end": 288.9600000000002
+    },
+    {
+     "text": "El handout tiene módulos: Application, ModulePhysics y ModuleGame, y PhysBody hace de puente con Box2D.",
+     "start": 289.4600000000002,
+     "end": 296.0520000000002
+    },
+    {
+     "text": "La flecha es para punteros, el punto para objetos, y la f marca los float.",
+     "start": 296.5520000000002,
+     "end": 300.90400000000017
+    },
+    {
+     "text": "Ya tienes las bases. En la clase uno empezamos con Box2D.",
+     "start": 301.40400000000017,
+     "end": 305.1586666666668
+    }
+   ],
+   "end": 307.0586666666668
+  }
+ ]
+}

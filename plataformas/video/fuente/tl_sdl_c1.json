@@ -1,0 +1,502 @@
+{
+ "num": 1,
+ "titulo": "El mapa como grafo y BFS",
+ "serie": "SDL3 · TILED · BOX2D 3  ·  ENEMIGOS CON PATHFINDING  ·  4 CLASES",
+ "badge": "AI",
+ "total": 366.15333333333325,
+ "escenas": [
+  {
+   "id": "s1_portada",
+   "tipo": "portada",
+   "titulo": "El mapa como grafo y BFS",
+   "num": 1,
+   "objetivos": [
+    [
+     "Por qué no basta ir en línea recta",
+     1
+    ],
+    [
+     "El mapa como grafo",
+     1
+    ],
+    [
+     "BFS paso a paso",
+     2
+    ],
+    [
+     "Reconstruir el camino",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Hola. En esta serie vas a programar dos enemigos para tu plataformas: uno que vuela y otro que camina y salta, y los dos te perseguirán con pathfinding.",
+     "start": 0.9,
+     "end": 10.18
+    },
+    {
+     "text": "Empezamos por la base de todo: cómo convertir el mapa de Tiled en algo que un algoritmo pueda recorrer, y el primer algoritmo de búsqueda, BFS.",
+     "start": 10.68,
+     "end": 19.21333333333333
+    },
+    {
+     "text": "No hace falta que sepas nada de grafos. Lo vamos a construir desde cero, con dibujos.",
+     "start": 19.71333333333333,
+     "end": 24.811999999999998
+    }
+   ],
+   "end": 26.711999999999996
+  },
+  {
+   "id": "s1_problema",
+   "tipo": "demo",
+   "titulo": "El problema: llegar sin atravesar paredes",
+   "demo": "sdl_recta",
+   "archivo": "Enemy.cpp",
+   "code": "// Mal: ir directo hacia el jugador\nb2Vec2 dir = playerPos - myPos;\n// ...se queda atascado en la pared\n\n// Bien: seguir un camino de casillas\nstd::vector<Vector2D> path;\n// path[0] = donde estoy\n// path[1] = siguiente casilla\n// ...\n// path.back() = el jugador",
+   "start": 26.711999999999996,
+   "frases": [
+    {
+     "text": "Imagina un enemigo que quiere llegar hasta ti. Lo más fácil sería ir en línea recta.",
+     "start": 27.611999999999995,
+     "end": 32.66799999999999
+    },
+    {
+     "text": "Pero entre los dos hay una pared. En línea recta, el enemigo se queda atascado contra ella, empujando para siempre.",
+     "start": 33.16799999999999,
+     "end": 39.97333333333333
+    },
+    {
+     "text": "Lo que necesitamos es un camino: una lista de casillas, una detrás de otra, que rodee los obstáculos.",
+     "start": 40.47333333333333,
+     "end": 46.48933333333333
+    },
+    {
+     "text": "Encontrar ese camino es lo que se llama pathfinding. Y la gracia es que el ordenador lo calcula solo, para cualquier mapa.",
+     "start": 46.98933333333333,
+     "end": 54.09333333333333
+    }
+   ],
+   "end": 55.993333333333325
+  },
+  {
+   "id": "s1_grafo",
+   "tipo": "demo",
+   "titulo": "El mapa es un grafo",
+   "demo": "sdl_vecinos",
+   "archivo": "Pathfinding.cpp",
+   "code": "// 4 vecinos de la casilla (x, y)\nstd::list<Vector2D> neighbors = {\n    Vector2D(x + 1, y),   // derecha\n    Vector2D(x - 1, y),   // izquierda\n    Vector2D(x, y + 1),   // abajo\n    Vector2D(x, y - 1)    // arriba\n};",
+   "start": 55.993333333333325,
+   "frases": [
+    {
+     "text": "El truco es ver el mapa de tiles como un grafo. Suena raro, pero es muy simple.",
+     "start": 56.893333333333324,
+     "end": 61.39466666666666
+    },
+    {
+     "text": "Cada casilla libre es un nodo: un sitio donde el enemigo puede estar.",
+     "start": 61.89466666666666,
+     "end": 66.05466666666666
+    },
+    {
+     "text": "Y dos casillas están conectadas si son vecinas: arriba, abajo, izquierda o derecha. Esas conexiones son las aristas.",
+     "start": 66.55466666666666,
+     "end": 74.128
+    },
+    {
+     "text": "Las casillas de pared no son nodos: no se puede estar en ellas, así que no se conectan con nada.",
+     "start": 74.628,
+     "end": 80.17466666666667
+    },
+    {
+     "text": "Ahora encontrar un camino es saltar de nodo en nodo por las aristas, desde el enemigo hasta el jugador.",
+     "start": 80.67466666666667,
+     "end": 86.56266666666667
+    }
+   ],
+   "end": 88.46266666666668
+  },
+  {
+   "id": "s1_iswalk",
+   "tipo": "codigo",
+   "titulo": "¿Se puede pasar por aquí? IsWalkable",
+   "archivo": "Pathfinding.cpp",
+   "code": "// capa \"Navigation\" en Tiled: blockedGid = pared\nbool Pathfinding::IsWalkable(int x, int y)\n{\n    if (x < 0 || y < 0 || x >= width || y >= height)\n        return false;\n\n    int gid = navLayer->Get(x, y);\n    return gid != blockedGid;\n}",
+   "start": 88.46266666666668,
+   "frases": [
+    {
+     "text": "¿Cómo sabe el código qué casillas son libres? En Tiled pintas una capa de navegación: un tile para lo bloqueado.",
+     "start": 89.36266666666668,
+     "end": 95.80533333333335,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "IsWalkable comprueba primero que la casilla está dentro del mapa. Si te sales, devuelve falso.",
+     "start": 96.30533333333335,
+     "end": 102.06533333333336,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Luego lee el gid de esa casilla en la capa de navegación.",
+     "start": 102.56533333333336,
+     "end": 106.12800000000003,
+     "hl": [
+      7
+     ]
+    },
+    {
+     "text": "Y si ese gid es el del tile bloqueado, no se puede pasar.",
+     "start": 106.62800000000003,
+     "end": 110.21200000000003,
+     "hl": [
+      8
+     ]
+    },
+    {
+     "text": "Comprobar los límites primero es importante: si lees fuera del array del mapa, el juego puede crashear.",
+     "start": 110.71200000000003,
+     "end": 116.83466666666669
+    }
+   ],
+   "end": 118.7346666666667
+  },
+  {
+   "id": "s1_conv",
+   "tipo": "calc",
+   "titulo": "Píxeles y casillas",
+   "lines": [
+    [
+     "Casilla = 32 × 32 px",
+     0
+    ],
+    [
+     "WorldToMap(100, 200) = (100 / 32, 200 / 32) = (3, 6)",
+     1
+    ],
+    [
+     "→ píxeles a casilla (división entera)",
+     2
+    ],
+    [
+     "MapToWorld(3, 6) = (96, 192)  ← esquina",
+     3
+    ],
+    [
+     "Centro = (96 + 16, 192 + 16) = (112, 208)",
+     4
+    ]
+   ],
+   "start": 118.7346666666667,
+   "frases": [
+    {
+     "text": "Antes de seguir, una conversión que usarás todo el rato: entre píxeles del mundo y casillas del mapa.",
+     "start": 119.6346666666667,
+     "end": 125.62933333333336
+    },
+    {
+     "text": "Con casillas de treinta y dos píxeles, un enemigo en el píxel cien, doscientos, está en la casilla tres, seis. Es la división entera: cien entre treinta y dos es tres.",
+     "start": 126.12933333333336,
+     "end": 136.02800000000002
+    },
+    {
+     "text": "Eso es WorldToMap: de píxeles a casilla.",
+     "start": 136.52800000000002,
+     "end": 139.216
+    },
+    {
+     "text": "Y al revés, MapToWorld de la casilla tres, seis da noventa y seis, ciento noventa y dos: la esquina superior izquierda de la casilla.",
+     "start": 139.716,
+     "end": 147.41733333333335
+    },
+    {
+     "text": "Para ir al centro de la casilla, súmale media casilla: dieciséis píxeles.",
+     "start": 147.91733333333335,
+     "end": 152.44000000000003
+    }
+   ],
+   "end": 154.34000000000003
+  },
+  {
+   "id": "s1_bfs",
+   "tipo": "demo",
+   "titulo": "BFS: una mancha que se extiende",
+   "demo": "sdl_bfs",
+   "archivo": "Pathfinding.cpp",
+   "code": "std::queue<Vector2D> frontier;\nstd::list<Vector2D> visited;\n\nfrontier.push(start);\nvisited.push_back(start);\n// ... y en cada paso:\n// sacar de la frontera,\n// añadir sus vecinos libres",
+   "start": 154.34000000000003,
+   "frases": [
+    {
+     "text": "Ahora sí, el primer algoritmo: BFS, búsqueda en anchura.",
+     "start": 155.24000000000004,
+     "end": 159.03733333333338
+    },
+    {
+     "text": "Imagina que derramas tinta en la casilla del enemigo. La tinta se extiende a las vecinas, luego a las vecinas de las vecinas, y así, como una mancha.",
+     "start": 159.53733333333338,
+     "end": 168.19866666666672
+    },
+    {
+     "text": "Las casillas naranjas son la frontera: el borde de la mancha, lo próximo que vamos a explorar. Las azules ya están visitadas.",
+     "start": 168.69866666666672,
+     "end": 176.29333333333338
+    },
+    {
+     "text": "Cuando la mancha toca al jugador, sabemos que existe un camino. Y como crece igual en todas direcciones, el primero que encuentra es el más corto en número de pasos.",
+     "start": 176.79333333333338,
+     "end": 186.2653333333334
+    },
+    {
+     "text": "La frontera es una cola: el primero que entra es el primero que sale. Por eso la mancha crece en anillos ordenados.",
+     "start": 186.7653333333334,
+     "end": 193.52800000000005
+    }
+   ],
+   "end": 195.42800000000005
+  },
+  {
+   "id": "s1_prop",
+   "tipo": "codigo",
+   "titulo": "PropagateBFS, línea a línea",
+   "archivo": "Pathfinding.cpp",
+   "code": "void Pathfinding::PropagateBFS()\n{\n    if (frontier.empty()) return;\n    Vector2D frontierTile = frontier.front();\n    frontier.pop();\n\n    if (frontierTile == destination)\n    { ComputePath(frontierTile.getX(), frontierTile.getY()); return; }\n\n    for (const Vector2D& n : Neighbors(frontierTile))\n    {\n        if (IsWalkable(n.getX(), n.getY()) && !IsVisited(n))\n        {\n            frontier.push(n);\n            visited.push_back(n);\n            breadcrumbs[n.getX()][n.getY()] = frontierTile;\n        }\n    }\n}",
+   "start": 195.42800000000005,
+   "frases": [
+    {
+     "text": "Este es PropagateBFS. Cada llamada hace un paso: saca una casilla de la frontera.",
+     "start": 196.32800000000006,
+     "end": 201.7893333333334,
+     "hl": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Front la lee, y pop la quita de la cola. En una std queue, pop no devuelve nada, por eso hacen falta las dos.",
+     "start": 202.2893333333334,
+     "end": 208.8386666666667,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Si es el destino, ya hemos llegado: reconstruimos el camino y paramos.",
+     "start": 209.3386666666667,
+     "end": 213.52000000000004,
+     "hl": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Si no, miramos sus cuatro vecinos.",
+     "start": 214.02000000000004,
+     "end": 216.08933333333337,
+     "hl": [
+      10,
+      11
+     ]
+    },
+    {
+     "text": "Y cada vecino libre que no hayamos visitado entra en la frontera, se marca como visitado, y deja una miga de pan: de qué casilla venimos.",
+     "start": 216.58933333333337,
+     "end": 224.71733333333339,
+     "hl": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+     ]
+    },
+    {
+     "text": "Marcar como visitado al meterlo en la frontera, y no al sacarlo, evita meter la misma casilla dos veces.",
+     "start": 225.21733333333339,
+     "end": 231.66000000000005
+    }
+   ],
+   "end": 233.56000000000006
+  },
+  {
+   "id": "s1_migas",
+   "tipo": "demo",
+   "titulo": "Migas de pan: reconstruir el camino",
+   "demo": "sdl_migas",
+   "archivo": "Pathfinding.cpp",
+   "code": "void Pathfinding::ComputePath(int x, int y)\n{\n    pathTiles.clear();\n    Vector2D cur(x, y);\n    pathTiles.push_back(cur);\n    // mientras la miga no apunte a sí misma\n    while (breadcrumbs[cur.getX()][cur.getY()]\n           != cur)\n    {\n        cur = breadcrumbs[cur.getX()][cur.getY()];\n        pathTiles.push_back(cur);\n    }\n    std::reverse(pathTiles.begin(),\n                 pathTiles.end());\n}",
+   "start": 233.56000000000006,
+   "frases": [
+    {
+     "text": "BFS nos dice que el jugador es alcanzable, pero no por dónde ir. Para eso están las migas de pan, los breadcrumbs.",
+     "start": 234.46000000000006,
+     "end": 241.47866666666673
+    },
+    {
+     "text": "Cada casilla visitada guarda de qué casilla vino. Son las flechitas grises: cada una apunta a su casilla madre.",
+     "start": 241.97866666666673,
+     "end": 248.69866666666672
+    },
+    {
+     "text": "Cuando llegamos al jugador, seguimos las flechas hacia atrás: el jugador vino de aquí, esta de aquí, y así hasta el enemigo.",
+     "start": 249.19866666666672,
+     "end": 256.3453333333334
+    },
+    {
+     "text": "El enemigo es su propia miga: apunta a sí mismo. Así el bucle sabe cuándo parar.",
+     "start": 256.8453333333334,
+     "end": 261.6666666666667
+    },
+    {
+     "text": "Ese recorrido sale al revés, del jugador al enemigo. Le damos la vuelta con std reverse, y ya tenemos el camino en verde.",
+     "start": 262.1666666666667,
+     "end": 269.82533333333333
+    }
+   ],
+   "end": 271.7253333333333
+  },
+  {
+   "id": "s1_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Con casillas de treinta y dos píxeles, ¿en qué casilla está un enemigo en el píxel setenta, cien?",
+   "opciones": [
+    "(70, 100)",
+    "(2, 3)",
+    "(3, 4)",
+    "(2, 4)"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 271.7253333333333,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Con casillas de treinta y dos píxeles, ¿en qué casilla está un enemigo en el píxel setenta, cien?",
+     "start": 272.6253333333333,
+     "end": 279.4093333333333
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 279.9093333333333,
+     "end": 283.21599999999995,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: (2, 3).",
+     "start": 288.71599999999995,
+     "end": 291.19066666666663
+    },
+    {
+     "text": "Setenta entre treinta y dos es dos, y cien entre treinta y dos es tres. División entera: se quitan los decimales.",
+     "start": 291.69066666666663,
+     "end": 298.5813333333333
+    }
+   ],
+   "end": 300.4813333333333
+  },
+  {
+   "id": "s1_q2",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Tu ComputePath se queda colgado en un bucle infinito. ¿Qué es lo más probable?",
+   "opciones": [
+    "La cola está vacía",
+    "La miga del inicio no apunta a sí misma",
+    "Falta IsWalkable",
+    "Hay demasiadas paredes"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 300.4813333333333,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Tu ComputePath se queda colgado en un bucle infinito. ¿Qué es lo más probable?",
+     "start": 301.38133333333326,
+     "end": 306.9919999999999
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 307.4919999999999,
+     "end": 310.7986666666666,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: La miga del inicio no apunta a sí misma.",
+     "start": 316.2986666666666,
+     "end": 320.3946666666666
+    },
+    {
+     "text": "El while para cuando una casilla apunta a sí misma. Si en ResetPath no pones breadcrumbs del inicio igual al inicio, nunca para.",
+     "start": 320.8946666666666,
+     "end": 328.2546666666666
+    }
+   ],
+   "end": 330.15466666666657
+  },
+  {
+   "id": "s1_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 1",
+   "items": [
+    [
+     "Mapa = grafo de casillas",
+     1
+    ],
+    [
+     "IsWalkable + WorldToMap",
+     2
+    ],
+    [
+     "BFS: cola, frontera, visitados",
+     3
+    ],
+    [
+     "Migas de pan + reverse",
+     4
+    ]
+   ],
+   "siguiente": "Clase 2 · Dijkstra y A*",
+   "start": 330.15466666666657,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 331.05466666666655,
+     "end": 331.9933333333332
+    },
+    {
+     "text": "El mapa es un grafo: las casillas libres son nodos, y las vecinas están conectadas.",
+     "start": 332.4933333333332,
+     "end": 337.61333333333323
+    },
+    {
+     "text": "IsWalkable dice si se puede pasar, mirando la capa de navegación de Tiled, y WorldToMap y MapToWorld convierten entre píxeles y casillas.",
+     "start": 338.11333333333323,
+     "end": 346.68933333333325
+    },
+    {
+     "text": "BFS se extiende como una mancha con una cola, y encuentra el camino con menos pasos.",
+     "start": 347.18933333333325,
+     "end": 352.60799999999995
+    },
+    {
+     "text": "Y las migas de pan, seguidas hacia atrás y dadas la vuelta, te dan el camino.",
+     "start": 353.10799999999995,
+     "end": 357.39599999999996
+    },
+    {
+     "text": "En la próxima clase: caminos que evitan el agua con Dijkstra, y búsquedas mucho más rápidas con A estrella.",
+     "start": 357.89599999999996,
+     "end": 364.2533333333333
+    }
+   ],
+   "end": 366.15333333333325
+  }
+ ]
+}

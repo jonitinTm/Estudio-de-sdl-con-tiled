@@ -1,0 +1,753 @@
+{
+ "num": 3,
+ "titulo": "La física del coche",
+ "total": 561.4279999999998,
+ "escenas": [
+  {
+   "id": "c3_portada",
+   "tipo": "portada",
+   "titulo": "La física del coche",
+   "num": 3,
+   "objetivos": [
+    [
+     "Vista cenital y rozamiento",
+     1
+    ],
+    [
+     "forward, right y velocidad lateral",
+     1
+    ],
+    [
+     "Agarre y derrape",
+     2
+    ],
+    [
+     "Motor, freno y dirección",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Clase tres: hoy construimos la física de tu coche, pieza a pieza.",
+     "start": 0.9,
+     "end": 4.868
+    },
+    {
+     "text": "Veremos por qué en vista cenital el rozamiento lo tienes que poner tú, cómo saber hacia dónde mira el coche, y cómo se agarra al asfalto.",
+     "start": 5.368,
+     "end": 13.069333333333333
+    },
+    {
+     "text": "Y después lo haremos divertido: derrape, freno de mano, motor, freno, marcha atrás y dirección. Y al final, cómo ajustar todos los parámetros.",
+     "start": 13.569333333333333,
+     "end": 22.166666666666664
+    }
+   ],
+   "end": 24.066666666666663
+  },
+  {
+   "id": "c3_cenital",
+   "tipo": "demo",
+   "titulo": "Vista cenital: nada frena al coche",
+   "demo": "cenital",
+   "code": "world = new b2World(\n    b2Vec2(0.0f, 0.0f));\n\n// arrastre: F = -k · v\nfloat speed = b2Dot(forward, v);\nb->ApplyForceToCenter(\n    -drag * speed * forward, true);\n\n// que no gire para siempre\nb->SetAngularDamping(3.0f);",
+   "start": 24.066666666666663,
+   "frases": [
+    {
+     "text": "Tu juego de carreras se ve desde arriba, así que la gravedad del mundo es cero.",
+     "start": 24.96666666666666,
+     "end": 29.361333333333327,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Y aquí hay una trampa. La fricción de los fixtures solo actúa entre dos fixtures que se tocan. El asfalto no es un cuerpo: es solo un dibujo. Así que nada frena al coche.",
+     "start": 29.861333333333327,
+     "end": 39.78133333333333
+    },
+    {
+     "text": "Si lo empujas una vez, se desliza para siempre, como un disco de hockey sobre hielo. Mira el disco de arriba.",
+     "start": 40.28133333333333,
+     "end": 46.467999999999996
+    },
+    {
+     "text": "La solución es poner tú el rozamiento: una fuerza de arrastre en contra de la velocidad, y proporcional a ella.",
+     "start": 46.967999999999996,
+     "end": 53.431999999999995,
+     "hl": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Con ese arrastre, el disco de abajo frena solo. Y en el coche, frena al soltar el acelerador, y tiene una velocidad punta natural.",
+     "start": 53.931999999999995,
+     "end": 61.761333333333326
+    },
+    {
+     "text": "Y el damping angular evita que el coche siga girando sin fin después de un choque.",
+     "start": 62.261333333333326,
+     "end": 66.86933333333333,
+     "hl": [
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Piénsalo así: en un juego visto de lado, la gravedad pega las cosas al suelo y la fricción las frena. Visto desde arriba, para Box2D el suelo no existe. Por eso tenemos que fabricar su efecto nosotros.",
+     "start": 67.36933333333333,
+     "end": 79.316
+    }
+   ],
+   "end": 81.21600000000001
+  },
+  {
+   "id": "c3_friccion",
+   "tipo": "calc",
+   "titulo": "La fricción del handout, con números",
+   "lines": [
+    [
+     "N = m · g    (g = GRAVITY_Z = 9,8)",
+     0
+    ],
+    [
+     "Parado: no se mueve si |F| ≤ μs · N",
+     1
+    ],
+    [
+     "Moviéndose: f = μk · N, en contra de v",
+     2
+    ],
+    [
+     "Ejemplo: 10 kg, μs = 0,5 → N = 98 N → aguanta 49 N",
+     3
+    ],
+    [
+     "Si f invertiría el sentido → velocidad a 0",
+     4
+    ]
+   ],
+   "start": 81.21600000000001,
+   "frases": [
+    {
+     "text": "El handout de fricción lo hace con la física de verdad. La fuerza normal es la masa por la gravedad vertical, ge zeta: el peso del objeto contra el suelo.",
+     "start": 82.11600000000001,
+     "end": 91.16133333333335
+    },
+    {
+     "text": "Si el objeto está parado, la fricción estática lo sujeta mientras la fuerza que lo empuja no supere mu estática por la normal.",
+     "start": 91.66133333333335,
+     "end": 99.12800000000001
+    },
+    {
+     "text": "Si ya se mueve, la fricción dinámica vale mu dinámica por la normal, siempre en contra de la velocidad.",
+     "start": 99.62800000000001,
+     "end": 105.60133333333334
+    },
+    {
+     "text": "Un ejemplo: diez kilos y mu estática cero coma cinco. La normal es noventa y ocho newtons, así que aguanta empujones de hasta cuarenta y nueve.",
+     "start": 106.10133333333334,
+     "end": 114.67733333333334
+    },
+    {
+     "text": "Y un detalle fino: si la fricción, en el siguiente paso, invertiría el sentido del movimiento, se para el objeto en seco. La fricción frena, nunca empuja hacia atrás.",
+     "start": 115.17733333333334,
+     "end": 124.92666666666668
+    }
+   ],
+   "end": 126.82666666666668
+  },
+  {
+   "id": "c3_vectores",
+   "tipo": "demo",
+   "titulo": "Hacia dónde mira el coche",
+   "demo": "vectores",
+   "code": "b2Vec2 forward = b->GetWorldVector(\n    b2Vec2(0.0f, -1.0f));\nb2Vec2 right = b->GetWorldVector(\n    b2Vec2(1.0f, 0.0f));\n\nb2Vec2 v = b->GetLinearVelocity();\nfloat speed = b2Dot(forward, v);\nb2Vec2 lateral =\n    b2Dot(right, v) * right;",
+   "start": 126.82666666666668,
+   "frases": [
+    {
+     "text": "Para controlar un coche, primero necesitas saber hacia dónde mira.",
+     "start": 127.72666666666669,
+     "end": 131.7586666666667
+    },
+    {
+     "text": "GetWorldVector convierte una dirección local del coche al mundo. El morro, en local, es cero, menos uno, porque en pantalla, arriba es la y negativa.",
+     "start": 132.2586666666667,
+     "end": 140.8986666666667,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "La derecha del coche, en local, es uno, cero.",
+     "start": 141.3986666666667,
+     "end": 144.15066666666672,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Con b2Dot, como vimos en la clase dos, partimos la velocidad en dos trozos.",
+     "start": 144.65066666666672,
+     "end": 149.47200000000007,
+     "hl": [
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "text": "La parte hacia delante, en verde, es la que queremos. La parte lateral, en rojo, es el coche deslizándose de lado.",
+     "start": 149.97200000000007,
+     "end": 156.7773333333334
+    }
+   ],
+   "end": 158.6773333333334
+  },
+  {
+   "id": "c3_ejvec",
+   "tipo": "calc",
+   "titulo": "Ejemplo: separar la velocidad",
+   "lines": [
+    [
+     "forward = (0, -1)   right = (1, 0)",
+     0
+    ],
+    [
+     "v = (3, -4)",
+     1
+    ],
+    [
+     "speed = 0·3 + (-1)·(-4) = 4 m/s",
+     2
+    ],
+    [
+     "lateral = (1·3 + 0·(-4)) · right = (3, 0)",
+     3
+    ],
+    [
+     "Avanza a 4 m/s y desliza 3 m/s a su derecha",
+     4
+    ]
+   ],
+   "start": 158.6773333333334,
+   "frases": [
+    {
+     "text": "Un ejemplo con números. El coche mira hacia arriba, así que forward es cero, menos uno, y right es uno, cero.",
+     "start": 159.5773333333334,
+     "end": 166.0413333333334
+    },
+    {
+     "text": "Su velocidad es tres, menos cuatro: va hacia arriba y un poco hacia la derecha.",
+     "start": 166.5413333333334,
+     "end": 171.19200000000006
+    },
+    {
+     "text": "La rapidez hacia delante es b2Dot de forward y v: cero por tres, más menos uno por menos cuatro. Cuatro metros por segundo.",
+     "start": 171.69200000000006,
+     "end": 179.47866666666673
+    },
+    {
+     "text": "La lateral es b2Dot de right y v: tres. Multiplicado por right, el vector tres, cero.",
+     "start": 179.97866666666673,
+     "end": 185.46133333333339
+    },
+    {
+     "text": "Es decir: el coche avanza a cuatro metros por segundo, y a la vez se desliza a tres hacia su derecha. Esos tres son los que vamos a eliminar.",
+     "start": 185.96133333333339,
+     "end": 194.3026666666667
+    }
+   ],
+   "end": 196.20266666666672
+  },
+  {
+   "id": "c3_agarre",
+   "tipo": "demo",
+   "titulo": "El agarre: matar la velocidad lateral",
+   "demo": "agarre",
+   "code": "void Car::UpdateFriction()\n{\n    b2Vec2 impulse = b->GetMass()\n        * -GetLateralVelocity();\n    b->ApplyLinearImpulse(impulse,\n        b->GetWorldCenter(), true);\n}",
+   "start": 196.20266666666672,
+   "frases": [
+    {
+     "text": "Un neumático rueda con facilidad hacia delante, pero casi no se deja arrastrar de lado. Eso es el agarre.",
+     "start": 197.10266666666672,
+     "end": 203.26800000000006
+    },
+    {
+     "text": "Para imitarlo, en cada paso anulamos la velocidad lateral con un impulso: la masa por la velocidad lateral, cambiada de signo.",
+     "start": 203.76800000000006,
+     "end": 211.34133333333338,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "¿Por qué la masa? Porque un impulso es masa por cambio de velocidad. Queremos un cambio de menos v lateral, así que el impulso es menos m por v lateral.",
+     "start": 211.84133333333338,
+     "end": 221.10000000000005
+    },
+    {
+     "text": "Usamos un impulso y no una fuerza porque queremos la corrección al instante, en este mismo paso.",
+     "start": 221.60000000000005,
+     "end": 227.36000000000004,
+     "hl": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Compara las dos carreteras. Arriba, sin agarre: el coche gira, pero sigue patinando en la dirección vieja. Abajo, con agarre: va hacia donde apunta el morro.",
+     "start": 227.86000000000004,
+     "end": 237.01200000000003
+    },
+    {
+     "text": "Haz la prueba con un coche de juguete: si lo empujas de lado sobre una alfombra, las ruedas no giran en esa dirección y casi no se mueve. Eso es exactamente lo que imita este impulso.",
+     "start": 237.51200000000003,
+     "end": 248.47733333333338
+    }
+   ],
+   "end": 250.37733333333338
+  },
+  {
+   "id": "c3_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Tu coche gira, pero sigue deslizando en la dirección vieja, como sobre hielo. ¿Qué te falta?",
+   "opciones": [
+    "Más fuerza de motor",
+    "Cancelar la velocidad lateral con un impulso",
+    "Gravedad",
+    "Más masa"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 250.37733333333338,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Tu coche gira, pero sigue deslizando en la dirección vieja, como sobre hielo. ¿Qué te falta?",
+     "start": 251.2773333333334,
+     "end": 257.8053333333334
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 258.3053333333334,
+     "end": 261.6120000000001,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: Cancelar la velocidad lateral con un impulso.",
+     "start": 267.1120000000001,
+     "end": 271.6986666666667
+    },
+    {
+     "text": "Sin agarre, nada elimina la velocidad lateral. El impulso de menos m por v lateral es lo que hace que el coche vaya hacia donde apunta.",
+     "start": 272.1986666666667,
+     "end": 280.4333333333334
+    }
+   ],
+   "end": 282.33333333333337
+  },
+  {
+   "id": "c3_derrape",
+   "tipo": "demo",
+   "titulo": "Derrape y freno de mano",
+   "demo": "derrape",
+   "code": "b2Vec2 impulse = b->GetMass()\n    * -GetLateralVelocity();\nfloat max = b->GetMass()\n    * max_lateral_dv;\nif (handbrake) max *= 0.25f;\nif (in_oil > 0) max *= 0.15f;\n\nif (impulse.Length() > max) {\n    impulse *= max / impulse.Length();\n    drifting = true;\n} else drifting = false;\nb->ApplyLinearImpulse(impulse,\n    b->GetWorldCenter(), true);",
+   "start": 282.33333333333337,
+   "frases": [
+    {
+     "text": "Un agarre perfecto es aburrido: el coche va sobre raíles. Los coches de verdad derrapan.",
+     "start": 283.23333333333335,
+     "end": 288.396
+    },
+    {
+     "text": "El truco es limitar el impulso lateral máximo.",
+     "start": 288.896,
+     "end": 291.968,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Si la curva pide más agarre del que hay, el impulso se recorta, queda algo de velocidad lateral, y el coche derrapa.",
+     "start": 292.468,
+     "end": 299.252,
+     "hl": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Con el freno de mano, bajamos mucho ese límite, y la parte trasera se cruza.",
+     "start": 299.752,
+     "end": 304.4026666666667,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Las marcas en el suelo se dibujan justo cuando drifting es true. Y también puedes usarlo para el sonido de derrape.",
+     "start": 304.9026666666667,
+     "end": 311.7506666666667
+    },
+    {
+     "text": "En una mancha de aceite haces lo mismo: bajas el límite mientras el coche está dentro.",
+     "start": 312.2506666666667,
+     "end": 317.54133333333334,
+     "hl": [
+      6
+     ]
+    },
+    {
+     "text": "Fíjate en algo bonito: en una curva, el agarre que hace falta crece con la velocidad. Por eso, despacio, el coche gira perfecto, y deprisa se supera el límite y aparece el derrape. Igual que en un coche de verdad.",
+     "start": 318.04133333333334,
+     "end": 330.9053333333333
+    }
+   ],
+   "end": 332.8053333333333
+  },
+  {
+   "id": "c3_ejderrape",
+   "tipo": "calc",
+   "titulo": "Ejemplo: cuánto derrapa",
+   "lines": [
+    [
+     "m = 2 kg · v lateral = 3 m/s",
+     0
+    ],
+    [
+     "Impulso necesario = 2 · 3 = 6",
+     1
+    ],
+    [
+     "Límite = m · max_lateral_dv = 2 · 1,5 = 3",
+     2
+    ],
+    [
+     "Se recorta a 3 → quita 1,5 m/s → queda 1,5 m/s: ¡derrapa!",
+     3
+    ],
+    [
+     "Freno de mano: límite 0,75 → quita 0,38 → queda 2,6 m/s",
+     4
+    ]
+   ],
+   "start": 332.8053333333333,
+   "frases": [
+    {
+     "text": "Hagamos las cuentas. Un coche de dos kilos que, en una curva, desliza a tres metros por segundo de lado.",
+     "start": 333.7053333333333,
+     "end": 339.76399999999995
+    },
+    {
+     "text": "Para anular esa velocidad haría falta un impulso de dos por tres: seis.",
+     "start": 340.26399999999995,
+     "end": 344.35999999999996
+    },
+    {
+     "text": "Pero el límite es la masa por max lateral dv. Con max lateral dv igual a uno coma cinco, el límite es tres.",
+     "start": 344.85999999999996,
+     "end": 351.6653333333333
+    },
+    {
+     "text": "El impulso se recorta a tres, que solo quita uno coma cinco metros por segundo. Queda uno coma cinco de velocidad lateral: el coche derrapa.",
+     "start": 352.1653333333333,
+     "end": 360.5706666666666
+    },
+    {
+     "text": "Con el freno de mano, el límite baja a cero coma setenta y cinco. Solo se quita cero coma treinta y ocho, y el coche sigue deslizando a dos coma seis.",
+     "start": 361.0706666666666,
+     "end": 370.28666666666663
+    }
+   ],
+   "end": 372.1866666666666
+  },
+  {
+   "id": "c3_motor",
+   "tipo": "demo",
+   "titulo": "Motor y dirección",
+   "demo": "motor",
+   "code": "// motor\nif (throttle > 0 && speed < max_speed)\n    b->ApplyForceToCenter(engine\n        * b->GetMass() * forward, true);\n\n// dirección\nfloat factor =\n    fminf(fabsf(speed) / 2.5f, 1.0f);\nif (speed < 0) factor = -factor;\nb->SetAngularVelocity(\n    steer * turn_speed * factor);",
+   "start": 372.1866666666666,
+   "frases": [
+    {
+     "text": "El motor es una fuerza hacia delante que solo se aplica si todavía no has llegado a la velocidad máxima.",
+     "start": 373.0866666666666,
+     "end": 379.37999999999994,
+     "hl": [
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Multiplicar por la masa hace que el valor sea una aceleración. Así, si cambias el tamaño del coche, se sigue sintiendo igual.",
+     "start": 379.87999999999994,
+     "end": 387.43199999999996
+    },
+    {
+     "text": "Para girar fijamos la velocidad angular, pero escalada por la velocidad del coche: parado no gira, y a partir de unos metros por segundo gira del todo.",
+     "start": 387.93199999999996,
+     "end": 396.828,
+     "hl": [
+      7,
+      8,
+      10,
+      11
+     ]
+    },
+    {
+     "text": "Y marcha atrás el volante va al revés, como en un coche real. Por eso el factor cambia de signo.",
+     "start": 397.328,
+     "end": 402.87466666666666,
+     "hl": [
+      9
+     ]
+    },
+    {
+     "text": "El orden en cada frame es importante: leer el control, quitar lo lateral, empujar con el motor, y girar.",
+     "start": 403.37466666666666,
+     "end": 409.668
+    },
+    {
+     "text": "Dos pistas por si algo falla. Si el coche gira estando parado, te falta multiplicar por el factor. Si gira al revés yendo hacia delante, revisa el signo de la condición de marcha atrás.",
+     "start": 410.168,
+     "end": 421.21866666666665
+    }
+   ],
+   "end": 423.1186666666666
+  },
+  {
+   "id": "c3_drive",
+   "tipo": "codigo",
+   "titulo": "Acelerar, frenar y marcha atrás",
+   "code": "void Car::Drive(float throttle)\n{\n    float speed = GetForwardSpeed();\n    float accel = 0.0f;\n    if (throttle > 0.0f && speed < max_speed)\n        accel = engine_accel;\n    else if (throttle < 0.0f && speed > 0.5f)\n        accel = -brake_accel;          // freno\n    else if (throttle < 0.0f && speed > -max_reverse)\n        accel = -reverse_accel;        // marcha atrás\n\n    b->ApplyForceToCenter(accel * b->GetMass()\n        * GetForward(), true);\n}",
+   "start": 423.1186666666666,
+   "frases": [
+    {
+     "text": "Veamos la función Drive completa. Primero leemos la rapidez hacia delante, con signo.",
+     "start": 424.0186666666666,
+     "end": 429.3306666666666,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Si pulsas acelerar y no vas a tope, el motor empuja hacia delante.",
+     "start": 429.8306666666666,
+     "end": 433.81999999999994,
+     "hl": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Si pulsas frenar yendo hacia delante, aplicamos una fuerza grande hacia atrás: es el freno.",
+     "start": 434.31999999999994,
+     "end": 439.8026666666666,
+     "hl": [
+      7,
+      8
+     ]
+    },
+    {
+     "text": "Y si ya estás casi parado, la misma tecla es marcha atrás, con menos fuerza y con su propia velocidad máxima.",
+     "start": 440.3026666666666,
+     "end": 446.8733333333333,
+     "hl": [
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Al final, una sola llamada aplica la fuerza en la dirección del morro, multiplicada por la masa.",
+     "start": 447.3733333333333,
+     "end": 452.91999999999996,
+     "hl": [
+      12,
+      13
+     ]
+    },
+    {
+     "text": "Fíjate en el detalle del cero coma cinco: sin ese margen, el coche alternaría entre frenar y dar marcha atrás temblando cerca de cero.",
+     "start": 453.41999999999996,
+     "end": 461.5053333333333
+    }
+   ],
+   "end": 463.40533333333326
+  },
+  {
+   "id": "c3_tuning",
+   "tipo": "puntos",
+   "titulo": "Ajustar el coche: síntoma y parámetro",
+   "items": [
+    [
+     "Patina como en hielo",
+     "↑ max_lateral_dv",
+     1
+    ],
+    [
+     "Nunca derrapa",
+     "↓ max_lateral_dv",
+     2
+    ],
+    [
+     "Acelera lento / se para pronto",
+     "↑ engine_accel · ↓ drag",
+     3
+    ],
+    [
+     "Gira brusco o tras chocar",
+     "↓ turn_speed · ↑ angular damping",
+     4
+    ]
+   ],
+   "nota": [
+    "Un parámetro cada vez, y apunta los valores",
+    5
+   ],
+   "start": 463.40533333333326,
+   "frases": [
+    {
+     "text": "Cuando pruebes tu coche, algo no te va a gustar. Esta es la tabla para ajustarlo.",
+     "start": 464.30533333333324,
+     "end": 469.1906666666666
+    },
+    {
+     "text": "¿Patina demasiado, como en hielo? Sube max lateral dv: más agarre.",
+     "start": 469.6906666666666,
+     "end": 473.9573333333332
+    },
+    {
+     "text": "¿Va sobre raíles y no derrapa nunca? Bájalo.",
+     "start": 474.4573333333332,
+     "end": 477.20933333333323
+    },
+    {
+     "text": "¿Tarda una eternidad en acelerar? Sube engine accel. ¿Se para muy rápido al soltar? Baja el arrastre, drag.",
+     "start": 477.70933333333323,
+     "end": 483.74666666666656
+    },
+    {
+     "text": "¿Gira demasiado brusco, o sigue girando tras un choque? Baja turn speed, o sube el damping angular.",
+     "start": 484.24666666666656,
+     "end": 490.13466666666653
+    },
+    {
+     "text": "Cambia un parámetro cada vez, prueba, y apunta el valor que te guste. Así se afinan los coches en los juegos de verdad.",
+     "start": 490.63466666666653,
+     "end": 497.5893333333332
+    }
+   ],
+   "end": 499.48933333333315
+  },
+  {
+   "id": "c3_q2",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Quieres que el coche derrape más mientras pulsas el freno de mano. ¿Qué haces?",
+   "opciones": [
+    "Subir max_lateral_dv",
+    "Multiplicar el límite del impulso lateral por 0,25",
+    "Subir la masa",
+    "Bajar la velocidad máxima"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 499.48933333333315,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Quieres que el coche derrape más mientras pulsas el freno de mano. ¿Qué haces?",
+     "start": 500.3893333333331,
+     "end": 505.80799999999977
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 506.30799999999977,
+     "end": 509.61466666666644,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: Multiplicar el límite del impulso lateral por 0,25.",
+     "start": 515.1146666666664,
+     "end": 521.0026666666664
+    },
+    {
+     "text": "Un límite más bajo deja más velocidad lateral sin corregir, y la parte de atrás se cruza.",
+     "start": 521.5026666666664,
+     "end": 526.8146666666664
+    }
+   ],
+   "end": 528.7146666666664
+  },
+  {
+   "id": "c3_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 3",
+   "items": [
+    [
+     "Gravedad 0 + arrastre a mano",
+     1
+    ],
+    [
+     "forward / right + b2Dot",
+     2
+    ],
+    [
+     "Agarre = -m · v lateral (con límite)",
+     3
+    ],
+    [
+     "Motor con tope · giro según velocidad",
+     4
+    ]
+   ],
+   "siguiente": "Clase 4 · Colisiones, sensores y la carrera",
+   "start": 528.7146666666664,
+   "frases": [
+    {
+     "text": "Repasemos la física del coche.",
+     "start": 529.6146666666664,
+     "end": 531.7053333333331
+    },
+    {
+     "text": "En vista cenital la gravedad es cero, y el rozamiento lo pones tú.",
+     "start": 532.2053333333331,
+     "end": 535.9599999999998
+    },
+    {
+     "text": "forward y right salen de GetWorldVector, y b2Dot separa la velocidad en frontal y lateral.",
+     "start": 536.4599999999998,
+     "end": 542.3479999999998
+    },
+    {
+     "text": "El agarre es un impulso que anula la velocidad lateral, y el derrape aparece al limitar ese impulso.",
+     "start": 542.8479999999998,
+     "end": 548.7359999999999
+    },
+    {
+     "text": "El motor es una fuerza con tope de velocidad, y el giro depende de la velocidad, al revés marcha atrás.",
+     "start": 549.2359999999999,
+     "end": 555.1666666666665
+    },
+    {
+     "text": "En la próxima clase: colisiones, sensores, checkpoints y vueltas.",
+     "start": 555.6666666666665,
+     "end": 559.5279999999998
+    }
+   ],
+   "end": 561.4279999999998
+  }
+ ]
+}

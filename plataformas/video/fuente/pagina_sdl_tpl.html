@@ -1,0 +1,166 @@
+<title>Enemigos con pathfinding</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: cabecera · navegación (clases, glosario, problemas) · vídeo + capítulos + apuntes de la clase elegida */
+:root {
+  --bg: #f4f5fa; --surface: #ffffff; --ink: #121829; --ink-2: #4a5570; --line: #dce1ee; --accent: #b45309; --accent-soft: #fff4e5; --code-bg: #0b1020; --code-ink: #e6e9f2; --ok: #15803d; --ok-soft: #e7f6ec; --bad: #b91c1c;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0a0f1d; --surface: #121a2e; --ink: #eef2fa; --ink-2: #aeb8cf; --line: #26314d; --accent: #ffb627; --accent-soft: #2b2312; --code-bg: #070b16; --ok: #5bd17a; --ok-soft: #13301f; --bad: #ff6b6b; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0a0f1d; --surface: #121a2e; --ink: #eef2fa; --ink-2: #aeb8cf; --line: #26314d; --accent: #ffb627; --accent-soft: #2b2312; --code-bg: #070b16; --ok: #5bd17a; --ok-soft: #13301f; --bad: #ff6b6b; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 960px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 56px; display: grid; gap: 18px; }
+.wrap > *, section > * { min-width: 0; }
+.eyebrow { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--display); font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.08; margin: 4px 0 6px; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 1.3rem; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--display); font-size: 1.05rem; margin: 18px 0 6px; }
+.sub { margin: 0; color: var(--ink-2); max-width: 62ch; }
+.secciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.sec { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.sec[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.tab { flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 14px; font: inherit; cursor: pointer; text-align: left; min-width: 150px; }
+.tab b { display: block; font-family: var(--display); font-size: 1rem; }
+.tab span { font-size: .8rem; color: var(--ink-2); }
+.tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; display: block; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dur { font-family: var(--mono); font-size: .85rem; color: var(--ink-2); }
+ol.caps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.cap { width: 100%; display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; cursor: pointer; }
+.cap time { font-family: var(--mono); font-size: .84rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cap span { min-width: 0; font-weight: 600; font-size: .94rem; }
+.cap.on { border-color: var(--accent); background: var(--accent-soft); }
+.nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn[disabled] { opacity: .4; cursor: default; }
+details.apuntes { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px 14px; }
+details.apuntes > summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.1rem; padding: 12px 0; }
+.escena { border-top: 1px solid var(--line); padding-top: 4px; }
+.escena p { margin: 6px 0; max-width: 70ch; }
+.ir { font-family: var(--mono); font-size: .8rem; color: var(--accent); background: none; border: none; cursor: pointer; padding: 0; margin-left: 6px; }
+pre { background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: .86rem; line-height: 1.5; margin: 10px 0; }
+.calc { font-family: var(--mono); font-size: .92rem; background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 10px 0; display: grid; gap: 4px; }
+.items { margin: 8px 0; padding-left: 20px; }
+.items li { margin: 3px 0; }
+.items code, td code { font-family: var(--mono); font-size: .86em; }
+.pares { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: .9rem; }
+.pares td, .pares th { border: 1px solid var(--line); padding: 8px; vertical-align: top; text-align: left; }
+.pares th { font-family: var(--display); }
+.tabla { overflow-x: auto; }
+.preg { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.preg ul { margin: 6px 0; padding-left: 20px; }
+.preg .ok { color: var(--ok); font-weight: 700; }
+.busca { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+dl.glos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+dl.glos div { border-bottom: 1px solid var(--line); padding: 10px 0; }
+dl.glos dt { font-weight: 700; font-family: var(--mono); font-size: .92rem; }
+dl.glos dd { margin: 2px 0 0; color: var(--ink-2); }
+.prob { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.prob th, .prob td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+.prob th { font-family: var(--display); }
+.prob td:first-child { font-weight: 600; }
+.nota { color: var(--ink-2); font-size: .92rem; margin: 0; max-width: 70ch; }
+</style>
+
+<main class="wrap">
+  <header>
+    <div class="eyebrow">SDL3 · Tiled · Box2D 3 · 4 clases · __TOTAL__ · con apuntes</div>
+    <h1>Enemigos con pathfinding</h1>
+    <p class="sub">Dos enemigos para tu plataformas, desde cero: uno que vuela y te persigue esquivando paredes, y otro que camina por las plataformas y salta los huecos en vez de caerse. Con BFS, Dijkstra y A*, código del handout resaltado, preguntas de repaso, apuntes, glosario y guía de problemas.</p>
+  </header>
+  <div class="secciones" id="secs">
+    <button type="button" class="sec" id="s-clases" aria-pressed="true">Clases</button>
+    <button type="button" class="sec" id="s-glosario" aria-pressed="false">Glosario</button>
+    <button type="button" class="sec" id="s-problemas" aria-pressed="false">Si te pasa esto…</button>
+  </div>
+
+  <section id="v-clases" style="display:grid;gap:18px">
+    <div class="tabs" role="tablist" id="tabs" aria-label="Clases"></div>
+    <video id="v" controls playsinline preload="metadata"></video>
+    <div class="head"><h2 id="tit"></h2><span class="dur" id="dur"></span></div>
+    <div class="nav"><button type="button" class="btn" id="prev">← Clase anterior</button><button type="button" class="btn" id="next">Clase siguiente →</button></div>
+    <ol class="caps" id="caps" aria-label="Capítulos"></ol>
+    <details class="apuntes" id="apuntes"><summary>Apuntes de esta clase (todo lo que se dice, con el código)</summary><div id="ap"></div></details>
+    <p class="nota">Cómo estudiar: mira la clase entera, luego repasa cada capítulo pausando en el código, contesta las preguntas antes de ver la respuesta y programa cada enemigo en tu proyecto paso a paso.</p>
+  </section>
+
+  <section id="v-glosario" hidden style="display:grid;gap:12px">
+    <h2>Glosario</h2>
+    <input class="busca" id="q" type="search" placeholder="Buscar un término (p. ej. impulso, sensor, b2Dot…)" aria-label="Buscar en el glosario">
+    <dl class="glos" id="glos"></dl>
+  </section>
+
+  <section id="v-problemas" hidden style="display:grid;gap:12px">
+    <h2>Si te pasa esto…</h2>
+    <p class="nota">Busca el síntoma que ves en tu juego. Cada fila te dice la causa más probable y cómo arreglarla.</p>
+    <div class="tabla"><table class="prob"><thead><tr><th>Síntoma</th><th>Causa</th><th>Solución</th></tr></thead><tbody id="prob"></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const D = __DATA__;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const v = $("v"); let cur = 0;
+function seccion(id) {
+  ["clases", "glosario", "problemas"].forEach((s) => { $("v-" + s).hidden = s !== id; $("s-" + s).setAttribute("aria-pressed", String(s === id)); });
+  if (id !== "clases") v.pause();
+}
+["clases", "glosario", "problemas"].forEach((s) => $("s-" + s).addEventListener("click", () => seccion(s)));
+D.clases.forEach((c, i) => {
+  const b = el("button", "tab"); b.type = "button"; b.id = "tab-" + i; b.setAttribute("role", "tab");
+  b.append(el("b", null, "Clase " + c.n), el("span", null, c.t + " · " + c.d));
+  b.addEventListener("click", () => elegir(i, true)); $("tabs").append(b);
+});
+function saltar(s) { v.currentTime = s + 0.05; v.play().catch(() => {}); v.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function apuntes(c) {
+  const ap = $("ap"); ap.textContent = "";
+  c.esc.forEach((e) => {
+    const box = el("div", "escena"), h = el("h3", null, e.t);
+    const ir = el("button", "ir", "▶ " + mmss(e.s)); ir.type = "button"; ir.addEventListener("click", () => saltar(e.s)); h.append(ir); box.append(h);
+    if (e.tipo === "pregunta") {
+      const p = el("div", "preg"); p.append(el("strong", null, e.pregunta));
+      const ul = el("ul"); e.opciones.forEach((o, i) => ul.append(el("li", null, "ABCD"[i] + ") " + o))); p.append(ul);
+      const bt = el("button", "btn", "Ver la respuesta"); bt.type = "button";
+      const r = el("p", "ok"); r.hidden = true; r.textContent = "Respuesta " + "ABCD"[e.correcta] + ": " + e.opciones[e.correcta] + ". " + e.f[e.f.length - 1];
+      bt.addEventListener("click", () => { r.hidden = false; bt.hidden = true; }); p.append(bt, r); box.append(p);
+    } else {
+      e.f.forEach((t) => box.append(el("p", null, t)));
+    }
+    if (e.lines) { const k = el("div", "calc"); e.lines.forEach(([t]) => k.append(el("div", null, t))); box.append(k); }
+    if (e.items && e.tipo !== "cierre") { const ul = el("ul", "items"); e.items.forEach((it) => { const li = el("li"); li.append(el("strong", null, it[0])); if (it.length > 2 && it[1]) li.append(document.createTextNode(" — " + it[1])); ul.append(li); }); box.append(ul); }
+    if (e.pares) { const w = el("div", "tabla"), t = el("table", "pares"); const hr = el("tr"); ["Problema", "✗ Mal", "✓ Bien"].forEach((x) => hr.append(el("th", null, x))); t.append(hr);
+      e.pares.forEach(([mal, bien, nom]) => { const tr = el("tr"); tr.append(el("td", null, nom)); const a = el("td"); a.append(el("code", null, mal)); const b = el("td"); b.append(el("code", null, bien)); tr.append(a, b); t.append(tr); }); w.append(t); box.append(w); }
+    if (e.code) box.append(el("pre", null, e.code));
+    ap.append(box);
+  });
+}
+function elegir(i, play) {
+  cur = i; const c = D.clases[i];
+  document.querySelectorAll(".tab").forEach((b, j) => b.setAttribute("aria-selected", String(j === i)));
+  v.src = "clase" + c.n + ".mp4"; v.poster = "clase" + c.n + ".jpg";
+  $("tit").textContent = "Clase " + c.n + " · " + c.t; $("dur").textContent = c.d;
+  $("prev").disabled = i === 0; $("next").disabled = i === D.clases.length - 1;
+  const ol = $("caps"); ol.textContent = "";
+  c.esc.forEach((e, k) => { const li = el("li"), b = el("button", "cap"); b.type = "button"; b.id = "cap-" + k; b.append(el("time", null, mmss(e.s)), el("span", null, e.t)); b.addEventListener("click", () => saltar(e.s)); li.append(b); ol.append(li); });
+  apuntes(c);
+  try { localStorage.setItem("claseSDL", String(i)); } catch (e) {}
+  if (play) v.play().catch(() => {});
+}
+$("prev").addEventListener("click", () => elegir(Math.max(0, cur - 1), true));
+$("next").addEventListener("click", () => elegir(Math.min(D.clases.length - 1, cur + 1), true));
+v.addEventListener("timeupdate", () => { const c = D.clases[cur]; let k = 0; c.esc.forEach((e, j) => { if (v.currentTime >= e.s) k = j; }); document.querySelectorAll(".cap").forEach((b, j) => b.classList.toggle("on", j === k)); });
+v.addEventListener("ended", () => { if (cur < D.clases.length - 1) elegir(cur + 1, false); });
+// glosario
+function glos(f) { const dl = $("glos"); dl.textContent = ""; const q = (f || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  D.glosario.filter(([t, d]) => !q || (t + " " + d).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)).forEach(([t, d]) => { const w = el("div"); w.append(el("dt", null, t), el("dd", null, d)); dl.append(w); }); }
+$("q").addEventListener("input", (e) => glos(e.target.value)); glos("");
+D.problemas.forEach(([s, c, x]) => { const tr = el("tr"); tr.append(el("td", null, s), el("td", null, c)); const td = el("td"); td.append(el("code", null, x)); tr.append(td); $("prob").append(tr); });
+let ini = 0; try { ini = Math.min(D.clases.length - 1, Math.max(0, parseInt(localStorage.getItem("claseSDL") || "0", 10) || 0)); } catch (e) {}
+elegir(ini, false);
+</script>

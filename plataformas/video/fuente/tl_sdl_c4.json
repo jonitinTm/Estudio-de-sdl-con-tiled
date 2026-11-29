@@ -1,0 +1,644 @@
+{
+ "num": 4,
+ "titulo": "El enemigo que camina y salta",
+ "serie": "SDL3 · TILED · BOX2D 3  ·  ENEMIGOS CON PATHFINDING  ·  4 CLASES",
+ "badge": "AI",
+ "total": 465.6786666666664,
+ "escenas": [
+  {
+   "id": "s4_portada",
+   "tipo": "portada",
+   "titulo": "El enemigo que camina y salta",
+   "num": 4,
+   "objetivos": [
+    [
+     "Por qué el caminante es distinto",
+     1
+    ],
+    [
+     "Casillas de pie y saltos",
+     1
+    ],
+    [
+     "Detectar un borde y saltar",
+     2
+    ],
+    [
+     "Seguir el camino saltando",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Última clase, y la más interesante. Un enemigo que camina por las plataformas, con gravedad, y que cuando llega a un borde, salta en vez de caerse.",
+     "start": 0.9,
+     "end": 9.454666666666666
+    },
+    {
+     "text": "Veremos por qué no sirve el camino del volador, cómo construir un grafo especial para caminantes, con saltos, y cómo programar el salto para que caiga justo donde debe.",
+     "start": 9.954666666666666,
+     "end": 19.704
+    },
+    {
+     "text": "Al final, tendrás un enemigo que te persigue de plataforma en plataforma.",
+     "start": 20.204,
+     "end": 24.406666666666666
+    }
+   ],
+   "end": 26.306666666666665
+  },
+  {
+   "id": "s4_problema",
+   "tipo": "demo",
+   "titulo": "Por qué no vale el camino del volador",
+   "demo": "sdl_cae",
+   "archivo": "WalkingEnemy.cpp",
+   "code": "// El camino del volador pasa por el aire:\n//   . . . ^ ^ ^ . . .\n// El caminante tiene gravedad:\n//   sigue el camino... y se cae.\n\n// Solución: un grafo SOLO con\n// casillas donde se puede estar de pie",
+   "start": 26.306666666666665,
+   "frases": [
+    {
+     "text": "Si al caminante le das el camino del volador, intentará ir por el aire. Pero tiene gravedad.",
+     "start": 27.206666666666663,
+     "end": 32.64666666666666
+    },
+    {
+     "text": "Mira la animación: el camino sube por encima del hueco, el caminante lo intenta, y se cae al vacío.",
+     "start": 33.14666666666666,
+     "end": 38.928
+    },
+    {
+     "text": "El problema es que el grafo del volador tiene casillas donde el caminante no se puede sostener: todas las del aire.",
+     "start": 39.428,
+     "end": 46.083999999999996
+    },
+    {
+     "text": "Necesitamos un grafo distinto, solo con los sitios donde un caminante puede estar de pie, y con las conexiones que de verdad puede recorrer: andar, y saltar.",
+     "start": 46.583999999999996,
+     "end": 55.56533333333333
+    }
+   ],
+   "end": 57.46533333333333
+  },
+  {
+   "id": "s4_pie",
+   "tipo": "codigo",
+   "titulo": "Casillas donde se puede estar de pie",
+   "archivo": "Pathfinding.cpp",
+   "code": "// ¿Puede estar de pie en (x, y)?\nbool Pathfinding::IsStandable(int x, int y)\n{\n    return IsWalkable(x, y)          // libre\n        && IsSolid(x, y + 1);        // suelo debajo\n}",
+   "start": 57.46533333333333,
+   "frases": [
+    {
+     "text": "Una casilla es buena para un caminante si se cumplen dos cosas. La primera: la casilla está libre, no es pared.",
+     "start": 58.365333333333325,
+     "end": 64.97866666666665,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "La segunda: justo debajo hay suelo sólido. Si debajo hay aire, el caminante se caería.",
+     "start": 65.47866666666665,
+     "end": 71.00399999999999,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Las llamamos casillas de pie. En la animación son los puntos verdes, siempre encima de una plataforma.",
+     "start": 71.50399999999999,
+     "end": 77.34933333333332,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Fíjate: es la misma idea que el IsWalkable de la clase uno, pero con una condición más.",
+     "start": 77.84933333333332,
+     "end": 83.05466666666665
+    }
+   ],
+   "end": 84.95466666666665
+  },
+  {
+   "id": "s4_grafo",
+   "tipo": "demo",
+   "titulo": "Los vecinos de un caminante: andar y saltar",
+   "demo": "sdl_grafo",
+   "archivo": "Pathfinding.cpp",
+   "code": "// Vecinos de un caminante en (x, y):\n// 1) andar: (x-1, y) y (x+1, y) si son de pie\n// 2) saltar: (x+dx, y+dy) si es de pie,\n//    con |dx| <= 3, dy entre -2 y +3,\n//    y el arco no choca con paredes\n// coste: andar = 1, saltar = 2 + |dx|",
+   "start": 84.95466666666665,
+   "frases": [
+    {
+     "text": "Ahora, las conexiones. Desde una casilla de pie, un caminante puede hacer dos cosas.",
+     "start": 85.85466666666666,
+     "end": 90.82533333333333
+    },
+    {
+     "text": "Andar: a la casilla de pie de su izquierda o de su derecha, en la misma altura. Son las líneas rectas.",
+     "start": 91.32533333333333,
+     "end": 97.27733333333333
+    },
+    {
+     "text": "Y saltar: a casillas de pie cercanas, hasta tres casillas de lado, dos hacia arriba, o algunas hacia abajo. Son los arcos naranjas.",
+     "start": 97.77733333333333,
+     "end": 105.60666666666667
+    },
+    {
+     "text": "Un salto solo es válido si el arco no choca con una pared por el camino. Lo comprobamos mirando varios puntos de la parábola.",
+     "start": 106.10666666666667,
+     "end": 113.46666666666667
+    },
+    {
+     "text": "Lo que nunca hacemos es conectar con el vacío. Así, el enemigo nunca elige caerse: si hay un hueco, lo salta.",
+     "start": 113.96666666666667,
+     "end": 120.62266666666667
+    }
+   ],
+   "end": 122.52266666666668
+  },
+  {
+   "id": "s4_vecinos",
+   "tipo": "codigo",
+   "titulo": "WalkerNeighbors en C++",
+   "archivo": "Pathfinding.cpp",
+   "code": "std::vector<Move> Pathfinding::WalkerNeighbors(int x, int y)\n{\n    std::vector<Move> out;\n    if (IsStandable(x - 1, y)) out.push_back({ x - 1, y, false, 1 });\n    if (IsStandable(x + 1, y)) out.push_back({ x + 1, y, false, 1 });\n    for (int dx = -3; dx <= 3; ++dx)\n        for (int dy = -2; dy <= 3; ++dy) {\n            if (dx == 0 || (abs(dx) == 1 && dy == 0)) continue;\n            if (IsStandable(x + dx, y + dy) &&\n                ArcIsClear(x, y, x + dx, y + dy))\n                out.push_back({ x + dx, y + dy, true,\n                                2 + abs(dx) });   // coste\n        }\n    return out;\n}",
+   "start": 122.52266666666668,
+   "frases": [
+    {
+     "text": "Así quedan los vecinos en código. Empezamos con los dos de andar, si son casillas de pie.",
+     "start": 123.42266666666669,
+     "end": 128.692,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Luego recorremos los posibles saltos: de menos tres a tres en horizontal, y de menos dos a tres en vertical.",
+     "start": 129.192,
+     "end": 135.80533333333335,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Si el destino es de pie, y el arco del salto está despejado, es un vecino. Lo guardamos marcando que es un salto.",
+     "start": 136.30533333333335,
+     "end": 142.89733333333336,
+     "hl": [
+      9,
+      10,
+      11
+     ]
+    },
+    {
+     "text": "En A estrella, el coste de un salto es mayor que andar. Así el enemigo solo salta cuando de verdad compensa.",
+     "start": 143.39733333333336,
+     "end": 149.8826666666667,
+     "hl": [
+      12
+     ]
+    },
+    {
+     "text": "El resto de A estrella no cambia nada: solo le damos otros vecinos.",
+     "start": 150.3826666666667,
+     "end": 154.43600000000004
+    }
+   ],
+   "end": 156.33600000000004
+  },
+  {
+   "id": "s4_borde",
+   "tipo": "demo",
+   "titulo": "Detectar un borde y saltar",
+   "demo": "sdl_borde",
+   "archivo": "WalkingEnemy.cpp",
+   "code": "int ax = tx + dir;          // casilla delante\n// ¿hay suelo delante-abajo?\nbool edge = !IsSolid(ax, ty + 1);\nif (onGround && edge)\n{\n    Vector2D land;\n    if (FindLanding(tx, ty, dir, land))\n        Jump(land);   // hay dónde caer: salta\n    else\n        dir = -dir;   // no: da la vuelta\n}",
+   "start": 156.33600000000004,
+   "frases": [
+    {
+     "text": "Antes de perseguirte, el caminante patrulla. Y aquí aparece la pregunta: ¿qué hace cuando llega al borde de una plataforma?",
+     "start": 157.23600000000005,
+     "end": 164.23333333333338
+    },
+    {
+     "text": "Para saberlo, mira la casilla que tiene delante y abajo. Si ahí no hay suelo, está en un borde.",
+     "start": 164.73333333333338,
+     "end": 170.23733333333337,
+     "hl": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Entonces busca, delante, una casilla de pie a la que pueda saltar: a una, dos o tres casillas, a la misma altura o más abajo.",
+     "start": 170.73733333333337,
+     "end": 178.39600000000004,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Si la encuentra, salta hacia ella. Si no hay ninguna, se da la vuelta. Nunca se cae.",
+     "start": 178.89600000000004,
+     "end": 183.67466666666672,
+     "hl": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Míralo en la animación: salta el primer hueco, porque hay plataforma al otro lado, y en el último borde, donde no hay nada, se da la vuelta.",
+     "start": 184.17466666666672,
+     "end": 191.96133333333339
+    }
+   ],
+   "end": 193.8613333333334
+  },
+  {
+   "id": "s4_salto",
+   "tipo": "calc",
+   "titulo": "La física del salto, con números",
+   "lines": [
+    [
+     "g = 40 casillas/s²   ·   v_salto = 14 casillas/s (hacia arriba)",
+     1
+    ],
+    [
+     "Altura máx = 14² / (2 · 40) ≈ 2,4 casillas",
+     2
+    ],
+    [
+     "Salto de 3 casillas al mismo nivel: t = 2 · 14 / 40 = 0,7 s",
+     3
+    ],
+    [
+     "vx = 3 / 0,7 ≈ 4,3 casillas/s",
+     4
+    ]
+   ],
+   "start": 193.8613333333334,
+   "frases": [
+    {
+     "text": "Ahora, el salto. Queremos que caiga justo en la casilla elegida. Usaremos unidades de casillas para que las cuentas sean fáciles.",
+     "start": 194.7613333333334,
+     "end": 202.52666666666673
+    },
+    {
+     "text": "La gravedad es cuarenta casillas por segundo al cuadrado. Saltamos siempre con la misma velocidad hacia arriba: catorce casillas por segundo, hacia la y negativa.",
+     "start": 203.02666666666673,
+     "end": 212.71200000000005
+    },
+    {
+     "text": "Eso nos da una altura máxima de catorce al cuadrado entre dos por cuarenta: unas dos coma cuatro casillas. Suficiente para subir dos.",
+     "start": 213.21200000000005,
+     "end": 221.3613333333334
+    },
+    {
+     "text": "Para un salto de tres casillas a la misma altura, el tiempo en el aire es dos por catorce entre cuarenta: cero coma siete segundos.",
+     "start": 221.8613333333334,
+     "end": 229.69066666666671
+    },
+    {
+     "text": "Y la velocidad horizontal es la distancia entre el tiempo: tres entre cero coma siete, unas cuatro coma tres casillas por segundo. Así cae justo donde queremos.",
+     "start": 230.19066666666671,
+     "end": 240.00400000000005
+    }
+   ],
+   "end": 241.90400000000005
+  },
+  {
+   "id": "s4_jump",
+   "tipo": "codigo",
+   "titulo": "Jump: el salto en Box2D 3",
+   "archivo": "WalkingEnemy.cpp",
+   "code": "void WalkingEnemy::Jump(Vector2D land)   // en casillas\n{\n    if (!onGround) return;\n    float dx = land.getX() - tileX, dy = land.getY() - tileY;\n    float v0 = jumpSpeed;   // 14 casillas/s\n    float t = (v0 + sqrtf(v0 * v0 + 2 * g * dy)) / g;\n    float vx = dx / t;\n    b2Body_SetLinearVelocity(pbody->body,\n        { TILES_TO_METERS(vx), TILES_TO_METERS(-v0) });\n    onGround = false;\n}",
+   "start": 241.90400000000005,
+   "frases": [
+    {
+     "text": "Así es la función Jump. Solo se puede saltar si estás en el suelo: si no, saltaría en el aire sin parar.",
+     "start": 242.80400000000006,
+     "end": 249.0333333333334,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Calculamos el tiempo en el aire con la fórmula de la parábola, para la diferencia de altura del destino.",
+     "start": 249.5333333333334,
+     "end": 255.25066666666672,
+     "hl": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "La velocidad horizontal es la distancia entre ese tiempo.",
+     "start": 255.75066666666672,
+     "end": 259.24933333333337,
+     "hl": [
+      7
+     ]
+    },
+    {
+     "text": "Y fijamos las dos velocidades de golpe con SetLinearVelocity. Recuerda: hacia arriba es la y negativa.",
+     "start": 259.74933333333337,
+     "end": 266.02133333333336,
+     "hl": [
+      8,
+      9
+     ]
+    },
+    {
+     "text": "onGround pasa a falso, y volverá a verdadero cuando el contacto con una plataforma nos diga que hemos aterrizado.",
+     "start": 266.52133333333336,
+     "end": 273.028,
+     "hl": [
+      10
+     ]
+    }
+   ],
+   "end": 274.928
+  },
+  {
+   "id": "s4_seguir",
+   "tipo": "codigo",
+   "titulo": "Seguir el camino: andar o saltar",
+   "archivo": "WalkingEnemy.cpp",
+   "code": "if (path.size() < 2) return;\nMove next = path[1];\nif (!next.jump) {                        // andar\n    float tx = CenterX(next.x);\n    b2Vec2 v = b2Body_GetLinearVelocity(pbody->body);\n    v.x = (tx > x + 2) ? walk : (tx < x - 2) ? -walk : 0;\n    b2Body_SetLinearVelocity(pbody->body, v);   // v.y intacta\n} else if (onGround) {                  // saltar\n    if (fabsf(x - CenterX(tileX)) > 3) MoveToCenter();\n    else Jump({ next.x, next.y });\n}\nif (onGround && repath.ReadSec() > 0.4f) Repath();",
+   "start": 274.928,
+   "frases": [
+    {
+     "text": "Al perseguirte, el caminante sigue su camino de casillas de pie. En cada frame mira el siguiente paso.",
+     "start": 275.828,
+     "end": 281.82266666666663,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Si es un paso de andar, se mueve en horizontal hacia el centro de esa casilla, y deja la velocidad vertical a la gravedad.",
+     "start": 282.32266666666663,
+     "end": 289.5333333333333,
+     "hl": [
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Si es un salto, primero se coloca en el centro de su casilla, para despegar siempre desde el mismo sitio, y entonces salta.",
+     "start": 290.0333333333333,
+     "end": 297.2013333333333,
+     "hl": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Y solo recalcula el camino cuando está en el suelo. En el aire no puede cambiar de idea.",
+     "start": 297.7013333333333,
+     "end": 302.928,
+     "hl": [
+      12
+     ]
+    }
+   ],
+   "end": 304.828
+  },
+  {
+   "id": "s4_caza",
+   "tipo": "demo",
+   "titulo": "El caminante en acción",
+   "demo": "sdl_caminante",
+   "archivo": "WalkingEnemy.cpp",
+   "code": "// Cada frame:\n// 1. ¿En el suelo? → recalcula cada 0,4 s\n//    (A* con WalkerNeighbors)\n// 2. Siguiente paso:\n//    andar → solo velocidad x\n//    saltar → centrar + Jump()\n// 3. Patrulla: en un borde,\n//    salta si hay dónde caer,\n//    si no, da la vuelta",
+   "start": 304.828,
+   "frases": [
+    {
+     "text": "Y aquí lo tienes todo junto. El jugador se mueve por el nivel, y el caminante lo persigue.",
+     "start": 305.72799999999995,
+     "end": 311.03999999999996
+    },
+    {
+     "text": "Los puntos verdes son sus casillas de pie, y la línea, su camino: tramos rectos para andar, y arcos para saltar.",
+     "start": 311.53999999999996,
+     "end": 318.0893333333333
+    },
+    {
+     "text": "Fíjate en los huecos: en lugar de caerse, el caminante se coloca, salta, y aterriza justo en la plataforma siguiente.",
+     "start": 318.5893333333333,
+     "end": 325.69333333333327
+    },
+    {
+     "text": "Y cuando el jugador sube a una plataforma más alta, el camino incluye un salto hacia arriba.",
+     "start": 326.19333333333327,
+     "end": 331.4839999999999
+    },
+    {
+     "text": "Esto es pathfinding de verdad en un plataformas: el mismo A estrella, con un grafo pensado para alguien que camina y salta.",
+     "start": 331.9839999999999,
+     "end": 338.9813333333333
+    }
+   ],
+   "end": 340.88133333333326
+  },
+  {
+   "id": "s4_errores",
+   "tipo": "comparar",
+   "titulo": "Si el caminante falla…",
+   "pares": [
+    [
+     "b2Body_SetLinearVelocity(body, { vx, 0 });",
+     "v = GetLinearVelocity(); v.x = vx; Set(v);",
+     "flota",
+     1
+    ],
+    [
+     "if (edge) Jump(land);",
+     "if (onGround && edge) Jump(land);",
+     "salta en el aire",
+     2
+    ],
+    [
+     "vx = dx / 0.7f;  // siempre igual",
+     "t = (v0 + sqrtf(v0*v0 + 2*g*dy)) / g; vx = dx / t;",
+     "no acierta",
+     3
+    ]
+   ],
+   "start": 340.88133333333326,
+   "frases": [
+    {
+     "text": "Y por si algo falla, estos son los problemas típicos del caminante.",
+     "start": 341.78133333333324,
+     "end": 345.7066666666666
+    },
+    {
+     "text": "Flota en el aire, o cae muy despacio: estás poniendo la velocidad vertical a cero en cada frame. Lee la velocidad actual y cambia solo la x.",
+     "start": 346.2066666666666,
+     "end": 354.8253333333333
+    },
+    {
+     "text": "Salta sin parar, incluso en el aire: no compruebas onGround antes de saltar.",
+     "start": 355.3253333333333,
+     "end": 360.1466666666666
+    },
+    {
+     "text": "Se queda corto o se pasa en los saltos: el tiempo en el aire no tiene en cuenta la diferencia de altura, o mezclas casillas con metros.",
+     "start": 360.6466666666666,
+     "end": 368.36933333333326
+    }
+   ],
+   "end": 370.26933333333324
+  },
+  {
+   "id": "s4_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "El caminante llega al borde de una plataforma y delante, a dos casillas, hay otra plataforma a la misma altura. ¿Qué hace?",
+   "opciones": [
+    "Se cae al hueco",
+    "Salta hacia ella",
+    "Se queda quieto para siempre",
+    "Se teletransporta"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 370.26933333333324,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. El caminante llega al borde de una plataforma y delante, a dos casillas, hay otra plataforma a la misma altura. ¿Qué hace?",
+     "start": 371.1693333333332,
+     "end": 379.53199999999987
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 380.03199999999987,
+     "end": 383.33866666666654,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: Salta hacia ella.",
+     "start": 388.83866666666654,
+     "end": 391.6759999999999
+    },
+    {
+     "text": "Ve que no hay suelo delante, busca una casilla de pie a su alcance, la encuentra, y salta.",
+     "start": 392.1759999999999,
+     "end": 397.14666666666653
+    }
+   ],
+   "end": 399.0466666666665
+  },
+  {
+   "id": "s4_q2",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "¿Qué dos condiciones hacen que una casilla sea de pie?",
+   "opciones": [
+    "Que esté libre y tenga suelo debajo",
+    "Que tenga agua",
+    "Que esté cerca del jugador",
+    "Que sea una pared"
+   ],
+   "correcta": 0,
+   "revela": 2,
+   "start": 399.0466666666665,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. ¿Qué dos condiciones hacen que una casilla sea de pie?",
+     "start": 399.9466666666665,
+     "end": 404.2346666666665
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 404.7346666666665,
+     "end": 408.04133333333317,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la A: Que esté libre y tenga suelo debajo.",
+     "start": 413.54133333333317,
+     "end": 417.44533333333317
+    },
+    {
+     "text": "Libre, para poder estar en ella, y con suelo sólido justo debajo, para no caerse.",
+     "start": 417.94533333333317,
+     "end": 422.5746666666665
+    }
+   ],
+   "end": 424.47466666666645
+  },
+  {
+   "id": "s4_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen final",
+   "items": [
+    [
+     "Mapa = grafo · A* + Manhattan",
+     1
+    ],
+    [
+     "Volador: sin gravedad + estados",
+     2
+    ],
+    [
+     "Caminante: casillas de pie + saltos",
+     3
+    ],
+    [
+     "Borde: salta o da la vuelta",
+     4
+    ]
+   ],
+   "siguiente": "Programa tus dos enemigos",
+   "start": 424.47466666666645,
+   "frases": [
+    {
+     "text": "Y con esto, terminamos la serie. Repasemos.",
+     "start": 425.3746666666664,
+     "end": 428.0839999999998
+    },
+    {
+     "text": "El mapa es un grafo, y BFS, Dijkstra y A estrella buscan caminos en él. Para tu juego, A estrella con Manhattan.",
+     "start": 428.5839999999998,
+     "end": 435.4533333333331
+    },
+    {
+     "text": "El volador no tiene gravedad, sigue el camino por el aire, y tiene estados con histéresis.",
+     "start": 435.9533333333331,
+     "end": 440.92399999999975
+    },
+    {
+     "text": "El caminante usa otro grafo: casillas de pie, conectadas andando y saltando, sin conexiones al vacío.",
+     "start": 441.42399999999975,
+     "end": 447.69599999999974
+    },
+    {
+     "text": "En los bordes, salta si hay dónde caer y, si no, se da la vuelta. Y el salto se calcula para caer justo en su sitio.",
+     "start": 448.19599999999974,
+     "end": 454.95866666666643
+    },
+    {
+     "text": "Ahora, abre tu proyecto, y programa a tus dos enemigos paso a paso. Debajo del vídeo tienes los apuntes con todo el código. ¡Mucho ánimo!",
+     "start": 455.45866666666643,
+     "end": 463.7786666666664
+    }
+   ],
+   "end": 465.6786666666664
+  }
+ ]
+}

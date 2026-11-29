@@ -1,0 +1,536 @@
+{
+ "num": 6,
+ "titulo": "Monta tu coche paso a paso",
+ "total": 310.112,
+ "escenas": [
+  {
+   "id": "c6_portada",
+   "tipo": "portada",
+   "titulo": "Monta tu coche paso a paso",
+   "num": 6,
+   "objetivos": [
+    [
+     "La clase Car",
+     1
+    ],
+    [
+     "Montaje en 5 pasos",
+     1
+    ],
+    [
+     "Probar cada paso",
+     2
+    ],
+    [
+     "Si algo falla",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Última clase. Hasta ahora has visto cada pieza por separado. Hoy las juntamos y montamos el coche completo, en orden.",
+     "start": 0.9,
+     "end": 7.961333333333334
+    },
+    {
+     "text": "En cada paso te diré qué código añadir, qué deberías ver al probarlo, y qué revisar si no funciona.",
+     "start": 8.461333333333334,
+     "end": 14.285333333333334
+    },
+    {
+     "text": "Si sigues esta clase con tu proyecto abierto, al terminar tendrás un coche que acelera, gira, frena y derrapa.",
+     "start": 14.785333333333334,
+     "end": 21.398666666666667
+    }
+   ],
+   "end": 23.298666666666666
+  },
+  {
+   "id": "c6_clase",
+   "tipo": "codigo",
+   "titulo": "La clase Car",
+   "archivo": "Car.h",
+   "code": "class Car\n{\npublic:\n    PhysBody* pbody = nullptr;\n\n    float engine_accel = 14.0f;\n    float max_speed = 9.0f;\n    float max_lateral_dv = 0.9f;\n    float turn_speed = 3.0f;\n    float drag = 0.35f;\n    bool handbrake = false;\n\n    b2Vec2 GetForward() const;\n    b2Vec2 GetRight() const;\n    float GetForwardSpeed() const;\n    b2Vec2 GetLateralVelocity() const;\n    void UpdateFriction();\n    void Drive(float throttle);\n    void Steer(float steer);\n    void Update(float throttle, float steer);\n};",
+   "start": 23.298666666666666,
+   "frases": [
+    {
+     "text": "Empezamos por el archivo Car punto h. Esta es la estructura mínima del coche.",
+     "start": 24.198666666666664,
+     "end": 28.998666666666665,
+     "hl": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Guarda un puntero a su PhysBody, que es su cuerpo en Box2D.",
+     "start": 29.498666666666665,
+     "end": 33.104,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "Los parámetros que ajustarás después: aceleración del motor, velocidad máxima, agarre, giro, arrastre, y si el freno de mano está pulsado.",
+     "start": 33.604,
+     "end": 41.77466666666667,
+     "hl": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    },
+    {
+     "text": "Y las funciones: las que leen la física, y las del paso a paso, y Update, que las llama en orden.",
+     "start": 42.27466666666667,
+     "end": 47.842666666666666,
+     "hl": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+     ]
+    }
+   ],
+   "end": 49.742666666666665
+  },
+  {
+   "id": "c6_crear",
+   "tipo": "codigo",
+   "titulo": "Crear el cuerpo del coche",
+   "archivo": "ModuleGame.cpp",
+   "code": "car.pbody = App->physics->CreateRectangle(\n    400, 300, 24, 40);\ncar.pbody->body->SetAngularDamping(3.0f);\ncar.pbody->listener = this;\n\n// en ModulePhysics::Start\nworld = new b2World(b2Vec2(0.0f, 0.0f));",
+   "start": 49.742666666666665,
+   "frases": [
+    {
+     "text": "En el Start de tu escena, creas el cuerpo con CreateRectangle: unos veinticuatro por cuarenta píxeles.",
+     "start": 50.64266666666666,
+     "end": 56.82933333333333,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Le das amortiguación angular para que no gire sin parar tras un choque.",
+     "start": 57.32933333333333,
+     "end": 61.617333333333335,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Y lo enlazas con la escena como listener, para enterarte de sus choques.",
+     "start": 62.117333333333335,
+     "end": 65.89333333333333,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "Por último, el mundo sin gravedad. Recuerda: vista desde arriba, gravedad cero.",
+     "start": 66.39333333333333,
+     "end": 71.27866666666667,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Qué deberías ver: con el modo debug activado, un rectángulo quieto en el centro del circuito. Si cae hacia abajo, la gravedad no es cero.",
+     "start": 71.77866666666667,
+     "end": 79.69333333333333
+    }
+   ],
+   "end": 81.59333333333333
+  },
+  {
+   "id": "c6_montaje",
+   "tipo": "demo",
+   "titulo": "Montaje en cinco pasos",
+   "demo": "montaje",
+   "code": "void Car::Update()\n{\n    // 1: nada (patina)\n    UpdateFriction();   // 2 y 5\n    Drive(throttle);    // 3\n    Steer(steer);       // 4\n}",
+   "start": 81.59333333333333,
+   "frases": [
+    {
+     "text": "Paso uno, sin nada: si empujas el coche, se desliza para siempre, y si gira, sigue patinando. Es lo que ves ahora.",
+     "start": 82.49333333333334,
+     "end": 89.36266666666667,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Paso dos, el agarre con UpdateFriction: el coche deja de deslizar de lado. Al girar, va hacia donde apunta.",
+     "start": 89.86266666666667,
+     "end": 96.22,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "Paso tres, el motor con Drive: acelera hasta su velocidad máxima, y al soltar frena poco a poco por el arrastre.",
+     "start": 96.72,
+     "end": 103.65333333333334,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Paso cuatro, la dirección con Steer: gira solo si se mueve, más rápido cuanta más velocidad.",
+     "start": 104.15333333333334,
+     "end": 109.84933333333333,
+     "hl": [
+      6
+     ]
+    },
+    {
+     "text": "Paso cinco, el límite del agarre: en curvas rápidas y con freno de mano, derrapa y deja marcas.",
+     "start": 110.34933333333333,
+     "end": 116.088,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "Hazlo así, de uno en uno, y prueba después de cada paso. Si algo se rompe, sabrás exactamente qué paso lo ha roto.",
+     "start": 116.588,
+     "end": 123.45733333333332
+    }
+   ],
+   "end": 125.35733333333333
+  },
+  {
+   "id": "c6_control",
+   "tipo": "codigo",
+   "titulo": "Leer las teclas",
+   "archivo": "ModuleGame.cpp",
+   "code": "float throttle = 0.0f;\nfloat steer = 0.0f;\nif (IsKeyDown(KEY_UP))    throttle = 1.0f;\nif (IsKeyDown(KEY_DOWN))  throttle = -1.0f;\nif (IsKeyDown(KEY_LEFT))  steer = -1.0f;\nif (IsKeyDown(KEY_RIGHT)) steer = 1.0f;\ncar.handbrake = IsKeyDown(KEY_SPACE);\n\ncar.Update(throttle, steer);",
+   "start": 125.35733333333333,
+   "frases": [
+    {
+     "text": "El control traduce las teclas a dos números entre menos uno y uno. Empiezan a cero cada frame.",
+     "start": 126.25733333333334,
+     "end": 131.97466666666668,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Flecha arriba, acelerar. Flecha abajo, frenar o marcha atrás.",
+     "start": 132.47466666666668,
+     "end": 136.35733333333334,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Izquierda y derecha, el volante. Fíjate en IsKeyDown: es verdad mientras la tecla esté pulsada.",
+     "start": 136.85733333333334,
+     "end": 142.74533333333335,
+     "hl": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Y el freno de mano, con la barra espaciadora.",
+     "start": 143.24533333333335,
+     "end": 145.89066666666668,
+     "hl": [
+      7
+     ]
+    },
+    {
+     "text": "Luego se llama al Update del coche con esos valores. Para un rival, en vez de teclas, estos números los pone la IA.",
+     "start": 146.39066666666668,
+     "end": 153.26000000000002,
+     "hl": [
+      9
+     ]
+    }
+   ],
+   "end": 155.16000000000003
+  },
+  {
+   "id": "c6_tabla",
+   "tipo": "puntos",
+   "titulo": "Qué deberías ver en cada paso",
+   "items": [
+    [
+     "Cuerpo creado",
+     "rectángulo quieto, no cae",
+     1
+    ],
+    [
+     "Agarre",
+     "de lado casi no se mueve",
+     2
+    ],
+    [
+     "Motor",
+     "acelera, tiene tope, frena al soltar",
+     3
+    ],
+    [
+     "Dirección",
+     "parado no gira · al revés marcha atrás",
+     4
+    ]
+   ],
+   "start": 155.16000000000003,
+   "frases": [
+    {
+     "text": "Esta es tu lista de comprobación. Tenla a mano cuando pruebes.",
+     "start": 156.06000000000003,
+     "end": 159.60133333333337
+    },
+    {
+     "text": "Al crear el cuerpo: un rectángulo quieto, que no cae.",
+     "start": 160.10133333333337,
+     "end": 163.17333333333337
+    },
+    {
+     "text": "Con agarre: si lo empujas con el ratón de lado, apenas se mueve; hacia delante, sí.",
+     "start": 163.67333333333337,
+     "end": 168.40933333333336
+    },
+    {
+     "text": "Con motor: acelera al pulsar arriba, tiene un tope de velocidad, y frena solo al soltar.",
+     "start": 168.90933333333336,
+     "end": 173.90133333333335
+    },
+    {
+     "text": "Con dirección: parado no gira; en marcha gira suave; y marcha atrás, el volante va al revés.",
+     "start": 174.40133333333335,
+     "end": 179.88400000000001
+    }
+   ],
+   "end": 181.78400000000002
+  },
+  {
+   "id": "c6_fallos",
+   "tipo": "comparar",
+   "titulo": "Si algo falla: síntoma y solución",
+   "pares": [
+    [
+     "// Drive solo al pulsar la tecla una vez",
+     "// Drive(throttle) en CADA frame",
+     "no se mueve",
+     1
+    ],
+    [
+     "GetWorldVector(b2Vec2(1, 0))  // morro",
+     "GetWorldVector(b2Vec2(0, -1)) // morro",
+     "avanza de lado",
+     2
+    ],
+    [
+     "SetAsBox(24, 40)",
+     "SetAsBox(PIXEL_TO_METERS(24) * 0.5f, ...)",
+     "lento o gigante",
+     3
+    ],
+    [
+     "fixture.restitution = 1.0f;",
+     "fixture.restitution = 0.2f;",
+     "sale disparado",
+     4
+    ]
+   ],
+   "start": 181.78400000000002,
+   "frases": [
+    {
+     "text": "Y si algo no sale, aquí tienes los fallos más comunes al montar el coche, con su solución.",
+     "start": 182.68400000000003,
+     "end": 187.99600000000004
+    },
+    {
+     "text": "El coche no se mueve al pulsar: ¿llamas a Drive en cada frame? ¿Pasas true en wake?",
+     "start": 188.49600000000004,
+     "end": 193.3386666666667
+    },
+    {
+     "text": "Se mueve, pero hacia un lado: forward está mal. Recuerda, el morro es cero, menos uno.",
+     "start": 193.8386666666667,
+     "end": 198.93733333333338
+    },
+    {
+     "text": "Va lentísimo o enorme en pantalla: falta convertir a metros, o SetAsBox recibe medidas enteras.",
+     "start": 199.43733333333338,
+     "end": 205.64533333333338
+    },
+    {
+     "text": "Y si el coche sale disparado al chocar: baja la restitución del fixture, o sube el damping angular.",
+     "start": 206.14533333333338,
+     "end": 211.9693333333334
+    }
+   ],
+   "end": 213.8693333333334
+  },
+  {
+   "id": "c6_circuito",
+   "tipo": "puntos",
+   "titulo": "El circuito completo",
+   "items": [
+    [
+     "Muros",
+     "2 cadenas (exterior e interior)",
+     1
+    ],
+    [
+     "Checkpoints",
+     "sensores con índice, 0 = meta",
+     2
+    ],
+    [
+     "Rivales",
+     "Car + IA de waypoints",
+     3
+    ],
+    [
+     "Carrera",
+     "cuenta atrás · vueltas · tiempos",
+     4
+    ]
+   ],
+   "start": 213.8693333333334,
+   "frases": [
+    {
+     "text": "Con el coche funcionando, el resto del juego son piezas que ya conoces.",
+     "start": 214.7693333333334,
+     "end": 218.9293333333334
+    },
+    {
+     "text": "Los muros: dos cadenas, una por fuera y otra por dentro de la pista.",
+     "start": 219.4293333333334,
+     "end": 223.44000000000008
+    },
+    {
+     "text": "Los checkpoints: sensores atravesados, con su índice, y la meta como el cero.",
+     "start": 223.94000000000008,
+     "end": 228.31333333333342
+    },
+    {
+     "text": "Los rivales: más objetos Car, pero con la IA de waypoints en lugar de las teclas.",
+     "start": 228.81333333333342,
+     "end": 233.76266666666675
+    },
+    {
+     "text": "Y la carrera: cuenta atrás, vueltas, mejor tiempo y pantalla final. Ve añadiendo una cosa cada vez, y probando.",
+     "start": 234.26266666666675,
+     "end": 240.9613333333334
+    }
+   ],
+   "end": 242.86133333333342
+  },
+  {
+   "id": "c6_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "Has añadido el agarre y ahora tu coche no gira nada, aunque pulses izquierda y derecha. ¿Qué miras primero?",
+   "opciones": [
+    "El límite del derrape",
+    "Que llamas a Steer, y que el coche se está moviendo",
+    "La gravedad",
+    "Los checkpoints"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 242.86133333333342,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. Has añadido el agarre y ahora tu coche no gira nada, aunque pulses izquierda y derecha. ¿Qué miras primero?",
+     "start": 243.76133333333343,
+     "end": 251.27066666666676
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 251.77066666666676,
+     "end": 255.07733333333343,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: Que llamas a Steer, y que el coche se está moviendo.",
+     "start": 260.5773333333334,
+     "end": 265.1000000000001
+    },
+    {
+     "text": "El giro depende de la velocidad: parado no gira. Y si nunca llamas a Steer, tampoco. Son las dos causas más comunes.",
+     "start": 265.6000000000001,
+     "end": 272.4480000000001
+    }
+   ],
+   "end": 274.34800000000007
+  },
+  {
+   "id": "c6_cierre",
+   "tipo": "cierre",
+   "titulo": "Fin del curso",
+   "items": [
+    [
+     "Clases 0 y 1 · bases y mundo",
+     1
+    ],
+    [
+     "Clases 2 y 3 · vectores y coche",
+     2
+    ],
+    [
+     "Clases 4 y 5 · choques, carrera e IA",
+     3
+    ],
+    [
+     "Clase 6 · montaje y fallos",
+     4
+    ]
+   ],
+   "siguiente": "Programa tu juego de carreras",
+   "start": 274.34800000000007,
+   "frases": [
+    {
+     "text": "Y aquí termina el curso. Has recorrido todo el camino.",
+     "start": 275.24800000000005,
+     "end": 278.44800000000004
+    },
+    {
+     "text": "Clase cero y uno: las bases, el mundo, los cuerpos y el paso fijo.",
+     "start": 278.94800000000004,
+     "end": 283.172
+    },
+    {
+     "text": "Clases dos y tres: los vectores, las fuerzas, y la física completa del coche.",
+     "start": 283.672,
+     "end": 288.536
+    },
+    {
+     "text": "Clases cuatro y cinco: los choques, la carrera, y la inteligencia artificial.",
+     "start": 289.036,
+     "end": 293.5586666666667
+    },
+    {
+     "text": "Y hoy, el montaje paso a paso, con la lista de comprobación y los fallos típicos.",
+     "start": 294.0586666666667,
+     "end": 298.7306666666667
+    },
+    {
+     "text": "Debajo de cada vídeo tienes los apuntes, el glosario y la sección de problemas. Con eso puedes resolver lo que te encuentres. ¡Mucho ánimo con tu juego!",
+     "start": 299.2306666666667,
+     "end": 308.21200000000005
+    }
+   ],
+   "end": 310.112
+  }
+ ]
+}

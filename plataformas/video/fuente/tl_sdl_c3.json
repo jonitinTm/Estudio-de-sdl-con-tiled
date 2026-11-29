@@ -1,0 +1,412 @@
+{
+ "num": 3,
+ "titulo": "El enemigo volador",
+ "serie": "SDL3 · TILED · BOX2D 3  ·  ENEMIGOS CON PATHFINDING  ·  4 CLASES",
+ "badge": "AI",
+ "total": 246.25466666666674,
+ "escenas": [
+  {
+   "id": "s3_portada",
+   "tipo": "portada",
+   "titulo": "El enemigo volador",
+   "num": 3,
+   "objetivos": [
+    [
+     "Calcular el camino en el juego",
+     1
+    ],
+    [
+     "Seguir el camino volando",
+     1
+    ],
+    [
+     "Patrulla, persecución y vuelta",
+     1
+    ],
+    [
+     "Cada cuánto recalcular",
+     1
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Clase tres. Hoy programamos el primer enemigo: uno que vuela. Es el más sencillo, porque no le afecta la gravedad y puede ir por cualquier casilla libre.",
+     "start": 0.9,
+     "end": 9.881333333333334
+    },
+    {
+     "text": "Aprenderás a calcular el camino sin teclas, a seguirlo suavemente, y a darle un comportamiento creíble: patrullar, perseguirte, y volver a casa si te escapas.",
+     "start": 10.381333333333334,
+     "end": 19.981333333333332
+    }
+   ],
+   "end": 21.88133333333333
+  },
+  {
+   "id": "s3_find",
+   "tipo": "codigo",
+   "titulo": "Del paso a paso al camino completo",
+   "archivo": "Pathfinding.cpp",
+   "code": "// PropagateAStar(h) = UNA expansión\n\nbool Pathfinding::FindPath(Vector2D from, Vector2D to, int maxIt) {\n    ResetPath(from); destination = to;\n    for (int i = 0; i < maxIt; ++i) {\n        if (!pathTiles.empty()) return true;\n        if (frontierAStar.empty()) return false;\n        PropagateAStar(MANHATTAN);\n    }\n    return !pathTiles.empty();\n}",
+   "start": 21.88133333333333,
+   "frases": [
+    {
+     "text": "En el handout, PropagateAStar hace una sola expansión cada vez que pulsas una tecla. Tu juego no pulsa teclas.",
+     "start": 22.78133333333333,
+     "end": 29.693333333333328,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Así que escribimos FindPath: reinicia la búsqueda desde el enemigo, y fija el destino.",
+     "start": 30.193333333333328,
+     "end": 35.07866666666666,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Y en un bucle, llama a PropagateAStar hasta que haya camino, o la frontera se vacíe, porque no hay forma de llegar.",
+     "start": 35.57866666666666,
+     "end": 42.256,
+     "hl": [
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "text": "El máximo de iteraciones es un seguro: si el jugador es inalcanzable en un mapa enorme, el juego no se congela.",
+     "start": 42.756,
+     "end": 49.43333333333334,
+     "hl": [
+      5
+     ]
+    }
+   ],
+   "end": 51.333333333333336
+  },
+  {
+   "id": "s3_volar",
+   "tipo": "demo",
+   "titulo": "Seguir el camino volando",
+   "demo": "sdl_volador",
+   "archivo": "FlyingEnemy.cpp",
+   "code": "// Start: sin gravedad\nb2Body_SetGravityScale(pbody->body, 0.0f);\n\n// Update: hacia el centro de path[1]\nVector2D next = map->MapToWorld(\n    path[1].getX(), path[1].getY());\nfloat tx = next.getX() + 16;\nfloat ty = next.getY() + 16;\nfloat dx = tx - pos.getX();\nfloat dy = ty - pos.getY();\nfloat len = sqrtf(dx * dx + dy * dy);\nb2Vec2 v = { 0, 0 };\nif (len > 2)\n    v = { dx / len * speed, dy / len * speed };\nb2Body_SetLinearVelocity(pbody->body, v);",
+   "start": 51.333333333333336,
+   "frases": [
+    {
+     "text": "Lo primero en el Start del volador: quitarle la gravedad con SetGravityScale a cero. Si no, caería como una piedra.",
+     "start": 52.233333333333334,
+     "end": 58.996,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Para moverse, mira la casilla siguiente del camino, la uno, porque la cero es donde ya está, y calcula su centro en píxeles.",
+     "start": 59.496,
+     "end": 66.68533333333333,
+     "hl": [
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "text": "La dirección es el vector desde el enemigo hasta ese centro, dividido por su longitud: una flecha de longitud uno.",
+     "start": 67.18533333333333,
+     "end": 73.96933333333334,
+     "hl": [
+      9,
+      10,
+      11
+     ]
+    },
+    {
+     "text": "Y la velocidad es esa dirección por la velocidad de vuelo. Con el margen de dos píxeles evitamos que tiemble al llegar.",
+     "start": 74.46933333333334,
+     "end": 81.232,
+     "hl": [
+      12,
+      13,
+      14,
+      15
+     ]
+    },
+    {
+     "text": "Mira la animación: el volador rodea las paredes por el aire, siguiendo la línea verde, y recalcula el camino cuando tú te mueves.",
+     "start": 81.732,
+     "end": 89.028
+    }
+   ],
+   "end": 90.92800000000001
+  },
+  {
+   "id": "s3_estados",
+   "tipo": "demo",
+   "titulo": "Patrullar, perseguir y volver",
+   "demo": "sdl_estados",
+   "archivo": "FlyingEnemy.cpp",
+   "code": "enum class State { PATROL, CHASE, RETURN };\nswitch (state) {\ncase State::PATROL:\n    Patrol();\n    if (dist <= sight) state = State::CHASE;\n    break;\ncase State::CHASE:\n    if (repath.ReadSec() > 0.4f)\n    { FindPath(me, player); repath.Start(); }\n    FollowPath();\n    if (dist > sight * 1.5f)\n        state = State::RETURN;\n    break;\ncase State::RETURN:\n    FollowPath();   // camino a casa\n    if (me == homeTile) state = State::PATROL;\n    break;\n}",
+   "start": 90.92800000000001,
+   "frases": [
+    {
+     "text": "Un enemigo que te persigue desde cualquier punto del nivel no es justo, ni creíble. Le damos tres estados.",
+     "start": 91.82800000000002,
+     "end": 98.10000000000002
+    },
+    {
+     "text": "Patrulla: va de un lado a otro cerca de su casa, sin buscarte.",
+     "start": 98.60000000000002,
+     "end": 102.24800000000002,
+     "hl": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Persecución: cuando estás a menos de su distancia de visión, calcula el camino hasta ti y lo sigue.",
+     "start": 102.74800000000002,
+     "end": 108.35866666666669,
+     "hl": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "text": "Y vuelta: si te alejas demasiado, se rinde y vuelve por el camino más corto a su casa. Al llegar, patrulla otra vez.",
+     "start": 108.85866666666669,
+     "end": 115.83466666666669,
+     "hl": [
+      14,
+      15,
+      16,
+      17
+     ]
+    },
+    {
+     "text": "Fíjate en el círculo de la animación: es su radio de visión. Cuando entras, el enemigo se pone en rojo y te persigue.",
+     "start": 116.33466666666669,
+     "end": 123.05466666666669
+    }
+   ],
+   "end": 124.9546666666667
+  },
+  {
+   "id": "s3_hist",
+   "tipo": "calc",
+   "titulo": "Histéresis: no cambiar de opinión cada frame",
+   "lines": [
+    [
+     "sight = 8 casillas",
+     0
+    ],
+    [
+     "✗ Empieza a 8 y se rinde a 8 → tiembla en el límite",
+     1
+    ],
+    [
+     "Empieza a 8 · se rinde a 8 × 1,5 = 12",
+     2
+    ],
+    [
+     "Una vez que te ve, no te suelta por un paso",
+     3
+    ]
+   ],
+   "start": 124.9546666666667,
+   "frases": [
+    {
+     "text": "Un detalle que hace que el enemigo parezca listo: la histéresis.",
+     "start": 125.8546666666667,
+     "end": 129.35333333333338
+    },
+    {
+     "text": "Si empieza a perseguir a ocho casillas, y se rinde también a ocho, cuando estás justo en el límite cambia de estado en cada frame: persigue, se rinde, persigue, se rinde.",
+     "start": 129.85333333333338,
+     "end": 139.70933333333338
+    },
+    {
+     "text": "La solución es usar dos distancias: empieza a perseguir a ocho, pero no se rinde hasta doce, una vez y media más.",
+     "start": 140.20933333333338,
+     "end": 147.24933333333337
+    },
+    {
+     "text": "Así, una vez que te ha visto, no te suelta por un paso de nada.",
+     "start": 147.74933333333337,
+     "end": 151.18400000000003
+    }
+   ],
+   "end": 153.08400000000003
+  },
+  {
+   "id": "s3_cada",
+   "tipo": "puntos",
+   "titulo": "Cada cuánto recalcular el camino",
+   "items": [
+    [
+     "Cada frame",
+     "exacto, pero caro",
+     1
+    ],
+    [
+     "Cada 0,3–0,5 s",
+     "lo habitual, con un Timer",
+     2
+    ],
+    [
+     "Al cambiar de casilla",
+     "solo cuando hace falta",
+     3
+    ],
+    [
+     "Debug: DrawPath",
+     "ver lo que piensa la IA",
+     4
+    ]
+   ],
+   "start": 153.08400000000003,
+   "frases": [
+    {
+     "text": "¿Cada cuánto hay que volver a calcular el camino? Tú te mueves, así que el camino viejo se queda anticuado.",
+     "start": 153.98400000000004,
+     "end": 160.19200000000004
+    },
+    {
+     "text": "Calcularlo en cada frame es lo más exacto, pero también lo más caro, sobre todo con varios enemigos.",
+     "start": 160.69200000000004,
+     "end": 166.66533333333336
+    },
+    {
+     "text": "Lo habitual es cada cero coma tres o cero coma cinco segundos, con un temporizador. No se nota al jugar.",
+     "start": 167.16533333333336,
+     "end": 173.37333333333336
+    },
+    {
+     "text": "Otra opción es recalcular solo cuando el jugador cambia de casilla.",
+     "start": 173.87333333333336,
+     "end": 177.88400000000004
+    },
+    {
+     "text": "Y con la tecla de debug, dibuja el camino de cada enemigo. Ver lo que piensa la inteligencia artificial te ahorra horas.",
+     "start": 178.38400000000004,
+     "end": 185.4026666666667
+    }
+   ],
+   "end": 187.3026666666667
+  },
+  {
+   "id": "s3_q1",
+   "tipo": "pregunta",
+   "titulo": "Pregunta de repaso",
+   "pregunta": "El volador cae al suelo nada más empezar. ¿Qué te falta?",
+   "opciones": [
+    "Calcular el camino",
+    "b2Body_SetGravityScale(body, 0)",
+    "Más velocidad",
+    "Un sensor"
+   ],
+   "correcta": 1,
+   "revela": 2,
+   "start": 187.3026666666667,
+   "frases": [
+    {
+     "text": "Pregunta de repaso. El volador cae al suelo nada más empezar. ¿Qué te falta?",
+     "start": 188.20266666666672,
+     "end": 192.74666666666673
+    },
+    {
+     "text": "Pausa el vídeo si quieres pensarlo. Cuento hasta cinco.",
+     "start": 193.24666666666673,
+     "end": 196.5533333333334,
+     "silencio": 5.0
+    },
+    {
+     "text": "La respuesta correcta es la B: b2Body_SetGravityScale(body, 0).",
+     "start": 202.0533333333334,
+     "end": 206.3413333333334
+    },
+    {
+     "text": "Por defecto, todos los cuerpos dinámicos sienten la gravedad. Al volador hay que quitársela.",
+     "start": 206.8413333333334,
+     "end": 212.15333333333342
+    }
+   ],
+   "end": 214.05333333333343
+  },
+  {
+   "id": "s3_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 3",
+   "items": [
+    [
+     "FindPath con límite",
+     1
+    ],
+    [
+     "Volar: sin gravedad + dirección normalizada",
+     2
+    ],
+    [
+     "Estados + histéresis",
+     3
+    ],
+    [
+     "Recalcular cada 0,4 s",
+     4
+    ]
+   ],
+   "siguiente": "Clase 4 · El enemigo que camina y salta",
+   "start": 214.05333333333343,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 214.95333333333343,
+     "end": 215.8920000000001
+    },
+    {
+     "text": "FindPath llama a PropagateAStar en bucle, con un límite, hasta tener el camino.",
+     "start": 216.3920000000001,
+     "end": 221.1280000000001
+    },
+    {
+     "text": "El volador no tiene gravedad y va hacia el centro de la siguiente casilla, con una dirección normalizada.",
+     "start": 221.6280000000001,
+     "end": 227.6440000000001
+    },
+    {
+     "text": "Tres estados, patrulla, persecución y vuelta, con histéresis para no temblar.",
+     "start": 228.1440000000001,
+     "end": 232.85866666666675
+    },
+    {
+     "text": "Y recalculamos el camino cada medio segundo, no cada frame.",
+     "start": 233.35866666666675,
+     "end": 237.09200000000007
+    },
+    {
+     "text": "En la última clase, el reto de verdad: un enemigo que camina, con gravedad, y que salta en los bordes en vez de caerse.",
+     "start": 237.59200000000007,
+     "end": 244.35466666666673
+    }
+   ],
+   "end": 246.25466666666674
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 // ---------------- Tipos genéricos de escena ----------------
 function at(sc, lt, i) { const f = sc.frases[Math.min(i, sc.frases.length - 1)]; return lt + sc.start - f.start; }  // segundos desde que empezó la frase i
 function appear(sc, lt, i, dur = 0.5) { return i < 0 ? 1 : ease(at(sc, lt, i) / dur); }
-function spaced(s, x, y, size, color, sp = 2, weight = "700", align = "left") { const old = ctx.letterSpacing; try { ctx.letterSpacing = sp + "px"; } catch (e) {} text(s, x, y, size, color, align, weight, FONT); try { ctx.letterSpacing = old; } catch (e) {} }
+function spaced(s, x, y, size, color, sp = 2, weight = "700", align = "left") { const old = ctx.letterSpacing; try { ctx.letterSpacing = sp + "px"; } catch (e) {} text(s, x, y, size, color, align, weight, FONT); try { ctx.letterSpacing = "0.3px"; } catch (e) {} }
 
 function fondoPortada(lt) {
   const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0b1224"); g.addColorStop(1, "#141030"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -24,7 +24,7 @@ S.__portada = {
     fondoPortada(lt);
     const a = ease(lt / 0.9);
     ctx.globalAlpha = a;
-    spaced("FÍSICA DE JUEGOS CON BOX2D  ·  CURSO EN 5 CLASES", 70, 118, 15, C.amber, 3);
+    spaced(TL.serie || "FÍSICA DE JUEGOS CON BOX2D  ·  CURSO EN 7 CLASES", 70, 118, 15, C.amber, 3);
     text("Clase", 70, 210, 40, C.ink2, "left", "600", DISP);
     text(String(sc.num), 70 + 128, 250, 130, C.amber, "left", "700", DISP);
     const tl = wrapText(sc.titulo, 640, `700 50px ${DISP}`);
@@ -34,7 +34,9 @@ S.__portada = {
     spaced("HOY APRENDERÁS", 70, oy, 14, C.ink3, 3);
     sc.objetivos.forEach(([t, k], i) => {
       const v = appear(sc, lt, k, 0.6) * a; ctx.globalAlpha = 0.15 + 0.85 * v;
-      const x = 70 + (i % 2) * 330, y = oy + 18 + Math.floor(i / 2) * 44;
+      ctx.font = `600 21px ${FONT}`; const w0 = Math.max(...sc.objetivos.filter((_, j) => j % 2 === 0).map(([q]) => ctx.measureText(q).width));
+      const two = 70 + 36 + w0 + 50 + Math.max(...sc.objetivos.filter((_, j) => j % 2 === 1).map(([q]) => ctx.measureText(q).width)) + 36 < 1230;
+      const x = two ? 70 + (i % 2) * Math.max(330, w0 + 86) : 70, y = oy + 18 + (two ? Math.floor(i / 2) : i) * (two ? 44 : 36);
       ctx.fillStyle = v > 0.5 ? C.green : C.line; ctx.beginPath(); ctx.arc(x + 14, y + 12, 11, 0, 7); ctx.fill();
       text("✓", x + 14, y + 18, 15, "#0a0f1d", "center", "800", "DejaVu Sans");
       text(t, x + 36, y + 20, 21, C.ink, "left", "600");
@@ -174,6 +176,43 @@ S.__cierre = {
   }
 };
 
+
+S.__pregunta = {
+  full: true,
+  init() { return {}; },
+  draw(s, lt, sc, st) {
+    bgStage(st, "#0f1628");
+    const T = lt + sc.start, k = rawIdx(sc, T), rev = k >= sc.revela;
+    spaced("PREGUNTA DE REPASO", st.x + 40, st.y + 46, 14, C.amber, 3);
+    const ql = wrapText(sc.pregunta, st.w - 80, `700 30px ${DISP}`);
+    ql.forEach((l, i) => text(l, st.x + 40, st.y + 92 + i * 38, 30, C.ink, "left", "700", DISP));
+    const oy = st.y + 92 + ql.length * 38 + 10, n = sc.opciones.length, cols = 2, gap = 16;
+    const cw = (st.w - 80 - gap) / cols, chh = 70;
+    sc.opciones.forEach((o, i) => {
+      const x = st.x + 40 + (i % cols) * (cw + gap), y = oy + Math.floor(i / cols) * (chh + gap);
+      const ok = i === sc.correcta;
+      ctx.globalAlpha = rev && !ok ? 0.35 : appear(sc, lt, 0, 0.5);
+      ctx.fillStyle = rev && ok ? "rgba(91,209,122,.16)" : C.panel; rr(x, y, cw, chh, 14); ctx.fill();
+      ctx.strokeStyle = rev && ok ? C.green : C.line; ctx.lineWidth = rev && ok ? 3 : 1.5; ctx.stroke();
+      ctx.fillStyle = rev && ok ? C.green : "#26314d"; ctx.beginPath(); ctx.arc(x + 36, y + chh / 2, 20, 0, 7); ctx.fill();
+      text("ABCD"[i], x + 36, y + chh / 2 + 7, 20, rev && ok ? "#0a0f1d" : C.ink, "center", "700", DISP);
+      let size = 22; ctx.font = `600 ${size}px ${FONT}`; const w = ctx.measureText(o).width; if (w > cw - 90) size *= (cw - 90) / w;
+      text(o, x + 70, y + chh / 2 + 8, size, C.ink, "left", "600");
+      if (rev && ok) text("✓", x + cw - 30, y + chh / 2 + 10, 28, C.green, "center", "800", "DejaVu Sans");
+    });
+    ctx.globalAlpha = 1;
+    // cuenta atrás durante el silencio
+    const f1 = sc.frases[1], fin = f1.end + (f1.silencio || 0);
+    if (T > f1.end && T < fin + 0.3) {
+      const left = Math.max(0, fin - T), cx = st.x + st.w - 80, cy = st.y + 60;
+      ctx.strokeStyle = "#26314d"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.stroke();
+      ctx.strokeStyle = C.amber; ctx.beginPath(); ctx.arc(cx, cy, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / (f1.silencio || 1)); ctx.stroke();
+      text(String(Math.ceil(left)), cx, cy + 12, 32, C.ink, "center", "700", DISP);
+      text("piensa…", cx, cy + 62, 15, C.ink2, "center", "600");
+    }
+  }
+};
+
 // ---------------- composición ----------------
 let curId = null, state = null;
 function fileFor(sc) {
@@ -200,7 +239,7 @@ function frame(t) {
   else {
     // cabecera
     ctx.fillStyle = C.amber; rr(30, 24, 46, 46, 10); ctx.fill();
-    text("b2", 53, 55, 22, "#0a0f1d", "center", "700", DISP);
+    text(TL.badge || "b2", 53, 55, 22, "#0a0f1d", "center", "700", DISP);
     spaced(`CLASE ${TL.num} · ${TL.titulo.toUpperCase()}`, 92, 40, 12, C.ink3, 2.2);
     text(sc.titulo, 92, 74, 30, C.ink, "left", "700", DISP);
     const n = TL.escenas.length;
