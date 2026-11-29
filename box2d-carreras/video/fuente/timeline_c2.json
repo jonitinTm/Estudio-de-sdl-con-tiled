@@ -1,0 +1,487 @@
+{
+ "num": 2,
+ "titulo": "Vectores, fuerzas e impulsos",
+ "total": 346.14266666666623,
+ "escenas": [
+  {
+   "id": "c2_portada",
+   "tipo": "portada",
+   "titulo": "Mover cuerpos: vectores, fuerzas e impulsos",
+   "num": 2,
+   "objetivos": [
+    [
+     "Vectores con b2Vec2",
+     1
+    ],
+    [
+     "El producto escalar",
+     1
+    ],
+    [
+     "Fuerza, impulso y velocidad",
+     2
+    ],
+    [
+     "Del cuerpo al dibujo",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Bienvenido a la clase dos. Hoy aprenderás a mover cuerpos, y para eso necesitamos un poco de matemáticas: vectores.",
+     "start": 0.9,
+     "end": 7.769333333333334
+    },
+    {
+     "text": "No te asustes: solo hacen falta unas pocas operaciones, y las verás con dibujos y con números.",
+     "start": 8.219333333333333,
+     "end": 13.936666666666667
+    },
+    {
+     "text": "Después veremos las tres formas de mover un cuerpo, cuándo usar cada una, y cómo se pasa de lo que dice Box2D a lo que ves en pantalla.",
+     "start": 14.386666666666667,
+     "end": 22.322666666666667
+    }
+   ],
+   "end": 24.072666666666667
+  },
+  {
+   "id": "c2_vec",
+   "tipo": "demo",
+   "titulo": "Vectores en cuatro operaciones",
+   "demo": "vecops",
+   "code": "b2Vec2 a(3.0f, 4.0f);\nb2Vec2 b(2.0f, -1.0f);\n\nb2Vec2 c = a + b;        // (5, 3)\nfloat len = a.Length();  // 5\nb2Vec2 d = a;\nd.Normalize();           // (0.6, 0.8)\nb2Vec2 e = 2.0f * a;     // (6, 8)",
+   "start": 24.072666666666667,
+   "frases": [
+    {
+     "text": "Un vector es una flecha: tiene dirección y longitud. En Box2D se llama b2Vec2, y guarda una x y una y.",
+     "start": 24.972666666666665,
+     "end": 31.99133333333333,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Sumar dos vectores es poner uno detrás del otro. Tres, cuatro, más dos, menos uno, da cinco, tres.",
+     "start": 32.44133333333333,
+     "end": 38.372,
+     "hl": [
+      2,
+      4
+     ]
+    },
+    {
+     "text": "La longitud se calcula con Pitágoras: la raíz de tres al cuadrado más cuatro al cuadrado, que es cinco. En Box2D, Length.",
+     "start": 38.822,
+     "end": 45.99,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Normalizar es dejar la misma dirección, pero con longitud uno. Dividimos entre cinco, y queda cero coma seis, cero coma ocho. Sirve para quedarte solo con la dirección.",
+     "start": 46.440000000000005,
+     "end": 56.61600000000001,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Y multiplicar por un número estira la flecha. Ojo: en Box2D dos punto cuatro se escribe número por vector, no vector por número.",
+     "start": 57.06600000000001,
+     "end": 65.00200000000001,
+     "hl": [
+      8
+     ]
+    }
+   ],
+   "end": 66.75200000000001
+  },
+  {
+   "id": "c2_dot",
+   "tipo": "demo",
+   "titulo": "El producto escalar: b2Dot",
+   "demo": "dotprod",
+   "code": "float b2Dot(b2Vec2 a, b2Vec2 b)\n{\n    return a.x * b.x + a.y * b.y;\n}\n\n// si u tiene longitud 1:\nfloat s = b2Dot(u, v);  // cuánto va hacia u\nb2Vec2 p = s * u;       // la proyección",
+   "start": 66.75200000000001,
+   "frases": [
+    {
+     "text": "La operación más importante para tu coche es el producto escalar: b2Dot.",
+     "start": 67.65200000000002,
+     "end": 72.28133333333335
+    },
+    {
+     "text": "Se calcula multiplicando las x, multiplicando las y, y sumando. Pero lo interesante es lo que significa.",
+     "start": 72.73133333333335,
+     "end": 79.11000000000001,
+     "hl": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Si u es una dirección de longitud uno, b2Dot de u y v te dice cuánto de v va en la dirección de u. Es la sombra de v sobre u.",
+     "start": 79.56000000000002,
+     "end": 87.04800000000002,
+     "hl": [
+      7
+     ]
+    },
+    {
+     "text": "Si v va en la misma dirección, el resultado es grande y positivo. Si es perpendicular, cero. Y si va en contra, negativo.",
+     "start": 87.49800000000002,
+     "end": 94.94333333333336
+    },
+    {
+     "text": "Mira la animación: la flecha blanca gira, y su sombra verde sobre el eje crece, se anula, y se vuelve negativa.",
+     "start": 95.39333333333336,
+     "end": 101.83600000000003
+    },
+    {
+     "text": "Multiplicando ese número por u, obtienes la proyección: un vector. En la clase tres lo usaremos para separar la velocidad del coche en la parte que va hacia delante y la que va de lado.",
+     "start": 102.28600000000003,
+     "end": 112.73933333333336,
+     "hl": [
+      8
+     ]
+    }
+   ],
+   "end": 114.48933333333336
+  },
+  {
+   "id": "c2_mover",
+   "tipo": "demo",
+   "titulo": "Fuerza, impulso y velocidad",
+   "demo": "impulso",
+   "code": "// poco a poco (cada frame)\nb->ApplyForceToCenter(f, true);\n\n// de golpe (una vez)\nb->ApplyLinearImpulse(i,\n    b->GetWorldCenter(), true);\n\n// la fijas tú\nb->SetLinearVelocity(v);",
+   "start": 114.48933333333336,
+   "frases": [
+    {
+     "text": "Ahora sí: hay tres formas de mover un cuerpo dinámico.",
+     "start": 115.38933333333337,
+     "end": 118.37600000000003
+    },
+    {
+     "text": "La primera es la fuerza. Una fuerza no cambia la velocidad de golpe: la va cambiando poco a poco mientras la aplicas. Por eso hay que aplicarla en cada frame.",
+     "start": 118.82600000000004,
+     "end": 127.85000000000004,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Es la segunda ley de Newton: la aceleración es la fuerza dividida entre la masa. El mismo empujón mueve menos a un cuerpo pesado.",
+     "start": 128.30000000000004,
+     "end": 136.04400000000004
+    },
+    {
+     "text": "La segunda es el impulso. Un impulso cambia la velocidad de golpe, en un solo paso: el cambio de velocidad es el impulso entre la masa. Se aplica una vez.",
+     "start": 136.49400000000003,
+     "end": 145.66733333333337,
+     "hl": [
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "text": "La tercera es fijar la velocidad con SetLinearVelocity. Ignora la masa y las demás fuerzas. Es cómoda para un personaje de plataformas, pero en un coche se pierde la física.",
+     "start": 146.11733333333336,
+     "end": 156.57066666666668,
+     "hl": [
+      8,
+      9
+     ]
+    },
+    {
+     "text": "En la gráfica: la fuerza crea una rampa, el impulso un escalón, y SetLinearVelocity un salto directo al valor que tú digas.",
+     "start": 157.02066666666667,
+     "end": 164.63666666666666
+    }
+   ],
+   "end": 166.38666666666666
+  },
+  {
+   "id": "c2_numeros",
+   "tipo": "calc",
+   "titulo": "Con números: fuerza contra impulso",
+   "lines": [
+    [
+     "Coche: m = 2 kg, parado",
+     0
+    ],
+    [
+     "Fuerza 10 N durante 1 s:  a = F / m = 5 m/s²  →  v = 5 m/s",
+     1
+    ],
+    [
+     "Impulso 10 N·s una vez:  Δv = J / m = 5 m/s  (al instante)",
+     2
+    ],
+    [
+     "Misma velocidad final; la fuerza tarda 1 s, el impulso 1 paso",
+     3
+    ],
+    [
+     "✗ Fuerza 10 N solo 1 frame (1/60 s):  v = 0,08 m/s",
+     4
+    ]
+   ],
+   "start": 166.38666666666666,
+   "frases": [
+    {
+     "text": "Veámoslo con números. Un coche de dos kilos, parado.",
+     "start": 167.28666666666666,
+     "end": 170.35866666666666
+    },
+    {
+     "text": "Si le aplicas una fuerza de diez newtons durante un segundo, la aceleración es diez entre dos: cinco metros por segundo al cuadrado. Tras un segundo, va a cinco metros por segundo.",
+     "start": 170.80866666666665,
+     "end": 181.41133333333332
+    },
+    {
+     "text": "Si le das un impulso de diez, una sola vez, el cambio de velocidad es diez entre dos: también cinco metros por segundo, pero al instante.",
+     "start": 181.8613333333333,
+     "end": 189.7333333333333
+    },
+    {
+     "text": "La misma velocidad final, y distinta forma de llegar.",
+     "start": 190.18333333333328,
+     "end": 193.31933333333328
+    },
+    {
+     "text": "Y el error típico: aplicar una fuerza solo durante un frame, por ejemplo al pulsar la tecla del turbo. Diez newtons durante un sesentavo de segundo apenas dan cero coma cero ocho metros por segundo. El turbo no hace nada.",
+     "start": 193.76933333333326,
+     "end": 206.7826666666666
+    }
+   ],
+   "end": 208.5326666666666
+  },
+  {
+   "id": "c2_cuando",
+   "tipo": "puntos",
+   "titulo": "¿Cuándo usar cada una?",
+   "items": [
+    [
+     "Motor",
+     "fuerza · cada frame",
+     1
+    ],
+    [
+     "Salto, turbo, explosión",
+     "impulso · una vez",
+     2
+    ],
+    [
+     "Agarre de las ruedas",
+     "impulso · cada frame",
+     3
+    ],
+    [
+     "Reiniciar / teletransportar",
+     "SetTransform + velocidad a 0",
+     4
+    ]
+   ],
+   "start": 208.5326666666666,
+   "frases": [
+    {
+     "text": "Resumámoslo en una tabla mental de cuándo usar cada cosa.",
+     "start": 209.4326666666666,
+     "end": 213.05933333333326
+    },
+    {
+     "text": "El motor del coche: una fuerza, en cada frame, mientras aceleras.",
+     "start": 213.50933333333325,
+     "end": 217.49866666666657
+    },
+    {
+     "text": "Un salto, un turbo o el empujón de una explosión: un impulso, una sola vez.",
+     "start": 217.94866666666655,
+     "end": 222.55666666666656
+    },
+    {
+     "text": "El agarre de las ruedas, que veremos en la clase tres: un impulso en cada frame, porque queremos corregir la velocidad al instante.",
+     "start": 223.00666666666655,
+     "end": 230.43066666666655
+    },
+    {
+     "text": "Y para teletransportar el coche al reiniciar la carrera: SetTransform, y poner las velocidades a cero.",
+     "start": 230.88066666666654,
+     "end": 237.1313333333332
+    }
+   ],
+   "end": 238.8813333333332
+  },
+  {
+   "id": "c2_damping",
+   "tipo": "puntos",
+   "titulo": "Despertar y amortiguar",
+   "items": [
+    [
+     "wake = true",
+     "despierta al cuerpo si dormía",
+     1
+    ],
+    [
+     "Cuerpo dormido",
+     "ignora fuerzas con wake = false",
+     2
+    ],
+    [
+     "SetLinearDamping",
+     "frena el movimiento",
+     3
+    ],
+    [
+     "SetAngularDamping",
+     "frena el giro (coche: ~3)",
+     4
+    ]
+   ],
+   "start": 238.8813333333332,
+   "frases": [
+    {
+     "text": "Dos detalles que aparecen en todas estas llamadas.",
+     "start": 239.7813333333332,
+     "end": 242.70399999999987
+    },
+    {
+     "text": "El último parámetro, true, se llama wake: despierta al cuerpo. Box2D duerme los cuerpos que llevan un rato quietos para ahorrar cálculos.",
+     "start": 243.15399999999985,
+     "end": 251.34599999999986
+    },
+    {
+     "text": "Si aplicas una fuerza a un cuerpo dormido con wake en false, no pasa nada. Por eso casi siempre se pasa true.",
+     "start": 251.79599999999985,
+     "end": 258.21733333333316
+    },
+    {
+     "text": "El damping, o amortiguación, frena el cuerpo poco a poco, como el aire: SetLinearDamping para el movimiento, y SetAngularDamping para el giro.",
+     "start": 258.66733333333315,
+     "end": 266.79533333333313
+    },
+    {
+     "text": "En tu coche usaremos sobre todo el angular, para que no gire como una peonza después de un choque.",
+     "start": 267.2453333333331,
+     "end": 272.66399999999976
+    }
+   ],
+   "end": 274.41399999999976
+  },
+  {
+   "id": "c2_dibujar",
+   "tipo": "demo",
+   "titulo": "Del cuerpo a la pantalla",
+   "demo": "rotacion",
+   "code": "int x, y;\npbody->GetPosition(x, y);  // centro\nfloat deg = pbody->GetRotation()\n            * RAD2DEG;\n\nRectangle src = { 0, 0, w, h };\nRectangle dst = { x, y, w, h };\nVector2 origin = { w / 2.0f, h / 2.0f };\nDrawTexturePro(tex, src, dst,\n               origin, deg, WHITE);",
+   "start": 274.41399999999976,
+   "frases": [
+    {
+     "text": "Último tema de hoy: del cuerpo a la pantalla.",
+     "start": 275.31399999999974,
+     "end": 277.89533333333304
+    },
+    {
+     "text": "GetPosition del PhysBody te da el centro del cuerpo, ya en píxeles. El centro, no la esquina.",
+     "start": 278.34533333333303,
+     "end": 283.76399999999967,
+     "hl": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "Si dibujas la textura directamente en esa posición, queda desplazada media textura hacia abajo y a la derecha, como el coche rojo.",
+     "start": 284.21399999999966,
+     "end": 292.12866666666633
+    },
+    {
+     "text": "Con DrawTexturePro y el origen en el centro de la textura, el dibujo coincide con el cuerpo, y además gira alrededor de su centro.",
+     "start": 292.5786666666663,
+     "end": 300.21599999999967,
+     "hl": [
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Y el ángulo: Box2D trabaja en radianes y Raylib en grados. Multiplica por RAD2DEG. Si lo olvidas, el coche apenas gira en pantalla: una vuelta entera serían seis grados.",
+     "start": 300.66599999999966,
+     "end": 311.247333333333,
+     "hl": [
+      3,
+      4
+     ]
+    }
+   ],
+   "end": 312.997333333333
+  },
+  {
+   "id": "c2_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 2",
+   "items": [
+    [
+     "b2Vec2: +, Length, Normalize, k * v",
+     1
+    ],
+    [
+     "b2Dot = sombra sobre una dirección",
+     2
+    ],
+    [
+     "Fuerza · impulso · velocidad",
+     3
+    ],
+    [
+     "Dibujar desde el centro + RAD2DEG",
+     4
+    ]
+   ],
+   "siguiente": "Clase 3 · La física del coche",
+   "start": 312.997333333333,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 313.897333333333,
+     "end": 314.8359999999997
+    },
+    {
+     "text": "Un b2Vec2 es una flecha: se suma, se mide con Length, se normaliza, y se escala con número por vector.",
+     "start": 315.28599999999966,
+     "end": 321.94199999999967
+    },
+    {
+     "text": "b2Dot te dice cuánto de un vector va en una dirección. Es la herramienta clave del coche.",
+     "start": 322.39199999999965,
+     "end": 327.74666666666633
+    },
+    {
+     "text": "Fuerza: poco a poco y en cada frame. Impulso: de golpe. SetLinearVelocity: la fijas tú.",
+     "start": 328.1966666666663,
+     "end": 333.61533333333296
+    },
+    {
+     "text": "Y para dibujar: el centro del cuerpo, el origen en el centro de la textura, y los grados con RAD2DEG.",
+     "start": 334.06533333333294,
+     "end": 339.9959999999996
+    },
+    {
+     "text": "En la próxima clase construimos la física del coche, pieza a pieza.",
+     "start": 340.4459999999996,
+     "end": 344.39266666666623
+    }
+   ],
+   "end": 346.14266666666623
+  }
+ ]
+}

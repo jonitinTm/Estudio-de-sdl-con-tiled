@@ -1,0 +1,500 @@
+{
+ "num": 5,
+ "titulo": "La IA de los rivales y depuración",
+ "total": 312.30599999999976,
+ "escenas": [
+  {
+   "id": "c5_portada",
+   "tipo": "portada",
+   "titulo": "La IA de los rivales y depuración",
+   "num": 5,
+   "objetivos": [
+    [
+     "Waypoints",
+     1
+    ],
+    [
+     "GetLocalPoint y atan2",
+     1
+    ],
+    [
+     "Rayos y rubber banding",
+     2
+    ],
+    [
+     "Depurar la física",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Última clase. Hoy les damos vida a los rivales: coches que conducen solos, con la misma física que el tuyo.",
+     "start": 0.9,
+     "end": 7.0440000000000005
+    },
+    {
+     "text": "Verás cómo siguen la pista con waypoints, cómo calculan el volante con un poco de trigonometría, y cómo evitar los muros con rayos.",
+     "start": 7.494000000000001,
+     "end": 15.216666666666669
+    },
+    {
+     "text": "Y terminaremos con las herramientas y los errores típicos que te ahorrarán horas de depuración.",
+     "start": 15.666666666666668,
+     "end": 20.744
+    }
+   ],
+   "end": 22.494
+  },
+  {
+   "id": "c5_ia",
+   "tipo": "demo",
+   "titulo": "Seguir la pista con waypoints",
+   "demo": "ia",
+   "code": "b2Vec2 local = b->GetLocalPoint(goal);\nfloat angle =\n    atan2f(local.x, -local.y);\n\nsteer = angle * 2.0f;   // ganancia\nif (steer > 1) steer = 1;\nif (steer < -1) steer = -1;\nthrottle = fabsf(angle) > 0.6f ? 0.4f : 1.0f;\nif ((goal - pos).Length() < 2.2f)\n    target = (target + 1) % WAYPOINT_COUNT;",
+   "start": 22.494,
+   "frases": [
+    {
+     "text": "La idea es sencilla: dibujas una lista de puntos a lo largo de la trazada, los waypoints, y el rival va de uno a otro.",
+     "start": 23.394,
+     "end": 30.156666666666666
+    },
+    {
+     "text": "En cada frame, el coche mira el waypoint que le toca. Si está a menos de unos dos metros, pasa al siguiente, y con el módulo vuelve al primero.",
+     "start": 30.606666666666666,
+     "end": 38.692,
+     "hl": [
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Para saber hacia dónde girar, GetLocalPoint convierte el objetivo a coordenadas del propio coche.",
+     "start": 39.142,
+     "end": 44.838,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Y con atan2 obtenemos el ángulo hacia el objetivo. El volante es ese ángulo multiplicado por una ganancia, y limitado entre menos uno y uno.",
+     "start": 45.288000000000004,
+     "end": 54.525333333333336,
+     "hl": [
+      2,
+      3,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "En las curvas cerradas, levanta el pie del acelerador.",
+     "start": 54.97533333333334,
+     "end": 58.09,
+     "hl": [
+      8
+     ]
+    },
+    {
+     "text": "Y como usa la misma física que tu coche, también derrapa, y también choca.",
+     "start": 58.540000000000006,
+     "end": 62.76400000000001
+    }
+   ],
+   "end": 64.51400000000001
+  },
+  {
+   "id": "c5_local",
+   "tipo": "calc",
+   "titulo": "Ejemplo: del objetivo al volante",
+   "lines": [
+    [
+     "Coche en (10, 10) mirando arriba · waypoint en (13, 6)",
+     0
+    ],
+    [
+     "local = GetLocalPoint(goal) = (3, -4)",
+     1
+    ],
+    [
+     "angle = atan2(3, 4) ≈ 37°  (+ = derecha)",
+     2
+    ],
+    [
+     "steer = 0,64 · 2 = 1,29 → limitado a 1",
+     3
+    ],
+    [
+     "|angle| > 0,6 → throttle = 0,4",
+     4
+    ]
+   ],
+   "start": 64.51400000000001,
+   "frases": [
+    {
+     "text": "Hagamos las cuentas de un caso. El coche está en diez, diez, mirando hacia arriba, y el waypoint está en trece, seis.",
+     "start": 65.41400000000002,
+     "end": 72.07000000000002
+    },
+    {
+     "text": "GetLocalPoint nos da el objetivo visto desde el coche: tres, menos cuatro. Tres metros a su derecha, y cuatro por delante, porque delante es la y negativa.",
+     "start": 72.52000000000002,
+     "end": 81.67200000000003
+    },
+    {
+     "text": "El ángulo es atan2 de x y de menos y: atan2 de tres y cuatro, unos treinta y siete grados. Positivo: hay que girar a la derecha.",
+     "start": 82.12200000000003,
+     "end": 91.33800000000002
+    },
+    {
+     "text": "En radianes son cero coma sesenta y cuatro. Por la ganancia de dos, uno coma veintinueve. Lo limitamos a uno: volante a tope a la derecha.",
+     "start": 91.78800000000003,
+     "end": 99.8946666666667
+    },
+    {
+     "text": "Y como el ángulo pasa de cero coma seis, el acelerador baja a cero coma cuatro para tomar la curva.",
+     "start": 100.3446666666667,
+     "end": 106.1686666666667
+    }
+   ],
+   "end": 107.9186666666667
+  },
+  {
+   "id": "c5_ajustar",
+   "tipo": "puntos",
+   "titulo": "Ajustar la IA",
+   "items": [
+    [
+     "Zigzag en rectas",
+     "↓ ganancia (2 → 1,5)",
+     1
+    ],
+    [
+     "Órbita alrededor del punto",
+     "↑ radio de llegada",
+     2
+    ],
+    [
+     "Llega tarde a las curvas",
+     "apuntar al waypoint siguiente",
+     3
+    ],
+    [
+     "Se sale en las curvas",
+     "frenar antes / menos gas",
+     4
+    ]
+   ],
+   "start": 107.9186666666667,
+   "frases": [
+    {
+     "text": "Una IA así casi nunca sale bien a la primera. Estos son los ajustes típicos.",
+     "start": 108.8186666666667,
+     "end": 113.70400000000004
+    },
+    {
+     "text": "Si el rival hace zigzag en las rectas, la ganancia es demasiado alta: bájala de dos a uno coma cinco.",
+     "start": 114.15400000000004,
+     "end": 120.2766666666667
+    },
+    {
+     "text": "Si da vueltas alrededor de un waypoint sin llegar nunca, el radio de llegada es pequeño para su velocidad: súbelo.",
+     "start": 120.7266666666667,
+     "end": 127.16933333333337
+    },
+    {
+     "text": "Si toma las curvas tarde, apunta más lejos: usa el waypoint siguiente al que toca. Es lo que se llama mirar adelante.",
+     "start": 127.61933333333337,
+     "end": 134.6166666666667
+    },
+    {
+     "text": "Y si se sale en las curvas, frena antes: baja el umbral del ángulo, o el gas en las curvas.",
+     "start": 135.0666666666667,
+     "end": 140.31466666666668
+    }
+   ],
+   "end": 142.06466666666668
+  },
+  {
+   "id": "c5_rayos",
+   "tipo": "demo",
+   "titulo": "Rayos para no chocar",
+   "demo": "rayos",
+   "code": "b2Vec2 dir = b->GetWorldVector(\n    b2Vec2(-0.5f, -1.0f));\nint d = walls->RayCast(x, y,\n    x + dir.x * 70, y + dir.y * 70, nx, ny);\nif (d >= 0)\n    steer += 1.5f * (1.0f - d / 70.0f);",
+   "start": 142.06466666666668,
+   "frases": [
+    {
+     "text": "Los waypoints no saben nada de los muros, ni de otros coches. Para eso, la IA puede usar rayos: bigotes que salen del morro.",
+     "start": 142.9646666666667,
+     "end": 150.09000000000003
+    },
+    {
+     "text": "Lanzamos un rayo en diagonal a cada lado con RayCast. Si choca con un muro, nos devuelve a qué distancia.",
+     "start": 150.54000000000002,
+     "end": 156.85466666666667,
+     "hl": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "text": "Cuanto más cerca esté el muro, más giramos hacia el otro lado. Un muro a la izquierda empuja el volante a la derecha.",
+     "start": 157.30466666666666,
+     "end": 163.81133333333332,
+     "hl": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Mira los bigotes de la animación: se ponen rojos al tocar el muro, y el coche corrige.",
+     "start": 164.2613333333333,
+     "end": 169.296
+    },
+    {
+     "text": "Sumado al volante de los waypoints, el rival sigue la pista y además se aparta de los muros.",
+     "start": 169.74599999999998,
+     "end": 174.90866666666665
+    }
+   ],
+   "end": 176.65866666666665
+  },
+  {
+   "id": "c5_rubber",
+   "tipo": "puntos",
+   "titulo": "Rubber banding: carreras igualadas",
+   "items": [
+    [
+     "Rival delante",
+     "max_speed × 0,92",
+     1
+    ],
+    [
+     "Rival detrás",
+     "max_speed × 1,08",
+     2
+    ],
+    [
+     "Resultado",
+     "carreras igualadas",
+     3
+    ],
+    [
+     "Sutil",
+     "± 10 % como mucho",
+     4
+    ]
+   ],
+   "start": 176.65866666666665,
+   "frases": [
+    {
+     "text": "Un último truco que usan casi todos los juegos de carreras: el rubber banding, o efecto goma.",
+     "start": 177.55866666666665,
+     "end": 183.01999999999998
+    },
+    {
+     "text": "Si el rival va por delante del jugador, se le baja un poco la velocidad máxima.",
+     "start": 183.46999999999997,
+     "end": 188.20599999999996
+    },
+    {
+     "text": "Si va por detrás, se le sube un poco.",
+     "start": 188.65599999999995,
+     "end": 190.83199999999994
+    },
+    {
+     "text": "Así, la carrera se mantiene emocionante, tanto si conduces muy bien como si estás aprendiendo.",
+     "start": 191.28199999999993,
+     "end": 196.97799999999992
+    },
+    {
+     "text": "La clave es que sea sutil: un diez por ciento como mucho. Si el jugador lo nota, parece trampa.",
+     "start": 197.4279999999999,
+     "end": 203.1879999999999
+    }
+   ],
+   "end": 204.9379999999999
+  },
+  {
+   "id": "c5_debug",
+   "tipo": "puntos",
+   "titulo": "Depurar la física",
+   "items": [
+    [
+     "F1: debug draw",
+     "ver los fixtures reales",
+     1
+    ],
+    [
+     "Mouse joint",
+     "arrastrar cuerpos con el ratón",
+     2
+    ],
+    [
+     "Valores en pantalla",
+     "velocidad, estado, vueltas",
+     3
+    ],
+    [
+     "Una cosa cada vez",
+     "",
+     4
+    ]
+   ],
+   "start": 204.9379999999999,
+   "frases": [
+    {
+     "text": "Hablemos de depuración. La física falla de formas muy visuales, y casi siempre por lo mismo.",
+     "start": 205.8379999999999,
+     "end": 211.10733333333323
+    },
+    {
+     "text": "La herramienta número uno es el modo debug, con efe uno: dibuja todos los fixtures encima del juego. Así ves la física real, y no solo el dibujo.",
+     "start": 211.55733333333322,
+     "end": 220.21866666666656
+    },
+    {
+     "text": "La segunda es el mouse joint del handout: con el debug activo, puedes agarrar cualquier cuerpo con el ratón y arrastrarlo. Perfecto para probar choques o sacar a un rival de la pista.",
+     "start": 220.66866666666655,
+     "end": 231.22866666666656
+    },
+    {
+     "text": "La tercera, escribir en pantalla los valores que cambian, como la velocidad o el estado de la carrera. Un breakpoint congela el tiempo; un texto en pantalla te lo enseña en vivo.",
+     "start": 231.67866666666654,
+     "end": 241.66266666666655
+    },
+    {
+     "text": "Y la cuarta, cambiar una sola cosa cada vez.",
+     "start": 242.11266666666654,
+     "end": 244.75799999999987
+    }
+   ],
+   "end": 246.50799999999987
+  },
+  {
+   "id": "c5_bugs",
+   "tipo": "comparar",
+   "titulo": "Los bugs más típicos",
+   "pares": [
+    [
+     "DrawTexture(tex, x, y, WHITE);",
+     "DrawTexturePro(..., origin, deg, WHITE);",
+     "sprite desplazado",
+     1
+    ],
+    [
+     "GetRotation()",
+     "GetRotation() * RAD2DEG",
+     "casi no rota",
+     2
+    ],
+    [
+     "b2World(b2Vec2(0.0f, 10.0f))",
+     "b2World(b2Vec2(0.0f, 0.0f))",
+     "todo cae",
+     3
+    ],
+    [
+     "CreateChain(0, 0, pts, 4)",
+     "CreateChain(0, 0, pts, sizeof(pts) / sizeof(int))",
+     "atraviesa muros",
+     4
+    ]
+   ],
+   "start": 246.50799999999987,
+   "frases": [
+    {
+     "text": "Y para terminar, los bugs que vas a ver, con su arreglo.",
+     "start": 247.40799999999987,
+     "end": 250.47999999999988
+    },
+    {
+     "text": "¿El coche se dibuja desplazado de su caja de debug? Dibujas desde la esquina. Usa el origen en el centro.",
+     "start": 250.92999999999986,
+     "end": 256.9033333333332
+    },
+    {
+     "text": "¿El coche apenas rota en pantalla? Te falta multiplicar por RAD2DEG.",
+     "start": 257.3533333333332,
+     "end": 261.61999999999983
+    },
+    {
+     "text": "¿Todo cae hacia abajo en tu juego de carreras? La gravedad del mundo no es cero.",
+     "start": 262.0699999999998,
+     "end": 266.35799999999983
+    },
+    {
+     "text": "¿Los coches atraviesan un muro? Revisa el tamaño del array de la cadena, y el orden de sus vértices.",
+     "start": 266.8079999999998,
+     "end": 272.52533333333315
+    }
+   ],
+   "end": 274.27533333333315
+  },
+  {
+   "id": "c5_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen del curso",
+   "items": [
+    [
+     "Clase 1 · Mundo, cuerpos, fixtures, Step",
+     1
+    ],
+    [
+     "Clase 2 · Vectores, fuerzas, impulsos",
+     2
+    ],
+    [
+     "Clase 3 · El coche: agarre y derrape",
+     3
+    ],
+    [
+     "Clase 4 · Colisiones y carrera",
+     4
+    ],
+    [
+     "Clase 5 · IA y depuración",
+     4
+    ]
+   ],
+   "siguiente": "Practica en GameDev Duo",
+   "start": 274.27533333333315,
+   "frases": [
+    {
+     "text": "Y con esto terminamos el curso. Repasemos las cinco clases.",
+     "start": 275.1753333333331,
+     "end": 278.8659999999998
+    },
+    {
+     "text": "Uno: Box2D trabaja en metros, con cuerpos, fixtures y un paso fijo.",
+     "start": 279.3159999999998,
+     "end": 283.39066666666645
+    },
+    {
+     "text": "Dos: vectores y b2Dot, y la diferencia entre fuerza, impulso y velocidad.",
+     "start": 283.84066666666644,
+     "end": 288.3846666666664
+    },
+    {
+     "text": "Tres: el coche, con arrastre a mano, agarre lateral con límite para derrapar, motor y dirección.",
+     "start": 288.8346666666664,
+     "end": 294.4666666666664
+    },
+    {
+     "text": "Cuatro: contactos, sensores, checkpoints con módulo, filtros, y nunca destruir en el callback. Y cinco: la IA con waypoints, atan2 y rayos.",
+     "start": 294.9166666666664,
+     "end": 303.8126666666664
+    },
+    {
+     "text": "Ahora te toca a ti. Practica cada idea en la app de ejercicios, y programa tu juego de carreras. ¡Mucho ánimo!",
+     "start": 304.2626666666664,
+     "end": 310.55599999999976
+    }
+   ],
+   "end": 312.30599999999976
+  }
+ ]
+}

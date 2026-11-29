@@ -1,0 +1,570 @@
+{
+ "num": 4,
+ "titulo": "Colisiones, sensores y la carrera",
+ "total": 361.3106666666663,
+ "escenas": [
+  {
+   "id": "c4_portada",
+   "tipo": "portada",
+   "titulo": "Colisiones, sensores y la carrera",
+   "num": 4,
+   "objetivos": [
+    [
+     "BeginContact y userData",
+     1
+    ],
+    [
+     "Sensores y checkpoints",
+     1
+    ],
+    [
+     "Vueltas y tiempos",
+     1
+    ],
+    [
+     "Filtros y superficies",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Clase cuatro. Hoy aprenderás a enterarte de lo que choca, y a convertir eso en una carrera de verdad.",
+     "start": 0.9,
+     "end": 6.596
+    },
+    {
+     "text": "Veremos el listener de contactos, cómo saber quién ha chocado con quién, los sensores y los checkpoints, las vueltas y los tiempos.",
+     "start": 7.046,
+     "end": 14.107333333333333
+    },
+    {
+     "text": "También los filtros de colisión, las superficies especiales, y la regla de oro que evita la mitad de los crasheos.",
+     "start": 14.557333333333332,
+     "end": 21.02133333333333
+    }
+   ],
+   "end": 22.77133333333333
+  },
+  {
+   "id": "c4_contactos",
+   "tipo": "demo",
+   "titulo": "Enterarse de los choques",
+   "demo": "contactos",
+   "code": "class ModulePhysics : public Module,\n                      public b2ContactListener\n{\n    void BeginContact(b2Contact* c) override;\n    void EndContact(b2Contact* c) override;\n};\n\nworld->SetContactListener(this);",
+   "start": 22.77133333333333,
+   "frases": [
+    {
+     "text": "Box2D resuelve los choques él solo, pero si quieres hacer algo cuando ocurren, como sonar o contar una vuelta, tienes que escucharlos.",
+     "start": 23.67133333333333,
+     "end": 31.47933333333333
+    },
+    {
+     "text": "Para eso, el módulo de física hereda de b2ContactListener y sobrescribe BeginContact y EndContact.",
+     "start": 31.92933333333333,
+     "end": 38.26533333333333,
+     "hl": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Y en Start se registra en el mundo con SetContactListener. Si olvidas esta línea, nunca te llegará ningún choque.",
+     "start": 38.715333333333334,
+     "end": 45.26466666666667,
+     "hl": [
+      8
+     ]
+    },
+    {
+     "text": "BeginContact se llama cuando dos fixtures empiezan a tocarse, y EndContact cuando dejan de hacerlo. Míralo en el registro de la animación.",
+     "start": 45.71466666666667,
+     "end": 53.90666666666667
+    },
+    {
+     "text": "Ojo: Box2D te llama en mitad de su Step. Recuerda esto, porque es la clave de la regla de oro que veremos al final.",
+     "start": 54.356666666666676,
+     "end": 61.09800000000001
+    }
+   ],
+   "end": 62.84800000000001
+  },
+  {
+   "id": "c4_begin",
+   "tipo": "codigo",
+   "titulo": "BeginContact del handout",
+   "code": "void ModulePhysics::BeginContact(b2Contact* contact)\n{\n    b2BodyUserData dataA = contact->GetFixtureA()->GetBody()->GetUserData();\n    b2BodyUserData dataB = contact->GetFixtureB()->GetBody()->GetUserData();\n\n    PhysBody* physA = (PhysBody*)dataA.pointer;\n    PhysBody* physB = (PhysBody*)dataB.pointer;\n\n    if (physA && physA->listener != NULL)\n        physA->listener->OnCollision(physA, physB);\n\n    if (physB && physB->listener != NULL)\n        physB->listener->OnCollision(physB, physA);\n}",
+   "start": 62.84800000000001,
+   "frases": [
+    {
+     "text": "Así es BeginContact en el handout. Del contacto sacamos los dos fixtures, y de cada uno, su cuerpo y su userData.",
+     "start": 63.74800000000001,
+     "end": 70.76666666666668,
+     "hl": [
+      3,
+      4
+     ]
+    },
+    {
+     "text": "En el userData guardamos, al crear el cuerpo, un puntero a nuestro PhysBody. Aquí lo recuperamos con un cast.",
+     "start": 71.21666666666668,
+     "end": 77.76600000000002,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Si el PhysBody A tiene un listener, normalmente el módulo del juego, le avisamos con OnCollision, pasando primero a A.",
+     "start": 78.21600000000002,
+     "end": 84.82933333333335,
+     "hl": [
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Y lo mismo para B, pero con el orden al revés. Así, en OnCollision, el primer parámetro siempre eres tú.",
+     "start": 85.27933333333335,
+     "end": 91.40200000000002,
+     "hl": [
+      12,
+      13
+     ]
+    },
+    {
+     "text": "Con este patrón, todo tu juego se entera de los choques sin tocar Box2D.",
+     "start": 91.85200000000002,
+     "end": 96.22533333333335
+    }
+   ],
+   "end": 97.97533333333335
+  },
+  {
+   "id": "c4_tipos",
+   "tipo": "puntos",
+   "titulo": "¿Quién es quién?",
+   "items": [
+    [
+     "enum class ColliderType",
+     "CAR, WALL, CHECKPOINT, OIL, BOOST",
+     1
+    ],
+    [
+     "int index",
+     "número de checkpoint (0 = meta)",
+     2
+    ],
+    [
+     "Car* car",
+     "para tocar sus vueltas o su agarre",
+     3
+    ],
+    [
+     "switch (b->type)",
+     "OnCollision fácil de leer",
+     4
+    ]
+   ],
+   "start": 97.97533333333335,
+   "frases": [
+    {
+     "text": "En OnCollision recibes dos PhysBody. Pero, ¿cómo sabes si es un muro, un checkpoint o una mancha de aceite?",
+     "start": 98.87533333333336,
+     "end": 105.2966666666667
+    },
+    {
+     "text": "La forma limpia es añadir al PhysBody un tipo: un enum con coche, muro, checkpoint, aceite y turbo.",
+     "start": 105.7466666666667,
+     "end": 111.74133333333336
+    },
+    {
+     "text": "Para los checkpoints, guarda además su índice: cero para la meta, uno, dos, y así.",
+     "start": 112.19133333333336,
+     "end": 117.03400000000002
+    },
+    {
+     "text": "Y para los coches, un puntero al objeto Car, para poder tocar sus vueltas o su agarre.",
+     "start": 117.48400000000002,
+     "end": 122.43333333333335
+    },
+    {
+     "text": "Así, OnCollision se convierte en un switch muy fácil de leer.",
+     "start": 122.88333333333335,
+     "end": 126.42466666666668
+    }
+   ],
+   "end": 128.1746666666667
+  },
+  {
+   "id": "c4_sensores",
+   "tipo": "demo",
+   "titulo": "Sensores, checkpoints y vueltas",
+   "demo": "sensores",
+   "code": "fixture.isSensor = true;\n\n// en OnCollision del checkpoint:\nif (index != car->next_checkpoint)\n    return;\ncar->next_checkpoint =\n    (index + 1) % CHECKPOINT_COUNT;\nif (index == 0) car->LapCompleted();",
+   "start": 128.1746666666667,
+   "frases": [
+    {
+     "text": "Un sensor es un fixture que detecta contactos, pero no choca: el coche lo atraviesa sin frenar. Se marca con isSensor.",
+     "start": 129.0746666666667,
+     "end": 136.0506666666667,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Los checkpoints son sensores atravesados en la pista. ¿Por qué no basta con uno solo en la meta? Porque podrías cruzarla, dar media vuelta y volver a cruzarla.",
+     "start": 136.5006666666667,
+     "end": 145.73800000000003
+    },
+    {
+     "text": "Por eso hay que pasarlos en orden. Si el checkpoint tocado no es el siguiente que toca, se ignora.",
+     "start": 146.18800000000002,
+     "end": 151.58533333333335,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Si es el correcto, el siguiente se calcula con el módulo: así, después del último, vuelve a ser el cero.",
+     "start": 152.03533333333334,
+     "end": 158.11533333333335,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Y cuando el checkpoint tocado en orden es el cero, la meta, has completado una vuelta.",
+     "start": 158.56533333333334,
+     "end": 163.536,
+     "hl": [
+      8
+     ]
+    }
+   ],
+   "end": 165.286
+  },
+  {
+   "id": "c4_modulo",
+   "tipo": "calc",
+   "titulo": "Ejemplo: el módulo y las vueltas",
+   "lines": [
+    [
+     "6 checkpoints: 0 (meta), 1, 2, 3, 4, 5",
+     0
+    ],
+    [
+     "Sale con next = 1 → toca 1 → next = (1+1) % 6 = 2",
+     1
+    ],
+    [
+     "… toca 5 → next = (5+1) % 6 = 0",
+     2
+    ],
+    [
+     "Toca 0 en orden → ¡vuelta! → next = 1",
+     3
+    ],
+    [
+     "✗ Toca 4 cuando tocaba 5 → se ignora",
+     4
+    ]
+   ],
+   "start": 165.286,
+   "frases": [
+    {
+     "text": "Con seis checkpoints, numerados del cero al cinco.",
+     "start": 166.186,
+     "end": 168.98066666666668
+    },
+    {
+     "text": "El coche sale con next igual a uno. Toca el uno: es el correcto, y next pasa a uno más uno, módulo seis: dos.",
+     "start": 169.43066666666667,
+     "end": 175.95866666666666
+    },
+    {
+     "text": "Así va pasando por el dos, el tres y el cuatro. Al tocar el cinco, next es cinco más uno, módulo seis: cero.",
+     "start": 176.40866666666665,
+     "end": 182.9153333333333
+    },
+    {
+     "text": "Al tocar el cero, la meta, en orden: vuelta completada. Y next vuelve a uno.",
+     "start": 183.3653333333333,
+     "end": 187.9093333333333
+    },
+    {
+     "text": "Si en cambio el coche da la vuelta y toca el cuatro cuando le tocaba el cinco, se ignora. No hay trampa posible.",
+     "start": 188.3593333333333,
+     "end": 194.67399999999995
+    }
+   ],
+   "end": 196.42399999999995
+  },
+  {
+   "id": "c4_tiempos",
+   "tipo": "codigo",
+   "titulo": "Vueltas y mejor tiempo",
+   "code": "void Car::LapCompleted()\n{\n    double t = lap_timer.ReadSec();\n    if (best_lap < 0.0 || t < best_lap)\n        best_lap = t;\n    lap++;\n    lap_timer.Start();\n    if (lap >= LAPS_TO_WIN)\n        finished = true;\n}",
+   "start": 196.42399999999995,
+   "frases": [
+    {
+     "text": "LapCompleted guarda el tiempo de la vuelta. Primero, leer el cronómetro.",
+     "start": 197.32399999999996,
+     "end": 201.65466666666663,
+     "hl": [
+      3
+     ]
+    },
+    {
+     "text": "Si no había mejor vuelta, o esta es más rápida, se guarda. Usamos menos uno para decir que aún no hay ninguna.",
+     "start": 202.10466666666662,
+     "end": 208.56866666666662,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Luego, sumar la vuelta y reiniciar el cronómetro. El orden importa: si reinicias antes de leer, todas las vueltas duran cero.",
+     "start": 209.0186666666666,
+     "end": 216.67733333333328,
+     "hl": [
+      6,
+      7
+     ]
+    },
+    {
+     "text": "Y si llegaste a las vueltas necesarias, la carrera termina para ese coche.",
+     "start": 217.12733333333327,
+     "end": 221.52199999999993,
+     "hl": [
+      8,
+      9
+     ]
+    },
+    {
+     "text": "Para el HUD, TextFormat con por ciento punto dos efe te muestra el tiempo con dos decimales.",
+     "start": 221.97199999999992,
+     "end": 227.11333333333326
+    }
+   ],
+   "end": 228.86333333333326
+  },
+  {
+   "id": "c4_filtros",
+   "tipo": "demo",
+   "titulo": "Filtros de colisión",
+   "demo": "filtrado",
+   "code": "enum { CAT_WALL = 0x0001,\n       CAT_CAR  = 0x0002,\n       CAT_SENSOR = 0x0004 };\n\nfixture.filter.categoryBits = CAT_CAR;\nfixture.filter.maskBits = CAT_WALL | CAT_SENSOR;\n// sin CAT_CAR: fantasma entre coches",
+   "start": 228.86333333333326,
+   "frases": [
+    {
+     "text": "A veces no quieres que todo choque con todo. Por ejemplo, un coche fantasma que atraviesa a los demás coches, pero no los muros.",
+     "start": 229.76333333333326,
+     "end": 237.18733333333327
+    },
+    {
+     "text": "Para eso, cada fixture tiene una categoría: un bit que dice qué es.",
+     "start": 237.63733333333326,
+     "end": 241.60533333333325,
+     "hl": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "text": "Y una máscara: los bits de lo que puede tocar.",
+     "start": 242.05533333333324,
+     "end": 244.70066666666656,
+     "hl": [
+      5,
+      6
+     ]
+    },
+    {
+     "text": "Dos fixtures solo chocan si cada uno tiene al otro en su máscara. Mira el coche fantasma: atraviesa a los rivales, pero rebota en el muro.",
+     "start": 245.15066666666655,
+     "end": 253.19333333333321
+    },
+    {
+     "text": "Los sensores también llevan categoría, y si no están en la máscara del coche, ni siquiera se detectan.",
+     "start": 253.6433333333332,
+     "end": 259.33933333333323,
+     "hl": [
+      5,
+      6
+     ]
+    }
+   ],
+   "end": 261.08933333333323
+  },
+  {
+   "id": "c4_superficies",
+   "tipo": "puntos",
+   "titulo": "Superficies: aceite, turbo y hierba",
+   "items": [
+    [
+     "Aceite",
+     "in_oil++ al entrar · in_oil-- al salir · menos agarre",
+     1
+    ],
+    [
+     "¿Por qué contador?",
+     "manchas solapadas",
+     2
+    ],
+    [
+     "Turbo",
+     "boost_time = 1 s → fuerza en Update",
+     3
+    ],
+    [
+     "Hierba",
+     "más drag mientras estás dentro",
+     4
+    ]
+   ],
+   "start": 261.08933333333323,
+   "frases": [
+    {
+     "text": "Con sensores también se hacen las superficies especiales.",
+     "start": 261.9893333333332,
+     "end": 265.3813333333332
+    },
+    {
+     "text": "Una mancha de aceite: al entrar sumas uno a un contador del coche, y al salir restas uno. Mientras sea mayor que cero, el agarre baja.",
+     "start": 265.8313333333332,
+     "end": 273.76733333333317
+    },
+    {
+     "text": "¿Por qué un contador y no un bool? Porque si dos manchas se solapan, salir de una no significa haber salido del aceite.",
+     "start": 274.21733333333316,
+     "end": 281.0866666666665
+    },
+    {
+     "text": "Un turbo: al tocarlo, no aplicas el impulso ahí mismo. Apuntas un tiempo de turbo, y la fuerza extra se aplica en el Update del coche.",
+     "start": 281.53666666666646,
+     "end": 289.4299999999998
+    },
+    {
+     "text": "Y la hierba, igual que el aceite, pero subiendo el arrastre: el coche se frena.",
+     "start": 289.87999999999977,
+     "end": 294.3173333333331
+    }
+   ],
+   "end": 296.0673333333331
+  },
+  {
+   "id": "c4_regla",
+   "tipo": "comparar",
+   "titulo": "La regla de oro: el mundo bloqueado",
+   "pares": [
+    [
+     "OnCollision(...) {\n  App->physics->DestroyBody(coin);\n}",
+     "OnCollision(...) {\n  coin->pending_to_delete = true;\n}\n// en Update: borrar los marcados",
+     "destruir en el callback",
+     1
+    ],
+    [
+     "OnCollision(...) {\n  car->body->SetTransform(start, 0);\n}",
+     "OnCollision(...) {\n  car->respawn = true;\n}\n// en Update: SetTransform",
+     "teletransportar en el callback",
+     3
+    ]
+   ],
+   "start": 296.0673333333331,
+   "frases": [
+    {
+     "text": "Y ahora, la regla de oro. Durante el Step, el mundo de Box2D está bloqueado.",
+     "start": 296.9673333333331,
+     "end": 301.5966666666664
+    },
+    {
+     "text": "BeginContact se llama dentro del Step. Si ahí destruyes un cuerpo, o creas uno, Box2D se rompe, y el juego crashea.",
+     "start": 302.0466666666664,
+     "end": 309.4066666666664
+    },
+    {
+     "text": "Lo correcto es apuntarlo: marca el cuerpo para borrar, y bórralo en el Update, cuando el Step ya ha terminado.",
+     "start": 309.8566666666664,
+     "end": 315.8726666666664
+    },
+    {
+     "text": "Lo mismo con el turbo o con teletransportar el coche: en el callback solo se apuntan cosas, y se hacen después.",
+     "start": 316.3226666666664,
+     "end": 322.9786666666664
+    },
+    {
+     "text": "Si alguna vez tu juego crashea al recoger algo o al tocar un sensor, revisa esto lo primero.",
+     "start": 323.4286666666664,
+     "end": 329.0606666666664
+    }
+   ],
+   "end": 330.8106666666664
+  },
+  {
+   "id": "c4_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 4",
+   "items": [
+    [
+     "b2ContactListener + userData",
+     1
+    ],
+    [
+     "Sensores y checkpoints con %",
+     2
+    ],
+    [
+     "Categorías y máscaras",
+     3
+    ],
+    [
+     "Nada de crear/destruir en el callback",
+     4
+    ]
+   ],
+   "siguiente": "Clase 5 · La IA de los rivales y depuración",
+   "start": 330.8106666666664,
+   "frases": [
+    {
+     "text": "Repasemos.",
+     "start": 331.7106666666664,
+     "end": 332.64933333333306
+    },
+    {
+     "text": "El módulo de física escucha con b2ContactListener, y reparte los choques con el userData y OnCollision.",
+     "start": 333.09933333333305,
+     "end": 339.5419999999997
+    },
+    {
+     "text": "Los sensores detectan sin frenar, y los checkpoints se pasan en orden con el módulo.",
+     "start": 339.9919999999997,
+     "end": 344.64266666666634
+    },
+    {
+     "text": "Los filtros deciden quién choca con quién, con categorías y máscaras.",
+     "start": 345.09266666666633,
+     "end": 349.1246666666663
+    },
+    {
+     "text": "Y nunca crees ni destruyas cuerpos dentro del callback.",
+     "start": 349.5746666666663,
+     "end": 352.81733333333295
+    },
+    {
+     "text": "En la última clase daremos vida a los rivales con inteligencia artificial, y aprenderás a depurar la física.",
+     "start": 353.26733333333294,
+     "end": 359.5606666666663
+    }
+   ],
+   "end": 361.3106666666663
+  }
+ ]
+}

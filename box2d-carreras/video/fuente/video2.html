@@ -1,0 +1,183 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>video2</title>
+<style>
+@font-face { font-family: "Inter"; font-weight: 400; src: url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 800; src: url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 600; src: url(node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url(node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 400; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-italic.woff2) format("woff2"); }
+html,body{margin:0;background:#000}canvas{display:block}
+</style>
+<script src="planck.min.js"></script>
+</head><body>
+<canvas id="cv" width="1280" height="720"></canvas>
+<script>
+"use strict";
+const W = 1280, H = 720, FPS = 30, DT = 1 / FPS;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const C = { bg: "#0a0f1d", panel: "#121a2e", panel2: "#18213a", line: "#26314d", ink: "#eef2fa", ink2: "#aeb8cf", ink3: "#6d7a99",
+  green: "#5bd17a", red: "#ff6b6b", blue: "#5aa9ff", amber: "#ffb627", orange: "#ff8a3d", purple: "#c49bff", asphalt: "#3d424f", grass: "#3f6b3a" };
+const FONT = "Inter, DejaVu Sans, sans-serif", DISP = "Space Grotesk, Inter, DejaVu Sans, sans-serif", MONO = "JetBrains Mono, DejaVu Sans Mono, monospace";
+const V = (x, y) => planck.Vec2(x, y);
+const dot = (a, b) => a.x * b.x + a.y * b.y;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function text(s, x, y, size, color, align = "left", weight = "normal", font = FONT) { ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic"; ctx.fillText(s, x, y); }
+function arrow(x1, y1, x2, y2, color, w = 4, head = 12) {
+  const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+  const h = Math.min(head, L * 0.6);
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * h * 0.8, y2 - Math.sin(a) * h * 0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.45) * h, y2 - Math.sin(a - 0.45) * h); ctx.lineTo(x2 - Math.cos(a + 0.45) * h, y2 - Math.sin(a + 0.45) * h); ctx.closePath(); ctx.fill();
+}
+function label(s, x, y, color, size = 20, align = "center") {
+  ctx.font = `600 ${size}px ${FONT}`; const w = ctx.measureText(s).width + 18;
+  const x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  ctx.fillStyle = "rgba(8,12,22,.86)"; rr(x0, y - size - 7, w, size + 15, 9); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  text(s, x0 + w / 2, y, size, color, "center", "600");
+}
+function drawCar(x, y, ang, color, s = 1, glow = false) {
+  const hw = 13 * s, hh = 22 * s;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 18; }
+  ctx.fillStyle = "#15171d"; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { rr(sx * hw - 3 * s + (sx > 0 ? 0 : -1 * s), sy * hh * 0.6 - 6 * s, 6 * s, 12 * s, 2); ctx.fill(); });
+  ctx.fillStyle = color; rr(-hw, -hh, hw * 2, hh * 2, 6 * s); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(20,30,50,.8)"; rr(-hw + 4 * s, -hh + 9 * s, hw * 2 - 8 * s, 10 * s, 3); ctx.fill();
+  ctx.fillStyle = "#ffe08a"; ctx.fillRect(-hw + 3 * s, -hh, 5 * s, 3 * s); ctx.fillRect(hw - 8 * s, -hh, 5 * s, 3 * s);
+  ctx.restore();
+}
+function wrapText(s, maxw, font) {
+  ctx.font = font; const words = s.split(" "), out = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxw && cur) { out.push(cur); cur = w; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+
+// ---------------- layout ----------------
+const TOP = 96, BOT = 604;
+const STAGE = { x: 30, y: TOP, w: 680, h: BOT - TOP }, STAGE_FULL = { x: 30, y: TOP, w: 1220, h: BOT - TOP };
+const CODE = { x: 726, y: TOP, w: 524, h: BOT - TOP };
+function stageClip(st) { ctx.save(); rr(st.x, st.y, st.w, st.h, 16); ctx.clip(); }
+
+// ---------------- código con resaltado ----------------
+const KW = new Set("if else for while return class public override void float int bool true false new const auto struct static enum double".split(" "));
+function tokens(ln) { return ln.split(/(\s+|[(){};,.<>=+\-*/&|!:#\[\]%?]+)/); }
+function tokColor(tk, next) {
+  if (KW.has(tk)) return C.purple;
+  if (/^#/.test(tk) || tk === "define") return "#f08bb4";
+  if (/^(0x[0-9A-Fa-f]+|[0-9.]+f?)$/.test(tk)) return "#f59e8b";
+  if (/^b2[A-Za-z_]*$/.test(tk) || /^(ModulePhysics|Module|Car|PhysBody|Rectangle|Vector2|PIXELS_PER_METER|CHECKPOINT_COUNT|WAYPOINT_COUNT|PHYSICS_DT|CAT_\w+|NULL|WHITE|RAD2DEG)$/.test(tk)) return "#7fd6c2";
+  if (/^[A-Za-z_]\w*$/.test(tk) && next && next.startsWith("(")) return "#ffd479";
+  if (/^[(){};,.<>=+\-*/&|!:\[\]%?]+$/.test(tk)) return C.ink2;
+  return C.ink;
+}
+// estado de animación del resaltado
+const HL = { y: 0, h: 0, init: false };
+function drawCode(box, src, hl, alpha, fileName) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.fillStyle = "#070b16"; rr(box.x, box.y, box.w, box.h, 16); ctx.fill();
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
+  // pestaña
+  ctx.fillStyle = "#0e1528"; ctx.save(); rr(box.x, box.y, box.w, 40, 16); ctx.clip(); ctx.fillRect(box.x, box.y, box.w, 40); ctx.restore();
+  ctx.fillStyle = "#070b16"; rr(box.x + 14, box.y + 8, 190, 32, 8); ctx.fill();
+  text(fileName || "C++", box.x + 30, box.y + 30, 15, C.ink2, "left", "600", FONT);
+  [C.red, C.amber, C.green].forEach((c, i) => { ctx.fillStyle = c; ctx.globalAlpha = alpha * 0.8; ctx.beginPath(); ctx.arc(box.x + box.w - 70 + i * 20, box.y + 20, 6, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = alpha;
+  const lines = src.split("\n");
+  const gut = 46, padL = 16, top = box.y + 56, availH = box.h - 72, availW = box.w - gut - padL - 18;
+  let size = 18; ctx.font = `400 ${size}px ${MONO}`;
+  const maxw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  size = Math.min(size, size * availW / maxw, availH / (lines.length * 1.5));
+  size = Math.max(12.5, size);
+  const lh = size * 1.5;
+  const y0 = top + Math.max(0, (availH - lines.length * lh) * 0.35);
+  // resaltado
+  const set = new Set(hl || []);
+  if (set.size) {
+    const idxs = [...set].sort((a, b) => a - b);
+    const ty = y0 + (idxs[0] - 1) * lh - 3, th = (idxs[idxs.length - 1] - idxs[0] + 1) * lh + 2;
+    if (!HL.init) { HL.y = ty; HL.h = th; HL.init = true; }
+    HL.y = lerp(HL.y, ty, 0.25); HL.h = lerp(HL.h, th, 0.25);
+    ctx.fillStyle = "rgba(255,182,39,.10)"; rr(box.x + 8, HL.y, box.w - 16, HL.h, 8); ctx.fill();
+    ctx.fillStyle = C.amber; rr(box.x + 8, HL.y, 4, HL.h, 2); ctx.fill();
+  } else HL.init = false;
+  lines.forEach((ln, i) => {
+    const y = y0 + i * lh + size, on = !set.size || set.has(i + 1);
+    ctx.globalAlpha = alpha * (on ? 1 : 0.38);
+    text(String(i + 1), box.x + gut - 8, y, size * 0.8, on && set.size ? C.amber : C.ink3, "right", "400", MONO);
+    let x = box.x + gut + padL;
+    const ci = ln.indexOf("//");
+    const codePart = ci >= 0 ? ln.slice(0, ci) : ln, com = ci >= 0 ? ln.slice(ci) : "";
+    ctx.font = `400 ${size}px ${MONO}`; ctx.textAlign = "left";
+    const tk = tokens(codePart);
+    tk.forEach((t, j) => { if (!t) return; ctx.fillStyle = tokColor(t, tk.slice(j + 1).find((q) => q && q.trim())); ctx.fillText(t, x, y); x += ctx.measureText(t).width; });
+    if (com) { ctx.fillStyle = "#7f88a6"; ctx.font = `italic 400 ${size}px ${MONO}`; ctx.fillText(com, x, y); }
+  });
+  ctx.restore();
+}
+
+// ---------------- física: utilidades ----------------
+function mkWorld(gx = 0, gy = 0) { return planck.World({ gravity: V(gx, gy) }); }
+function box(world, type, x, y, hw, hh, opts = {}) {
+  const b = world.createBody({ type, position: V(x, y), angle: opts.angle || 0, bullet: !!opts.bullet });
+  b.createFixture(planck.Box(hw, hh), { density: opts.density ?? 1, friction: opts.friction ?? 0.4, restitution: opts.restitution ?? 0.1, isSensor: !!opts.sensor, filterCategoryBits: opts.cat ?? 1, filterMaskBits: opts.mask ?? 0xFFFF });
+  b.hw = hw; b.hh = hh; b.color = opts.color; return b;
+}
+function ball(world, x, y, r, opts = {}) {
+  const b = world.createBody({ type: "dynamic", position: V(x, y) });
+  b.createFixture(planck.Circle(r), { density: 1, friction: 0.3, restitution: opts.restitution ?? 0 });
+  b.r = r; b.color = opts.color; return b;
+}
+function cam(st, ppm, ox, oy, yUp) { return { w2s: (p) => ({ x: st.x + ox + p.x * ppm, y: yUp ? st.y + oy - p.y * ppm : st.y + oy + p.y * ppm }), ppm, yUp }; }
+function drawBody(cm, b, fill, stroke) {
+  const p = cm.w2s(b.getPosition()), a = cm.yUp ? -b.getAngle() : b.getAngle();
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+  ctx.fillStyle = fill; ctx.strokeStyle = stroke || "rgba(255,255,255,.35)"; ctx.lineWidth = 2;
+  if (b.r) { ctx.beginPath(); ctx.arc(0, 0, b.r * cm.ppm, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(b.r * cm.ppm, 0); ctx.stroke(); }
+  else { rr(-b.hw * cm.ppm, -b.hh * cm.ppm, b.hw * 2 * cm.ppm, b.hh * 2 * cm.ppm, 4); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function mkCar(world, x, y, ang, o = {}) {
+  const body = box(world, "dynamic", x, y, 0.5, 0.9, { angle: ang, density: 1, friction: 0.3, restitution: 0.2, cat: o.cat, mask: o.mask });
+  body.setAngularDamping(o.angDamp ?? 3);
+  const car = Object.assign({ body, engine: 14, max_speed: 9, maxLat: 0.9, grip: true, drag: 0.35, turn: 3.0, handbrake: false, drifting: false,
+    forward() { return body.getWorldVector(V(0, -1)); }, right() { return body.getWorldVector(V(1, 0)); },
+    speed() { return dot(this.forward(), body.getLinearVelocity()); },
+    lat() { const r = this.right(), d = dot(r, body.getLinearVelocity()); return V(r.x * d, r.y * d); },
+    friction() {
+      const m = body.getMass();
+      if (this.grip) {
+        const l = this.lat(); let ix = -l.x * m, iy = -l.y * m;
+        let max = this.maxLat * m * (this.handbrake ? 0.22 : 1); const len = Math.hypot(ix, iy);
+        this.drifting = len > max; if (len > max) { ix *= max / len; iy *= max / len; }
+        body.applyLinearImpulse(V(ix, iy), body.getWorldCenter(), true);
+      }
+      const f = this.forward(), s = this.speed();
+      body.applyForceToCenter(V(-f.x * s * this.drag * m, -f.y * s * this.drag * m), true);
+    },
+    drive(th) { const s = this.speed(); if (th > 0 && s < this.max_speed) { const f = this.forward(), m = body.getMass(); body.applyForceToCenter(V(f.x * this.engine * th * m, f.y * this.engine * th * m), true); } },
+    steer(st) { const s = this.speed(); const fac = clamp(Math.abs(s) / 2.5, 0, 1) * (s >= 0 ? 1 : -1); body.setAngularVelocity(st * this.turn * fac); }
+  }, o);
+  return car;
+}
+function stepWorld(world, n = 2) { for (let i = 0; i < n; i++) world.step(1 / 60, 8, 3); }
+
+// ---------------- escenas ----------------
+let TL = null;
+const S = {};
+// adapta los índices de frase de las demos reutilizadas al nuevo guion
+const KMAP = { c1_metros: [0, 1, 1, 1, 3, 4], c1_step: [0, 1, 1, 2, 3], c2_mover: [0, 1, 1, 2, 3, 4], c3_derrape: [0, 1, 1, 2, 3, 4], c4_sensores: [2, 3, 3, 3, 3], c5_ia: [0, 0, 1, 2, 3, 3] };
+function rawIdx(sc, t) { let k = -1; sc.frases.forEach((f, i) => { if (t >= f.start - 0.05) k = i; }); return k; }
+function frasesIdx(sc, t) { const k = rawIdx(sc, t), m = KMAP[sc.id]; return m && k >= 0 ? m[Math.min(k, m.length - 1)] : k; }
+</script>
+<script src="demos_v1.js"></script>
+<script src="demos_v2.js"></script>
+<script src="tipos.js"></script>
+</body></html>

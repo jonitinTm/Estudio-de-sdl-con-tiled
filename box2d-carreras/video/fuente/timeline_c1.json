@@ -1,0 +1,628 @@
+{
+ "num": 1,
+ "titulo": "Los cimientos de Box2D",
+ "total": 473.02799999999945,
+ "escenas": [
+  {
+   "id": "c1_portada",
+   "tipo": "portada",
+   "titulo": "Los cimientos de Box2D",
+   "num": 1,
+   "objetivos": [
+    [
+     "Qué hace un motor de física",
+     1
+    ],
+    [
+     "Metros, no píxeles",
+     1
+    ],
+    [
+     "Cuerpos y fixtures",
+     2
+    ],
+    [
+     "El paso de simulación",
+     2
+    ]
+   ],
+   "start": 0.0,
+   "frases": [
+    {
+     "text": "Hola. Esta es la primera de cinco clases sobre la física de tu juego de carreras con Box2D.",
+     "start": 0.9,
+     "end": 6.3613333333333335
+    },
+    {
+     "text": "Hoy vamos a poner los cimientos: qué hace exactamente un motor de física y en qué unidades trabaja.",
+     "start": 6.811333333333334,
+     "end": 12.507333333333333
+    },
+    {
+     "text": "Después veremos cómo se crean los cuerpos y sus formas, y cómo avanza la simulación paso a paso.",
+     "start": 12.957333333333333,
+     "end": 18.823999999999998
+    },
+    {
+     "text": "Al terminar, entenderás cada línea del módulo de física del handout, y sabrás por qué está escrita así.",
+     "start": 19.273999999999997,
+     "end": 25.162
+    }
+   ],
+   "end": 26.912
+  },
+  {
+   "id": "c1_motor",
+   "tipo": "puntos",
+   "titulo": "¿Qué hace un motor de física?",
+   "items": [
+    [
+     "Integrar",
+     "fuerzas → velocidades → posiciones",
+     1
+    ],
+    [
+     "Detectar",
+     "qué formas se tocan",
+     2
+    ],
+    [
+     "Resolver",
+     "separar, fricción y rebote",
+     3
+    ],
+    [
+     "Avisar",
+     "BeginContact / EndContact",
+     4
+    ]
+   ],
+   "nota": [
+    "Box2D no dibuja: tú lees posiciones y pintas con Raylib",
+    5
+   ],
+   "start": 26.912,
+   "frases": [
+    {
+     "text": "Empecemos por lo básico. ¿Qué hace un motor de física como Box2D?",
+     "start": 27.811999999999998,
+     "end": 31.865333333333332
+    },
+    {
+     "text": "Primero, integra: a partir de las fuerzas y las velocidades, calcula dónde estará cada objeto un instante después.",
+     "start": 32.315333333333335,
+     "end": 39.035333333333334
+    },
+    {
+     "text": "Segundo, detecta colisiones: busca qué formas se tocan o se solapan.",
+     "start": 39.48533333333334,
+     "end": 43.70933333333333
+    },
+    {
+     "text": "Tercero, resuelve los contactos: separa los objetos para que no se atraviesen, y aplica la fricción y el rebote.",
+     "start": 44.159333333333336,
+     "end": 50.879333333333335
+    },
+    {
+     "text": "Y cuarto, te avisa: llama a tus funciones cuando dos cosas empiezan o dejan de tocarse.",
+     "start": 51.32933333333334,
+     "end": 56.662666666666674
+    },
+    {
+     "text": "Lo que Box2D no hace es dibujar. No sabe nada de texturas ni de Raylib. Tú le preguntas dónde está cada cuerpo, y dibujas encima.",
+     "start": 57.11266666666668,
+     "end": 65.47533333333334
+    }
+   ],
+   "end": 67.22533333333334
+  },
+  {
+   "id": "c1_metros",
+   "tipo": "demo",
+   "titulo": "Metros, no píxeles",
+   "demo": "metros",
+   "code": "#define PIXELS_PER_METER 50.0f\n#define PIXEL_TO_METERS(p) \\\n    ((float)(p) / PIXELS_PER_METER)\n#define METERS_TO_PIXELS(m) \\\n    ((int)((m) * PIXELS_PER_METER))\n\n// entra en Box2D: px -> m\nbody.position.Set(\n    PIXEL_TO_METERS(x),\n    PIXEL_TO_METERS(y));\n\n// sale para dibujar: m -> px\nint px = METERS_TO_PIXELS(pos.x);",
+   "start": 67.22533333333334,
+   "frases": [
+    {
+     "text": "La primera regla: Box2D trabaja en metros, kilogramos y segundos. No en píxeles.",
+     "start": 68.12533333333334,
+     "end": 73.11733333333335
+    },
+    {
+     "text": "Y está afinado para objetos de entre diez centímetros y diez metros. Fuera de ese rango, la simulación se vuelve imprecisa.",
+     "start": 73.56733333333335,
+     "end": 80.84200000000001
+    },
+    {
+     "text": "Mira la pelota de la izquierda. Si le pasas píxeles, la gravedad de nueve coma ocho se interpreta como nueve coma ocho píxeles por segundo al cuadrado. Todo cae a cámara lenta.",
+     "start": 81.29200000000002,
+     "end": 91.66000000000001
+    },
+    {
+     "text": "A la derecha, con una escala de cincuenta píxeles por metro, esa misma gravedad equivale a cuatrocientos noventa píxeles por segundo al cuadrado. Ahora sí cae con naturalidad.",
+     "start": 92.11000000000001,
+     "end": 102.32866666666668
+    },
+    {
+     "text": "Por eso el módulo de física define una escala y dos macros: una para pasar de píxeles a metros, y otra para volver.",
+     "start": 102.77866666666668,
+     "end": 109.54133333333334,
+     "hl": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Todo lo que entra en Box2D se divide entre la escala, y todo lo que sale para dibujar se multiplica.",
+     "start": 109.99133333333334,
+     "end": 115.92200000000001,
+     "hl": [
+      7,
+      8,
+      9,
+      10,
+      12,
+      13
+     ]
+    }
+   ],
+   "end": 117.67200000000001
+  },
+  {
+   "id": "c1_ejemplo",
+   "tipo": "calc",
+   "titulo": "Ejemplo: de píxeles a metros y vuelta",
+   "lines": [
+    [
+     "Escala: 50 px = 1 m",
+     0
+    ],
+    [
+     "Caja de 100 × 60 px, centro en (400, 300) px",
+     1
+    ],
+    [
+     "Posición: (400 / 50, 300 / 50) = (8, 6) m",
+     2
+    ],
+    [
+     "Tamaño: 100 / 50 = 2 m  ·  60 / 50 = 1,2 m",
+     3
+    ],
+    [
+     "SetAsBox(1.0f, 0.6f)   ← mitades",
+     4
+    ],
+    [
+     "Box2D: (8,5 ; 6,2) m  →  (425, 310) px",
+     5
+    ]
+   ],
+   "start": 117.67200000000001,
+   "frases": [
+    {
+     "text": "Hagamos un ejemplo completo, con números. La escala es de cincuenta píxeles por metro.",
+     "start": 118.57200000000002,
+     "end": 123.56400000000002
+    },
+    {
+     "text": "Queremos una caja de cien por sesenta píxeles, centrada en el punto cuatrocientos, trescientos.",
+     "start": 124.01400000000002,
+     "end": 129.60333333333335
+    },
+    {
+     "text": "La posición en metros: cuatrocientos entre cincuenta da ocho, y trescientos entre cincuenta da seis.",
+     "start": 130.05333333333334,
+     "end": 136.02666666666667
+    },
+    {
+     "text": "El tamaño: dos metros de ancho, por uno coma dos de alto.",
+     "start": 136.47666666666666,
+     "end": 139.78333333333333
+    },
+    {
+     "text": "Y como SetAsBox recibe la mitad de cada medida, le pasamos uno, y cero coma seis.",
+     "start": 140.23333333333332,
+     "end": 145.35333333333332
+    },
+    {
+     "text": "Cuando Box2D mueva la caja y nos diga que está en ocho coma cinco, seis coma dos, multiplicamos por cincuenta, y la dibujamos en cuatrocientos veinticinco, trescientos diez.",
+     "start": 145.8033333333333,
+     "end": 156.14999999999998
+    }
+   ],
+   "end": 157.89999999999998
+  },
+  {
+   "id": "c1_cuerpos",
+   "tipo": "demo",
+   "titulo": "Tres tipos de cuerpo",
+   "demo": "cuerpos",
+   "code": "b2BodyDef body;\nbody.type = b2_dynamicBody;\n// o b2_staticBody\n// o b2_kinematicBody\nbody.position.Set(\n    PIXEL_TO_METERS(x),\n    PIXEL_TO_METERS(y));\n\nb2Body* b = world->CreateBody(&body);",
+   "start": 157.89999999999998,
+   "frases": [
+    {
+     "text": "En Box2D, todo lo que existe en el mundo es un cuerpo, un b2Body. Y hay tres tipos.",
+     "start": 158.79999999999998,
+     "end": 163.92
+    },
+    {
+     "text": "Los cuerpos estáticos no se mueven nunca. Nada los empuja. Son el suelo, las paredes y los muros del circuito.",
+     "start": 164.36999999999998,
+     "end": 171.06866666666664
+    },
+    {
+     "text": "Los dinámicos son los de verdad: tienen masa, sienten la gravedad y las fuerzas, y chocan con todo. Tu coche es dinámico.",
+     "start": 171.51866666666663,
+     "end": 178.38799999999998
+    },
+    {
+     "text": "Los cinemáticos se mueven a la velocidad que tú les fijes, pero no les afectan ni las fuerzas ni los choques. Sirven para plataformas móviles o puertas.",
+     "start": 178.83799999999997,
+     "end": 187.66999999999996
+    },
+    {
+     "text": "Fíjate en un detalle: la plataforma cinemática empuja a las cajas, pero las cajas no pueden empujarla a ella.",
+     "start": 188.11999999999995,
+     "end": 194.56266666666662
+    },
+    {
+     "text": "Para crear un cuerpo, rellenas una definición, b2BodyDef, con el tipo y la posición, y se la pasas al mundo con CreateBody.",
+     "start": 195.0126666666666,
+     "end": 202.5646666666666,
+     "hl": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      9
+     ]
+    }
+   ],
+   "end": 204.3146666666666
+  },
+  {
+   "id": "c1_create",
+   "tipo": "codigo",
+   "titulo": "CreateRectangle, línea a línea",
+   "code": "PhysBody* ModulePhysics::CreateRectangle(int x, int y, int width, int height)\n{\n    b2BodyDef body;\n    body.type = b2_dynamicBody;\n    body.position.Set(PIXEL_TO_METERS(x), PIXEL_TO_METERS(y));\n    b2Body* b = world->CreateBody(&body);\n\n    b2PolygonShape box;\n    box.SetAsBox(PIXEL_TO_METERS(width) * 0.5f, PIXEL_TO_METERS(height) * 0.5f);\n\n    b2FixtureDef fixture;\n    fixture.shape = &box;\n    fixture.density = 1.0f;\n    b->CreateFixture(&fixture);\n\n    PhysBody* pbody = new PhysBody();\n    pbody->body = b;\n    b->GetUserData().pointer = reinterpret_cast<uintptr_t>(pbody);\n    return pbody;\n}",
+   "start": 204.3146666666666,
+   "frases": [
+    {
+     "text": "Vamos a leer, línea a línea, la función CreateRectangle del módulo de física. Es el patrón que usarás para todo.",
+     "start": 205.2146666666666,
+     "end": 212.01999999999992,
+     "hl": [
+      1
+     ]
+    },
+    {
+     "text": "Primero, la definición del cuerpo: el tipo, dinámico, y la posición convertida a metros.",
+     "start": 212.4699999999999,
+     "end": 217.6539999999999,
+     "hl": [
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Con CreateBody, el mundo crea el cuerpo y te devuelve un puntero. Nunca uses new con un b2Body: los cuerpos los crea y los destruye siempre el mundo.",
+     "start": 218.1039999999999,
+     "end": 227.04266666666658,
+     "hl": [
+      6
+     ]
+    },
+    {
+     "text": "Después, la forma: una caja. SetAsBox recibe la mitad del ancho y la mitad del alto, por eso se multiplica por cero coma cinco.",
+     "start": 227.49266666666657,
+     "end": 235.1299999999999,
+     "hl": [
+      8,
+      9
+     ]
+    },
+    {
+     "text": "Luego, el fixture, que une la forma con el cuerpo y le da propiedades físicas. Aquí, una densidad de uno.",
+     "start": 235.5799999999999,
+     "end": 241.74533333333324,
+     "hl": [
+      11,
+      12,
+      13
+     ]
+    },
+    {
+     "text": "CreateFixture lo pega al cuerpo. Un cuerpo puede tener varios fixtures, por ejemplo un coche con un parachoques de otro material.",
+     "start": 242.19533333333322,
+     "end": 249.49133333333322,
+     "hl": [
+      14
+     ]
+    },
+    {
+     "text": "Y al final se crea el PhysBody del handout, que guarda el b2Body y se enlaza con el userData. Lo usaremos en la clase cuatro para saber quién ha chocado.",
+     "start": 249.9413333333332,
+     "end": 259.1999999999999,
+     "hl": [
+      16,
+      17,
+      18
+     ]
+    }
+   ],
+   "end": 260.9499999999999
+  },
+  {
+   "id": "c1_fixtures",
+   "tipo": "demo",
+   "titulo": "Fixtures: forma, masa, fricción y rebote",
+   "demo": "fixtures",
+   "code": "b2PolygonShape box;\nbox.SetAsBox(          // ¡MITADES!\n    PIXEL_TO_METERS(w) * 0.5f,\n    PIXEL_TO_METERS(h) * 0.5f);\n\nb2FixtureDef fixture;\nfixture.density = 1.0f;     // masa\nfixture.friction = 0.3f;    // roce\nfixture.restitution = 0.5f; // rebote\nfixture.shape = &box;\nb->CreateFixture(&fixture);",
+   "start": 260.9499999999999,
+   "frases": [
+    {
+     "text": "Detengámonos en el fixture, porque aquí están los errores más típicos.",
+     "start": 261.84999999999985,
+     "end": 265.8393333333332
+    },
+    {
+     "text": "El primero: SetAsBox con las medidas enteras. Si quieres una caja de sesenta por cuarenta y le pasas sesenta y cuarenta, Box2D crea una de ciento veinte por ochenta. El doble en cada lado.",
+     "start": 266.28933333333316,
+     "end": 277.87333333333316
+    },
+    {
+     "text": "La densidad, multiplicada por el área, da la masa. Una caja de dos por uno coma dos metros, con densidad uno, pesa dos coma cuatro kilos.",
+     "start": 278.32333333333315,
+     "end": 286.45133333333314,
+     "hl": [
+      7
+     ]
+    },
+    {
+     "text": "La fricción controla el roce entre dos fixtures que se tocan. Cero es hielo, y uno es goma.",
+     "start": 286.9013333333331,
+     "end": 292.2773333333331,
+     "hl": [
+      8
+     ]
+    },
+    {
+     "text": "Y la restitución es el rebote. Con cero no rebota, con cero coma cinco devuelve la mitad de la velocidad, y con cero coma nueve, casi toda.",
+     "start": 292.7273333333331,
+     "end": 301.2393333333331,
+     "hl": [
+      9
+     ]
+    },
+    {
+     "text": "Además de cajas, tienes b2CircleShape para círculos, que recibe el radio, y b2ChainShape para cadenas de segmentos, perfectas para los bordes del circuito.",
+     "start": 301.6893333333331,
+     "end": 311.2039999999997
+    }
+   ],
+   "end": 312.9539999999997
+  },
+  {
+   "id": "c1_cadenas",
+   "tipo": "puntos",
+   "titulo": "Cadenas: los muros del circuito",
+   "items": [
+    [
+     "Array de ints",
+     "x0, y0, x1, y1, …  → cada punto a metros",
+     1
+    ],
+    [
+     "CreateLoop",
+     "une el último punto con el primero",
+     2
+    ],
+    [
+     "Tamaño",
+     "sizeof(points) / sizeof(int)",
+     3
+    ],
+    [
+     "Un solo lado",
+     "el orden de los vértices importa",
+     4
+    ]
+   ],
+   "icono": "chain",
+   "start": 312.9539999999997,
+   "frases": [
+    {
+     "text": "Los muros del circuito se hacen con cadenas, b2ChainShape: una serie de puntos unidos por segmentos.",
+     "start": 313.8539999999997,
+     "end": 320.2539999999997
+    },
+    {
+     "text": "En el handout, los puntos vienen en un array de enteros: x cero, y cero, x uno, y uno, y así. Cada uno se convierte a metros.",
+     "start": 320.70399999999967,
+     "end": 328.789333333333
+    },
+    {
+     "text": "CreateLoop une el último punto con el primero, y la cadena queda cerrada.",
+     "start": 329.239333333333,
+     "end": 333.56999999999965
+    },
+    {
+     "text": "El tamaño que se pasa es el número de enteros del array: sizeof del array entre sizeof de int. Si te equivocas, solo se crea una parte del muro, y los coches se escapan por el hueco.",
+     "start": 334.01999999999964,
+     "end": 344.7506666666663
+    },
+    {
+     "text": "Y un detalle de Box2D dos punto cuatro: los segmentos de una cadena solo chocan por un lado. Si pones los puntos en el sentido contrario, los coches atravesarán el muro.",
+     "start": 345.2006666666663,
+     "end": 355.41933333333293
+    }
+   ],
+   "end": 357.16933333333293
+  },
+  {
+   "id": "c1_step",
+   "tipo": "demo",
+   "titulo": "El paso de simulación",
+   "demo": "step",
+   "code": "update_status\nModulePhysics::PreUpdate()\n{\n    world->Step(1.0f / 60.0f, 8, 3);\n    //          dt fijo     vel pos\n    return UPDATE_CONTINUE;\n}",
+   "start": 357.16933333333293,
+   "frases": [
+    {
+     "text": "Ya tenemos cuerpos. ¿Cómo se mueven? Con la función Step del mundo.",
+     "start": 358.0693333333329,
+     "end": 361.93066666666624
+    },
+    {
+     "text": "Cada vez que llamas a Step, Box2D avanza el tiempo un poquito: integra las velocidades, mueve los cuerpos, detecta los choques y los resuelve.",
+     "start": 362.38066666666623,
+     "end": 370.7006666666662,
+     "hl": [
+      4
+     ]
+    },
+    {
+     "text": "El primer número es cuánto tiempo avanzar. Lo normal es un sesentavo de segundo: la duración de un frame a sesenta imágenes por segundo.",
+     "start": 371.1506666666662,
+     "end": 379.3426666666662,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Los otros dos son las iteraciones de velocidad y de posición. El solucionador de contactos repite sus cálculos varias veces para afinar. Ocho y tres son buenos valores.",
+     "start": 379.7926666666662,
+     "end": 389.90466666666623,
+     "hl": [
+      4,
+      5
+     ]
+    },
+    {
+     "text": "Y aquí está la trampa más común. Si haces un Step de un sesentavo en cada frame, pero tu juego va a ciento cuarenta y cuatro imágenes por segundo, la física corre dos coma cuatro veces más rápido de lo real.",
+     "start": 390.3546666666662,
+     "end": 402.4933333333329
+    }
+   ],
+   "end": 404.2433333333329
+  },
+  {
+   "id": "c1_acum",
+   "tipo": "demo",
+   "titulo": "Paso fijo: dos soluciones",
+   "demo": "acumulador",
+   "code": "// Opción A: fijar los fps\nSetTargetFPS(60);\n\n// Opción B: acumulador\naccumulator += GetFrameTime();\nwhile (accumulator >= PHYSICS_DT)\n{\n    world->Step(PHYSICS_DT, 8, 3);\n    accumulator -= PHYSICS_DT;\n}",
+   "start": 404.2433333333329,
+   "frases": [
+    {
+     "text": "Hay dos formas de arreglarlo. La sencilla, que usa el handout, es fijar el juego a sesenta imágenes por segundo con SetTargetFPS.",
+     "start": 405.14333333333286,
+     "end": 413.3139999999995,
+     "hl": [
+      2
+     ]
+    },
+    {
+     "text": "La profesional es el acumulador de tiempo. En cada frame sumas el tiempo real que ha pasado.",
+     "start": 413.7639999999995,
+     "end": 419.1186666666662,
+     "hl": [
+      5
+     ]
+    },
+    {
+     "text": "Y mientras el acumulador tenga al menos un paso completo, das un Step fijo y lo restas.",
+     "start": 419.56866666666616,
+     "end": 424.68866666666617,
+     "hl": [
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "text": "Mira la animación: arriba, frames de duración irregular; abajo, los pasos de física, siempre iguales. A veces cabe un paso en un frame, a veces dos, y a veces ninguno.",
+     "start": 425.13866666666615,
+     "end": 434.97333333333285
+    },
+    {
+     "text": "Así la física se comporta igual en cualquier ordenador, sea rápido o lento.",
+     "start": 435.42333333333283,
+     "end": 439.9886666666662
+    }
+   ],
+   "end": 441.7386666666662
+  },
+  {
+   "id": "c1_cierre",
+   "tipo": "cierre",
+   "titulo": "Resumen de la clase 1",
+   "items": [
+    [
+     "Box2D no dibuja",
+     1
+    ],
+    [
+     "Metros: PIXEL_TO_METERS / METERS_TO_PIXELS",
+     2
+    ],
+    [
+     "Estático · dinámico · cinemático",
+     3
+    ],
+    [
+     "SetAsBox recibe mitades",
+     3
+    ],
+    [
+     "Step con paso fijo",
+     4
+    ]
+   ],
+   "siguiente": "Clase 2 · Vectores, fuerzas e impulsos",
+   "start": 441.7386666666662,
+   "frases": [
+    {
+     "text": "Repasemos la clase de hoy.",
+     "start": 442.63866666666615,
+     "end": 444.3239999999995
+    },
+    {
+     "text": "Box2D integra, detecta, resuelve y avisa, pero no dibuja.",
+     "start": 444.7739999999995,
+     "end": 448.4859999999995
+    },
+    {
+     "text": "Trabaja en metros: conviertes al entrar y al salir.",
+     "start": 448.93599999999947,
+     "end": 452.00799999999947
+    },
+    {
+     "text": "Hay cuerpos estáticos, dinámicos y cinemáticos, y los fixtures les dan forma, masa, fricción y rebote. Y recuerda: SetAsBox recibe mitades.",
+     "start": 452.45799999999946,
+     "end": 461.48199999999946
+    },
+    {
+     "text": "La simulación avanza con Step, siempre con un paso fijo.",
+     "start": 461.93199999999945,
+     "end": 465.32399999999944
+    },
+    {
+     "text": "En la próxima clase aprenderemos a mover cuerpos de verdad: vectores, fuerzas e impulsos.",
+     "start": 465.77399999999943,
+     "end": 471.27799999999945
+    }
+   ],
+   "end": 473.02799999999945
+  }
+ ]
+}
