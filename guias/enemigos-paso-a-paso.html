@@ -1,0 +1,325 @@
+<title>Tus enemigos, paso a paso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a study worksheet for a beginner, calm and very clear
+   IDEA a workshop sheet: numbered stations, each one ends with "compila y comprueba"
+   PICTURE the mini level: walker patrolling startX±100, bat with its sight circle chasing the player
+   COLOUR white paper / night ink, the two enemies' own colours from the code (orange 255,120,40 and purple 160,90,255), green for ok, red for fails
+   TYPE Atkinson Hyperlegible (made for readability) + JetBrains Mono for code
+   LAYOUT laptop: title and method left, level picture right; phone: title, picture, method; steps in one column with a sticky progress bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14121c);--ink:light-dark(#1b1726,#ece9f5);--mut:light-dark(#5d5870,#a7a2ba);--line:light-dark(#e4e1ec,#2c2838);--soft:light-dark(#f6f4fa,#1c1a27);--or:light-dark(#e2610f,#ff8a3d);--orf:light-dark(#fff0e5,#33210f);--pu:light-dark(#7a3cf0,#a77bff);--puf:light-dark(#f2ebff,#251a3d);--ok:light-dark(#137a43,#4fd18b);--okf:light-dark(#e8f7ee,#122a1d);--ko:light-dark(#b42318,#ff7a6e);--kof:light-dark(#fdecea,#2e1514);--code:light-dark(#191626,#0e0c15);--sky:light-dark(#efeafd,#1d1930);--plat:light-dark(#1b1726,#3d3756);--edge:light-dark(#5d5870,#6d6690)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1180px;margin:0 auto}
+code{font:600 .88em "JetBrains Mono",ui-monospace,monospace;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 .3em;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:clamp(23px,2.6vw,28px);line-height:1.15;letter-spacing:-.01em;margin:0}
+h3{font-size:17px;margin:0 0 6px}
+.hero{display:grid;gap:clamp(20px,3vw,44px);align-items:center}
+@media(min-width:880px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.lead{font-size:19px;margin:0 0 18px;max-width:34em}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.rules b.n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px}
+.level{background:var(--sky);border-radius:16px;overflow:hidden}
+.level svg{display:block;width:100%;height:auto}
+.level svg text{font:700 19px "Atkinson Hyperlegible",sans-serif;paint-order:stroke;stroke:var(--sky);stroke-width:5px}
+.cap{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 16px;font-size:15px;color:var(--mut);border-top:1px solid var(--line);background:var(--bg)}
+.cap i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.walk{animation:pat 4s ease-in-out infinite alternate}
+@keyframes pat{from{transform:translateX(-100px)}to{transform:translateX(100px)}}
+@media(prefers-reduced-motion:reduce){.walk{animation:none}}
+.ideas{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
+.idea{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg)}
+.idea p{margin:0;font-size:16px}
+.idea .big{font:700 22px/1.2 "Atkinson Hyperlegible",sans-serif;margin-bottom:6px;display:block}
+.files{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.files div{display:grid;grid-template-columns:minmax(9em,auto) 1fr auto;gap:14px;padding:11px 16px;border-top:1px solid var(--line);align-items:baseline}
+.files div:first-child{border-top:0}
+.files b{font-family:"JetBrains Mono",monospace;font-size:15px}
+.files span{color:var(--mut);font-size:15px}
+.files em{font-style:normal;font-size:14px;white-space:nowrap;color:var(--mut)}
+@media(max-width:600px){.files div{grid-template-columns:1fr auto}.files span{grid-column:1/-1;grid-row:2}}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.bar .in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar strong{white-space:nowrap;font-size:15px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots a{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);color:var(--mut);text-decoration:none;font-size:14px;font-weight:700}
+.dots a.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.dots a:hover{border-color:var(--ink)}
+.meter{flex:1 1 120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:80px}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.steps{max-width:900px;margin:0 auto;display:grid;gap:clamp(36px,5vw,60px)}
+.step{scroll-margin-top:90px}
+@media(max-width:600px){.step{scroll-margin-top:120px}pre{font-size:13px}}
+.sh{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-bottom:12px}
+.num{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:22px;font-weight:700}
+.done{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.done input{width:18px;height:18px;accent-color:var(--ok);margin:0}
+.done:has(input:checked){border-color:var(--ok);color:var(--ok)}
+@media(max-width:600px){.sh{grid-template-columns:auto 1fr}.done{grid-column:1/-1;justify-self:start}}
+.goal{margin:0 0 16px;font-size:17.5px}
+.code{margin:0 0 14px;border-radius:12px;overflow:hidden;background:var(--code);color:#e9e6f5}
+.code figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:10px 16px;font-size:14px;background:color-mix(in srgb,var(--code) 80%,#6a5d99);color:#d7d2ea}
+.code figcaption b{font-family:"JetBrains Mono",monospace}
+.leg{color:#8be3ae}
+.scroll{overflow-x:auto}
+pre{margin:0;padding:12px 0;font:14.5px/1.65 "JetBrains Mono",ui-monospace,monospace;tab-size:4;letter-spacing:.2px;font-variant-ligatures:none}
+.ln{display:block;padding-right:18px;white-space:pre}
+.ln i{display:inline-block;width:3.2em;padding-right:1.1em;text-align:right;color:#6f6889;font-style:normal;user-select:none}
+.ln.ctx{opacity:.5}
+.ln.new{background:rgba(79,209,139,.12);box-shadow:inset 3px 0 #4fd18b}
+.ln.gap{color:#6f6889}
+.k{color:#ff9ecf}.s{color:#ffd28a}.n{color:#9fd8ff}.c{color:#8f88a8;font-style:italic}.p{color:#c7a6ff}
+.why{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.why li{display:grid;grid-template-columns:5.6em 1fr;gap:12px;align-items:baseline;font-size:16px}
+.chip{font:600 13px "JetBrains Mono",monospace;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 6px;text-align:center;white-space:nowrap}
+.chip::before{content:"línea ";font-weight:400;color:var(--mut)}
+.pair{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));margin-bottom:12px}
+.box{border-radius:12px;padding:14px 16px;font-size:16px}
+.box p{margin:0}
+.box ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.ok{background:var(--okf);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.ok h3{color:var(--ok)}
+.ko{background:var(--kof);border:1px solid color-mix(in srgb,var(--ko) 30%,transparent)}
+.ko h3{color:var(--ko)}
+.quiz{border:1.5px dashed var(--pu);border-radius:12px;background:var(--puf);padding:12px 16px;font-size:16px}
+.quiz summary{cursor:pointer;font-weight:700;list-style-position:outside}
+.quiz summary span{color:var(--pu);margin-right:6px}
+.quiz p{margin:10px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--pu) 30%,transparent)}
+.quiz[open] summary::after{content:"  (respuesta)";color:var(--mut);font-weight:400}
+.next{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}
+.next .idea b{color:var(--or)}
+.next .idea:nth-child(2) b{color:var(--pu)}
+.send{background:var(--ink);color:var(--bg);border-radius:16px;padding:clamp(20px,3vw,32px);display:grid;gap:10px}
+.send h2{color:var(--bg)}
+.send p{margin:0;max-width:48em}
+.send code{background:transparent;border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:var(--bg)}
+.tint{background:var(--soft)}
+.sec-h{margin:0 0 16px}
+details.ref summary{cursor:pointer;font-weight:700}
+</style>
+
+<header class="band">
+ <div class="in hero">
+  <div>
+   <h1>Tus enemigos, paso a paso</h1>
+   <p class="lead">Dos enemigos para tu plataformas: uno <b style="color:var(--or)">camina</b> y patrulla, otro <b style="color:var(--pu)">vuela</b> hacia ti cuando te ve. Lo escribes tú, en 9 pasos cortos, y compilas después de cada uno.</p>
+   <ol class="rules">
+    <li><b class="n">1</b><span><b>Escríbelo a mano</b>, no copies y pegues. Al teclear te das cuenta de cada parte.</span></li>
+    <li><b class="n">2</b><span><b>Compila al acabar cada paso.</b> Si algo falla, sabes que está en lo último que has tocado.</span></li>
+    <li><b class="n">3</b><span><b>Contesta la pregunta</b> antes de abrir la respuesta. Si la aciertas, lo has entendido.</span></li>
+    <li><b class="n">4</b><span><b>Atascado más de 15 minutos:</b> mándame tu código y el error. Te digo dónde mirar, no te lo escribo.</span></li>
+   </ol>
+  </div>
+  <figure class="level" style="margin:0">
+   <svg viewBox="0 0 640 380" role="img" aria-label="Nivel de ejemplo: el caminante va y viene entre startX menos 100 y startX más 100; el volador ve al jugador dentro de su círculo de 300 píxeles y va hacia él">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--pu)"/></marker>
+     <marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--or)"/></marker></defs>
+    <!-- platforms -->
+    <rect x="0" y="318" width="400" height="62" fill="var(--plat)"/>
+    <rect x="0" y="318" width="400" height="8" fill="var(--edge)"/>
+    <rect x="455" y="262" width="185" height="118" fill="var(--plat)"/>
+    <rect x="455" y="262" width="185" height="8" fill="var(--edge)"/>
+    <!-- patrol range -->
+    <line x1="90" y1="344" x2="290" y2="344" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/>
+    <line x1="90" y1="334" x2="90" y2="352" stroke="#fff" stroke-width="3"/>
+    <line x1="290" y1="334" x2="290" y2="352" stroke="#fff" stroke-width="3"/>
+    <line x1="190" y1="336" x2="190" y2="352" stroke="#fff" stroke-width="3"/>
+    <text x="90" y="372" text-anchor="middle" fill="#fff" style="stroke:var(--plat)">−100</text>
+    <text x="190" y="248" text-anchor="middle" fill="var(--ink)">startX</text>
+    <text x="290" y="372" text-anchor="middle" fill="#fff" style="stroke:var(--plat)">+100</text>
+    <line x1="160" y1="260" x2="220" y2="260" stroke="var(--or)" stroke-width="3" marker-start="url(#ao)" marker-end="url(#ao)"/>
+    <!-- walker -->
+    <g class="walk"><rect x="168" y="274" width="44" height="44" rx="4" fill="var(--or)"/><rect x="194" y="286" width="9" height="9" fill="#fff"/><rect x="198" y="289" width="4" height="5" fill="#1b1726"/><circle cx="190" cy="296" r="22" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity=".8"/></g>
+    <!-- bat sight -->
+    <circle cx="430" cy="110" r="150" fill="var(--pu)" fill-opacity=".08" stroke="var(--pu)" stroke-width="2" stroke-dasharray="7 7"/>
+    <text x="432" y="38" fill="var(--pu)">sightDistance</text>
+    <line x1="452" y1="132" x2="530" y2="210" stroke="var(--pu)" stroke-width="3.5" marker-end="url(#ar)"/>
+    <text x="500" y="160" fill="var(--pu)">dx, dy</text>
+    <!-- bat -->
+    <g><path d="M384 112 q20 -30 34 -4 M476 112 q-20 -30 -34 -4" fill="none" stroke="var(--pu)" stroke-width="6" stroke-linecap="round"/><rect x="408" y="88" width="44" height="44" rx="4" fill="var(--pu)"/><rect x="414" y="100" width="9" height="9" fill="#fff"/><rect x="437" y="100" width="9" height="9" fill="#fff"/><rect x="438" y="104" width="4" height="5" fill="#1b1726"/><rect x="417" y="104" width="4" height="5" fill="#1b1726"/></g>
+    <!-- player -->
+    <g><rect x="536" y="214" width="34" height="48" rx="8" fill="#2f9be8"/><rect x="552" y="224" width="9" height="9" fill="#fff"/><rect x="553" y="227" width="4" height="5" fill="#1b1726"/></g>
+    <text x="553" y="296" text-anchor="middle" fill="#fff" style="stroke:var(--plat)">player</text>
+   </svg>
+   <figcaption class="cap"><span><i style="background:var(--or)"></i>caminante: va y viene 100 px a cada lado</span><span><i style="background:var(--pu)"></i>volador: si estás dentro del círculo, va hacia ti</span></figcaption>
+  </figure>
+ </div>
+</header>
+
+<section class="band tint">
+ <div class="in">
+  <h2 class="sec-h">Tres ideas antes de empezar</h2>
+  <div class="ideas">
+   <div class="idea"><span class="big">Una entidad es una cosa del juego</span><p>Jugador, moneda, enemigo. Todas tienen <code>Start</code> (nacer), <code>Update</code> (pensar), <code>Draw</code> (dibujarse) y <code>CleanUp</code> (morir). El EntityManager las llama solo, cada frame.</p></div>
+   <div class="idea"><span class="big">El cuerpo de Box2D es el que se mueve</span><p><code>pbody</code> es el círculo de la física. <code>position</code> solo es una copia para saber dónde dibujar. Tú nunca mueves <code>position</code>: cambias la velocidad del cuerpo y copias dónde ha acabado.</p></div>
+   <div class="idea"><span class="big">Velocidad = dirección × rapidez</span><p>Dirección: hacia dónde (1 = derecha, -1 = izquierda). Rapidez: cuánto (2 metros por segundo). Su producto es la velocidad que le das a Box2D.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2 class="sec-h">Qué archivos vas a tocar</h2>
+  <div class="files">
+   <div><b>Enemy.h</b><span>Lo rehaces entero (ahora es una copia rota de Player.h)</span><em>paso 1</em></div>
+   <div><b>Enemy.cpp</b><span>Está vacío: aquí va todo el comportamiento</span><em>pasos 2, 4, 6, 7, 8</em></div>
+   <div><b>EntityManager.cpp</b><span>Un include y un <code>case</code> nuevo: 4 líneas</span><em>paso 3</em></div>
+   <div><b>Scene.cpp</b><span>Crear los dos enemigos en Awake</span><em>pasos 5 y 8</em></div>
+   <div><b>Player.cpp</b><span>Qué pasa al chocar con un enemigo</span><em>paso 9</em></div>
+  </div>
+ </div>
+</section>
+
+<nav class="bar" aria-label="Progreso">
+ <div class="in"><strong id="cnt">0 de 9 pasos</strong><span class="meter"><i id="mt"></i></span><span class="dots" id="dots"></span></div>
+</nav>
+
+<main class="band">
+ <div class="steps">
+  
+<section class="step" id="p1">
+  <header class="sh"><span class="num">1</span><h2>Arregla Enemy.h: la ficha del enemigo</h2>
+    <label class="done"><input type="checkbox" id="c-p1" data-step> Hecho</label></header>
+  <p class="goal">Tu <code>Enemy.h</code> ahora mismo es una copia de <code>Player.h</code> (dice <code>class Player</code> y usa un <code>Pathfinding</code> que no existe). Bórralo entero y escribe este. Un <code>.h</code> es la <b>ficha</b> de la clase: dice qué tiene, no cómo lo hace.</p>
+  <figure class="code"><figcaption><b>Enemy.h  (archivo entero)</b></figcaption><div class="scroll"><pre><span class="ln"><i>1</i><span class="p">#pragma once</span></span><span class="ln"><i>2</i> </span><span class="ln"><i>3</i><span class="p">#include &quot;Entity.h&quot;</span></span><span class="ln"><i>4</i><span class="p">#include &lt;memory&gt;</span></span><span class="ln"><i>5</i> </span><span class="ln"><i>6</i><span class="k">class</span> PhysBody;</span><span class="ln"><i>7</i> </span><span class="ln"><i>8</i><span class="k">class</span> Enemy : <span class="k">public</span> Entity</span><span class="ln"><i>9</i>{</span><span class="ln"><i>10</i><span class="k">public</span>:</span><span class="ln"><i>11</i>	Enemy();</span><span class="ln"><i>12</i>	<span class="k">virtual</span> ~Enemy();</span><span class="ln"><i>13</i> </span><span class="ln"><i>14</i>	<span class="k">bool</span> Start();</span><span class="ln"><i>15</i>	<span class="k">bool</span> Update(<span class="k">float</span> dt);</span><span class="ln"><i>16</i>	<span class="k">bool</span> Draw();</span><span class="ln"><i>17</i>	<span class="k">bool</span> CleanUp();</span><span class="ln"><i>18</i> </span><span class="ln"><i>19</i>	<span class="k">bool</span> flies = <span class="k">false</span>;			  <span class="c">// false = camina, true = vuela</span></span><span class="ln"><i>20</i>	std::shared_ptr&lt;Entity&gt; target;  <span class="c">// a quién persigue el volador</span></span><span class="ln"><i>21</i> </span><span class="ln"><i>22</i><span class="k">private</span>:</span><span class="ln"><i>23</i>	PhysBody* pbody = <span class="k">nullptr</span>;	   <span class="c">// su cuerpo en Box2D</span></span><span class="ln"><i>24</i> </span><span class="ln"><i>25</i>	<span class="k">float</span> speed = <span class="n">2.0f</span>;			  <span class="c">// metros por segundo</span></span><span class="ln"><i>26</i>	<span class="k">int</span> size = <span class="n">32</span>;				   <span class="c">// lado del cuadrado, en píxeles</span></span><span class="ln"><i>27</i>	<span class="k">int</span> direction = <span class="n">1</span>;			   <span class="c">// 1 = derecha, -1 = izquierda</span></span><span class="ln"><i>28</i> </span><span class="ln"><i>29</i>	<span class="k">float</span> startX = <span class="n">0.0f</span>;			 <span class="c">// dónde nació</span></span><span class="ln"><i>30</i>	<span class="k">float</span> patrolDistance = <span class="n">100.0f</span>;   <span class="c">// píxeles que se aleja a cada lado</span></span><span class="ln"><i>31</i>	<span class="k">float</span> sightDistance = <span class="n">300.0f</span>;	<span class="c">// a cuántos píxeles te ve el volador</span></span><span class="ln"><i>32</i>};</span></pre></div></figure><ul class="why"><li><span class="chip">1</span><span><code>#pragma once</code>: “incluye este archivo solo una vez”. Evita errores de “clase definida dos veces”.</span></li><li><span class="chip">6</span><span>Le decimos al compilador que <code>PhysBody</code> existe, sin incluir todo <code>Physics.h</code>. Basta porque aquí solo guardamos un <b>puntero</b> a él.</span></li><li><span class="chip">8</span><span><code>: public Entity</code> significa “un Enemy <b>es</b> una Entity”. Hereda <code>position</code>, <code>Destroy()</code>, etc. El EntityManager ya sabe manejar Entities, así que sabrá manejar enemigos.</span></li><li><span class="chip">14–17</span><span>Las 4 funciones que el EntityManager llama solo: <code>Start</code> una vez al nacer, <code>Update</code> y <code>Draw</code> cada frame, <code>CleanUp</code> al morir. Son las mismas que tiene tu Item.</span></li><li><span class="chip">19</span><span><b>Un solo tipo de enemigo con un interruptor.</b> En vez de dos clases (Murcielago, Goomba) usamos una y <code>flies</code> decide cómo se mueve. Es lo más simple.</span></li><li><span class="chip">20</span><span>Un puntero “compartido” a otra entidad. La Scene le dirá al volador: “tu objetivo es el jugador”.</span></li><li><span class="chip">22</span><span><code>private</code>: solo el propio Enemy puede tocar lo de abajo. La Scene no tiene por qué cambiar el cuerpo físico.</span></li><li><span class="chip">25–31</span><span>Números que puedes cambiar luego para “afinar” el juego. Poner el valor aquí (<code>= 2.0f</code>) les da un valor inicial sin escribir nada en el constructor.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Compila (Ctrl+Shift+B). No verás nada nuevo en el juego, pero <b>no debe haber errores</b>. Aún nadie usa la clase.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>error: “Pathfinding” no declarado</b> Quedó algo del archivo viejo. Borra todo y vuelve a escribirlo.</li><li><b>error en la última línea</b> Falta el <code>;</code> después de la <code>}</code> final. En C++ las clases acaban en <code>};</code>.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Por qué <code>flies</code> va en <code>public</code> pero <code>pbody</code> en <code>private</code>?</summary><p>Porque la Scene necesita cambiar <code>flies</code> desde fuera (“este vuela”). El cuerpo físico en cambio es cosa interna del enemigo: si otro archivo lo tocara, sería muy difícil encontrar errores.</p></details>
+</section>
+<section class="step" id="p2">
+  <header class="sh"><span class="num">2</span><h2>Enemy.cpp vacío pero que compila</h2>
+    <label class="done"><input type="checkbox" id="c-p2" data-step> Hecho</label></header>
+  <p class="goal">Ahora escribimos el “cómo”, pero de momento <b>vacío</b>. Así compruebas que la estructura está bien antes de meter lógica. Es un truco de programadores: <b>compilar a menudo, con pasos pequeños</b>.</p>
+  <figure class="code"><figcaption><b>Enemy.cpp  (archivo entero)</b></figcaption><div class="scroll"><pre><span class="ln"><i>1</i><span class="p">#include &quot;Enemy.h&quot;</span></span><span class="ln"><i>2</i><span class="p">#include &quot;Engine.h&quot;</span></span><span class="ln"><i>3</i><span class="p">#include &quot;Render.h&quot;</span></span><span class="ln"><i>4</i><span class="p">#include &quot;Physics.h&quot;</span></span><span class="ln"><i>5</i><span class="p">#include &quot;Log.h&quot;</span></span><span class="ln"><i>6</i><span class="p">#include &lt;cmath&gt;</span></span><span class="ln"><i>7</i> </span><span class="ln"><i>8</i>Enemy::Enemy() : Entity(EntityType::ENEMY)</span><span class="ln"><i>9</i>{</span><span class="ln"><i>10</i>	name = <span class="s">&quot;enemy&quot;</span>;</span><span class="ln"><i>11</i>}</span><span class="ln"><i>12</i> </span><span class="ln"><i>13</i>Enemy::~Enemy() {}</span><span class="ln"><i>14</i> </span><span class="ln"><i>15</i><span class="k">bool</span> Enemy::Start()</span><span class="ln"><i>16</i>{</span><span class="ln"><i>17</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>18</i>}</span><span class="ln"><i>19</i> </span><span class="ln"><i>20</i><span class="k">bool</span> Enemy::Update(<span class="k">float</span> dt)</span><span class="ln"><i>21</i>{</span><span class="ln"><i>22</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>23</i>}</span><span class="ln"><i>24</i> </span><span class="ln"><i>25</i><span class="k">bool</span> Enemy::Draw()</span><span class="ln"><i>26</i>{</span><span class="ln"><i>27</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>28</i>}</span><span class="ln"><i>29</i> </span><span class="ln"><i>30</i><span class="k">bool</span> Enemy::CleanUp()</span><span class="ln"><i>31</i>{</span><span class="ln"><i>32</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>33</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">2–5</span><span>Los módulos que vamos a usar: el Engine (para llegar a todo), Render (dibujar), Physics (cuerpo) y Log (mensajes).</span></li><li><span class="chip">6</span><span><code>&lt;cmath&gt;</code> trae <code>sqrtf</code>, la raíz cuadrada. La usará el volador.</span></li><li><span class="chip">8</span><span><code>Enemy::Enemy()</code> = el constructor de Enemy. Lo de <code>: Entity(EntityType::ENEMY)</code> llama al constructor del padre diciéndole “soy de tipo ENEMY”. Tu Player hace lo mismo con PLAYER.</span></li><li><span class="chip">15–33</span><span><code>Enemy::</code> delante quiere decir “esta función es la de la clase Enemy”. Devolvemos <code>true</code> = “todo bien, sigue”.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Compila. Otra vez: sin errores y sin cambios en el juego.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>“unresolved external symbol Enemy::…”</b> Has declarado una función en el .h que no existe en el .cpp, o la has escrito distinta (una mayúscula cuenta). Compara los nombres letra a letra.</li><li><b>El .cpp no aparece al compilar</b> En Visual Studio: clic derecho en el proyecto → Agregar → Elemento existente → Enemy.cpp.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Qué crees que pasaría si <code>Update</code> devolviera <code>false</code>?</summary><p>El juego se cerraría. El EntityManager hace <code>ret = ret &amp;&amp; entity-&gt;Update(dt)</code>; si alguien devuelve <code>false</code>, el motor entiende “ha habido un error, para”.</p></details>
+</section>
+<section class="step" id="p3">
+  <header class="sh"><span class="num">3</span><h2>Enséñale al EntityManager a fabricar enemigos</h2>
+    <label class="done"><input type="checkbox" id="c-p3" data-step> Hecho</label></header>
+  <p class="goal">El EntityManager es una <b>fábrica</b>: le pides un tipo y te devuelve la entidad. Ahora solo sabe hacer PLAYER e ITEM. Le añadimos ENEMY. El tipo <code>ENEMY</code> ya existe en tu <code>Entity.h</code>, solo falta usarlo.</p>
+  <figure class="code"><figcaption><b>EntityManager.cpp  (arriba del todo + dentro de CreateEntity)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln new"><i>1</i><span class="p">#include &quot;Enemy.h&quot;</span></span><span class="ln gap"><i></i>…</span><span class="ln ctx"><i>2</i><span class="k">switch</span> (type)</span><span class="ln ctx"><i>3</i>{</span><span class="ln ctx"><i>4</i><span class="k">case</span> EntityType::PLAYER:</span><span class="ln ctx"><i>5</i>	entity = std::make_shared&lt;Player&gt;();</span><span class="ln ctx"><i>6</i>	<span class="k">break</span>;</span><span class="ln ctx"><i>7</i><span class="k">case</span> EntityType::ITEM:</span><span class="ln ctx"><i>8</i>	entity = std::make_shared&lt;Item&gt;();</span><span class="ln ctx"><i>9</i>	<span class="k">break</span>;</span><span class="ln new"><i>10</i><span class="k">case</span> EntityType::ENEMY:</span><span class="ln new"><i>11</i>	entity = std::make_shared&lt;Enemy&gt;();</span><span class="ln new"><i>12</i>	<span class="k">break</span>;</span><span class="ln ctx"><i>13</i>default:</span><span class="ln ctx"><i>14</i>	<span class="k">break</span>;</span><span class="ln ctx"><i>15</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">1</span><span>Sin este include, el EntityManager no sabe que existe la clase Enemy.</span></li><li><span class="chip">11</span><span><code>std::make_shared&lt;Enemy&gt;()</code> crea un Enemy nuevo en memoria y nos da un puntero compartido. Se borra solo cuando nadie lo usa.</span></li><li><span class="chip">12</span><span>El <code>break</code> es obligatorio: sin él, el programa “se caería” al siguiente <code>case</code>.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Compila. Sin errores.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>“Enemy: identificador no declarado”</b> Falta el <code>#include "Enemy.h"</code> arriba del archivo.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Por qué no hacemos <code>new Enemy()</code> en la Scene directamente?</summary><p>Porque así el EntityManager <b>sabe</b> que el enemigo existe y se encarga de llamar a su Start, Update, Draw y CleanUp. Si lo creas por tu cuenta, nadie lo actualizaría.</p></details>
+</section>
+<section class="step" id="p4">
+  <header class="sh"><span class="num">4</span><h2>Dibuja el enemigo: un cuadrado de color</h2>
+    <label class="done"><input type="checkbox" id="c-p4" data-step> Hecho</label></header>
+  <p class="goal">Sin sprites todavía: un cuadrado <b>naranja</b> si camina y <b>morado</b> si vuela. Así no dependes de texturas y ves enseguida si funciona. Las imágenes se ponen al final, cuando todo va.</p>
+  <figure class="code"><figcaption><b>Enemy.cpp  (sustituye tu Draw vacío)</b></figcaption><div class="scroll"><pre><span class="ln"><i>1</i><span class="k">bool</span> Enemy::Draw()</span><span class="ln"><i>2</i>{</span><span class="ln"><i>3</i>	SDL_Rect rect = { (<span class="k">int</span>)position.getX() - size / <span class="n">2</span>,</span><span class="ln"><i>4</i>					  (<span class="k">int</span>)position.getY() - size / <span class="n">2</span>,</span><span class="ln"><i>5</i>					  size, size };</span><span class="ln"><i>6</i> </span><span class="ln"><i>7</i>	<span class="k">if</span> (flies)</span><span class="ln"><i>8</i>		Engine::GetInstance().render-&gt;DrawRectangle(rect, <span class="n">160</span>, <span class="n">90</span>, <span class="n">255</span>, <span class="n">255</span>);</span><span class="ln"><i>9</i>	<span class="k">else</span></span><span class="ln"><i>10</i>		Engine::GetInstance().render-&gt;DrawRectangle(rect, <span class="n">255</span>, <span class="n">120</span>, <span class="n">40</span>, <span class="n">255</span>);</span><span class="ln"><i>11</i> </span><span class="ln"><i>12</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>13</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">3–5</span><span>Un <code>SDL_Rect</code> es {x, y, ancho, alto} y su x, y es la <b>esquina de arriba a la izquierda</b>. Pero nuestro <code>position</code> es el <b>centro</b> del enemigo. Por eso restamos medio tamaño.</span></li><li><span class="chip">3</span><span><code>(int)</code> convierte de decimal a entero: los píxeles de pantalla son números enteros.</span></li><li><span class="chip">8</span><span>Los 4 números son rojo, verde, azul y opacidad (0–255). 160, 90, 255 = morado.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Compila. Todavía no ves nada porque <b>ningún enemigo ha nacido</b>. Lo arreglamos en el paso siguiente.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>“DrawRectangle no es miembro”</b> Falta <code>#include "Render.h"</code> al principio de Enemy.cpp.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> Si quitaras el <code>- size / 2</code>, ¿dónde aparecería el cuadrado respecto al cuerpo físico?</summary><p>Desplazado 16 px hacia la derecha y 16 px hacia abajo: su esquina estaría en el centro del círculo. Con F9 lo verías descolocado.</p></details>
+</section>
+<section class="step" id="p5">
+  <header class="sh"><span class="num">5</span><h2>Haz nacer al caminante en la Scene</h2>
+    <label class="done"><input type="checkbox" id="c-p5" data-step> Hecho</label></header>
+  <p class="goal">La Scene decide <b>qué hay</b> en el nivel. Igual que ya creas el item, creamos un enemigo y le decimos dónde nace.</p>
+  <figure class="code"><figcaption><b>Scene.cpp  (arriba + en Awake, debajo del item)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln new"><i>1</i><span class="p">#include &quot;Enemy.h&quot;</span></span><span class="ln gap"><i></i>…</span><span class="ln ctx"><i>2</i><span class="c">// L08: TODO 4: Create an item through the entity manager</span></span><span class="ln ctx"><i>3</i>std::shared_ptr&lt;Item&gt; item = std::dynamic_pointer_cast&lt;Item&gt;(Engine::GetInstance().entityManager-&gt;CreateEntity(EntityType::ITEM));</span><span class="ln ctx"><i>4</i>item-&gt;position = Vector2D(<span class="n">150</span>, <span class="n">200</span>);</span><span class="ln ctx"><i>5</i> </span><span class="ln new"><i>6</i><span class="c">// Enemigo que camina</span></span><span class="ln new"><i>7</i>std::shared_ptr&lt;Enemy&gt; walker = std::dynamic_pointer_cast&lt;Enemy&gt;(</span><span class="ln new"><i>8</i>	Engine::GetInstance().entityManager-&gt;CreateEntity(EntityType::ENEMY));</span><span class="ln new"><i>9</i>walker-&gt;position = Vector2D(<span class="n">500</span>, <span class="n">1600</span>);</span></pre></div></figure><ul class="why"><li><span class="chip">7–8</span><span><code>CreateEntity</code> devuelve una <code>Entity</code> “genérica”. <code>dynamic_pointer_cast&lt;Enemy&gt;</code> le dice al compilador: “sé que esto es un Enemy, déjame usarlo como tal” (para poder tocar <code>flies</code> y <code>target</code>).</span></li><li><span class="chip">9</span><span><b>Esta posición es inventada.</b> No conozco tu mapa. Elige un punto encima de una plataforma cerca de donde aparece el jugador.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Ejecuta el juego. Deberías ver un <b>cuadrado naranja quieto flotando</b> en el aire. Flota porque aún no tiene cuerpo físico: solo lo dibujamos.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>No lo veo</b> Está fuera de la pantalla. Abre el mapa en Tiled, pon el ratón sobre el suelo cerca del Spawn: abajo a la izquierda Tiled te dice la casilla. Multiplica columna y fila por el tamaño del tile (p. ej. 32) y esos son tus píxeles.</li><li><b>Peta al arrancar</b> Si <code>walker</code> es <code>nullptr</code>, falta el <code>case ENEMY</code> del paso 3.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Por qué el cuadrado no se cae, si el jugador sí cae?</summary><p>Porque caer es cosa de Box2D, y el enemigo aún no tiene cuerpo en Box2D. Solo es un dibujo en una posición.</p></details>
+</section>
+<section class="step" id="p6">
+  <header class="sh"><span class="num">6</span><h2>Dale un cuerpo físico (y bórralo al morir)</h2>
+    <label class="done"><input type="checkbox" id="c-p6" data-step> Hecho</label></header>
+  <p class="goal">Esta es la idea más importante de toda la guía: <b>quien se mueve de verdad es el cuerpo de Box2D</b> (<code>pbody</code>). Nuestra <code>position</code> solo es una <b>copia</b> para saber dónde dibujar. Cada frame: Box2D mueve el cuerpo → nosotros copiamos su posición → Draw dibuja ahí.</p>
+  <figure class="code"><figcaption><b>Enemy.cpp  (sustituye Start, Update y CleanUp)</b></figcaption><div class="scroll"><pre><span class="ln"><i>1</i><span class="k">bool</span> Enemy::Start()</span><span class="ln"><i>2</i>{</span><span class="ln"><i>3</i>	startX = position.getX();</span><span class="ln"><i>4</i> </span><span class="ln"><i>5</i>	pbody = Engine::GetInstance().physics-&gt;CreateCircle(</span><span class="ln"><i>6</i>		(<span class="k">int</span>)position.getX(), (<span class="k">int</span>)position.getY(),</span><span class="ln"><i>7</i>		size / <span class="n">2</span>, bodyType::DYNAMIC);</span><span class="ln"><i>8</i> </span><span class="ln"><i>9</i>	pbody-&gt;listener = <span class="k">this</span>;</span><span class="ln"><i>10</i>	pbody-&gt;ctype = ColliderType::ENEMY;</span><span class="ln"><i>11</i> </span><span class="ln"><i>12</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>13</i>}</span><span class="ln"><i>14</i> </span><span class="ln"><i>15</i><span class="k">bool</span> Enemy::Update(<span class="k">float</span> dt)</span><span class="ln"><i>16</i>{</span><span class="ln"><i>17</i>	<span class="k">int</span> x, y;</span><span class="ln"><i>18</i>	pbody-&gt;GetPosition(x, y);</span><span class="ln"><i>19</i>	position.setX((<span class="k">float</span>)x);</span><span class="ln"><i>20</i>	position.setY((<span class="k">float</span>)y);</span><span class="ln"><i>21</i> </span><span class="ln"><i>22</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>23</i>}</span><span class="ln"><i>24</i> </span><span class="ln"><i>25</i><span class="k">bool</span> Enemy::CleanUp()</span><span class="ln"><i>26</i>{</span><span class="ln"><i>27</i>	<span class="k">if</span> (pbody != <span class="k">nullptr</span>)</span><span class="ln"><i>28</i>	{</span><span class="ln"><i>29</i>		pbody-&gt;listener = <span class="k">nullptr</span>;</span><span class="ln"><i>30</i>		Engine::GetInstance().physics-&gt;DeletePhysBody(pbody);</span><span class="ln"><i>31</i>		pbody = <span class="k">nullptr</span>;</span><span class="ln"><i>32</i>	}</span><span class="ln"><i>33</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln"><i>34</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">3</span><span>Apuntamos dónde nació. Lo usaremos en el paso 7 para patrullar alrededor de este punto.</span></li><li><span class="chip">5–7</span><span>Un círculo de radio 16 (medio cuadrado), <b>DYNAMIC</b> = le afecta la gravedad y choca. Es lo mismo que hace tu Item.</span></li><li><span class="chip">9</span><span><code>listener = this</code>: “cuando este cuerpo choque, avisa a <b>este</b> enemigo”.</span></li><li><span class="chip">10</span><span>La etiqueta del cuerpo. Cuando el jugador choque con él, mirará esto y sabrá que es un ENEMY (paso 9).</span></li><li><span class="chip">17–20</span><span>La copia: preguntamos a Box2D dónde está el cuerpo (en píxeles) y lo guardamos en <code>position</code>.</span></li><li><span class="chip">25–31</span><span>Lo contrario de Start: lo que creas, lo borras. Si no, quedaría un círculo “fantasma” en Box2D aunque el enemigo ya no exista.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Ejecuta. El cuadrado naranja <b>cae y se queda en el suelo</b>. Pulsa <b>F9</b>: verás el círculo de Box2D justo dentro del cuadrado.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>Cae y atraviesa el suelo</b> Ha nacido dentro de una plataforma o por debajo. Súbelo (y más pequeño = más arriba en pantalla).</li><li><b>El círculo de F9 cae pero el cuadrado no</b> Te falta copiar la posición en Update (líneas 17–20).</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> Si borraras las líneas 17–20, ¿qué verías con F9 activado?</summary><p>El círculo caería (Box2D sí lo mueve) pero el cuadrado se quedaría flotando donde nació, porque nunca actualizamos <code>position</code>.</p></details>
+</section>
+<section class="step" id="p7">
+  <header class="sh"><span class="num">7</span><h2>El caminante patrulla a izquierda y derecha</h2>
+    <label class="done"><input type="checkbox" id="c-p7" data-step> Hecho</label></header>
+  <p class="goal">Regla de patrulla, en castellano: “si me he alejado 100 px a la derecha de donde nací, me doy la vuelta; si me he alejado 100 px a la izquierda, también”. Y siempre ando a mi velocidad en mi dirección.</p>
+  <figure class="code"><figcaption><b>Enemy.cpp  (añade al principio de Update)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln ctx"><i>1</i><span class="k">bool</span> Enemy::Update(<span class="k">float</span> dt)</span><span class="ln ctx"><i>2</i>{</span><span class="ln new"><i>3</i>	b2Vec2 velocity = Engine::GetInstance().physics-&gt;GetLinearVelocity(pbody);</span><span class="ln new"><i>4</i> </span><span class="ln new"><i>5</i>	<span class="k">if</span> (flies == <span class="k">false</span>)</span><span class="ln new"><i>6</i>	{</span><span class="ln new"><i>7</i>		<span class="k">if</span> (position.getX() &gt; startX + patrolDistance) direction = -<span class="n">1</span>;</span><span class="ln new"><i>8</i>		<span class="k">if</span> (position.getX() &lt; startX - patrolDistance) direction = <span class="n">1</span>;</span><span class="ln new"><i>9</i> </span><span class="ln new"><i>10</i>		velocity.x = speed * direction;</span><span class="ln new"><i>11</i>	}</span><span class="ln new"><i>12</i> </span><span class="ln new"><i>13</i>	Engine::GetInstance().physics-&gt;SetLinearVelocity(pbody, velocity);</span><span class="ln ctx"><i>14</i> </span><span class="ln ctx"><i>15</i>	<span class="k">int</span> x, y;</span><span class="ln ctx"><i>16</i>	pbody-&gt;GetPosition(x, y);</span><span class="ln ctx"><i>17</i>	position.setX((<span class="k">float</span>)x);</span><span class="ln ctx"><i>18</i>	position.setY((<span class="k">float</span>)y);</span><span class="ln ctx"><i>19</i> </span><span class="ln ctx"><i>20</i>	<span class="k">return</span> <span class="k">true</span>;</span><span class="ln ctx"><i>21</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">3</span><span>Leemos la velocidad que tiene ahora. Importa porque su <b>y</b> (la caída) la calcula la gravedad y no queremos borrarla.</span></li><li><span class="chip">7–8</span><span>Los dos “giros”. <code>direction</code> vale 1 (derecha) o -1 (izquierda).</span></li><li><span class="chip">10</span><span>Velocidad = rapidez × dirección. 2 × 1 = 2 hacia la derecha; 2 × (-1) = -2 hacia la izquierda. Solo cambiamos la <b>x</b>.</span></li><li><span class="chip">13</span><span>Le devolvemos la velocidad a Box2D. Es Box2D quien lo mueve.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Ejecuta. El cuadrado naranja va y viene sobre la plataforma, unos 200 px en total.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>Se cae por el borde de la plataforma</b> Normal: aún no mira el suelo. Ponlo en una plataforma más ancha (o baja <code>patrolDistance</code>). Lo de saltar en los bordes es la siguiente lección.</li><li><b>Se queda vibrando en un sitio</b> Mira que en la línea 7 pone <code>-1</code> y en la 8 <code>1</code>, no al revés.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> Con <code>speed = 2</code> m/s y 50 píxeles por metro, ¿cuánto tarda en ir de un extremo al otro (200 px)?</summary><p>2 m/s × 50 = 100 px/s. 200 px ÷ 100 px/s = <b>2 segundos</b>.</p></details>
+</section>
+<section class="step" id="p8">
+  <header class="sh"><span class="num">8</span><h2>El volador: sin gravedad y a por ti</h2>
+    <label class="done"><input type="checkbox" id="c-p8" data-step> Hecho</label></header>
+  <p class="goal">Dos ideas nuevas. <b>1)</b> Al volador le quitamos la gravedad. <b>2)</b> Para ir hacia el jugador calculamos la flecha que va de él al jugador (<code>dx</code>, <code>dy</code>), la hacemos de largo 1 y la multiplicamos por su velocidad. Así va siempre igual de rápido, esté lejos o cerca.</p>
+  <figure class="code"><figcaption><b>Enemy.cpp  (dos trozos)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln ctx"><i>1</i><span class="c">// --- En Start, después de pbody-&gt;ctype = ... ---</span></span><span class="ln new"><i>2</i><span class="k">if</span> (flies)</span><span class="ln new"><i>3</i>	b2Body_SetGravityScale(pbody-&gt;body, <span class="n">0.0f</span>);</span><span class="ln ctx"><i>4</i> </span><span class="ln ctx"><i>5</i><span class="c">// --- En Update, a continuación de la llave } del caminante ---</span></span><span class="ln new"><i>6</i><span class="k">else</span></span><span class="ln new"><i>7</i>{</span><span class="ln new"><i>8</i>	velocity = { <span class="n">0.0f</span>, <span class="n">0.0f</span> };</span><span class="ln new"><i>9</i> </span><span class="ln new"><i>10</i>	<span class="k">if</span> (target != <span class="k">nullptr</span>)</span><span class="ln new"><i>11</i>	{</span><span class="ln new"><i>12</i>		<span class="k">float</span> dx = target-&gt;position.getX() - position.getX();</span><span class="ln new"><i>13</i>		<span class="k">float</span> dy = target-&gt;position.getY() - position.getY();</span><span class="ln new"><i>14</i>		<span class="k">float</span> distance = sqrtf(dx * dx + dy * dy);</span><span class="ln new"><i>15</i> </span><span class="ln new"><i>16</i>		<span class="k">if</span> (distance &lt; sightDistance &amp;&amp; distance &gt; <span class="n">2.0f</span>)</span><span class="ln new"><i>17</i>		{</span><span class="ln new"><i>18</i>			velocity.x = dx / distance * speed;</span><span class="ln new"><i>19</i>			velocity.y = dy / distance * speed;</span><span class="ln new"><i>20</i>		}</span><span class="ln new"><i>21</i>	}</span><span class="ln new"><i>22</i>}</span></pre></div></figure><figure class="code"><figcaption><b>Scene.cpp  (en Awake, debajo del caminante)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln new"><i>1</i><span class="c">// Enemigo que vuela</span></span><span class="ln new"><i>2</i>std::shared_ptr&lt;Enemy&gt; bat = std::dynamic_pointer_cast&lt;Enemy&gt;(</span><span class="ln new"><i>3</i>	Engine::GetInstance().entityManager-&gt;CreateEntity(EntityType::ENEMY));</span><span class="ln new"><i>4</i>bat-&gt;position = Vector2D(<span class="n">800</span>, <span class="n">1450</span>);</span><span class="ln new"><i>5</i>bat-&gt;flies = <span class="k">true</span>;</span><span class="ln new"><i>6</i>bat-&gt;target = player;</span></pre></div></figure><ul class="why"><li><span class="chip">2–3</span><span>Escala de gravedad 0 = la gravedad no le afecta. Con 1 es normal, con 2 caería el doble de rápido.</span></li><li><span class="chip">8</span><span>Por defecto, quieto. Si no te ve, se queda flotando.</span></li><li><span class="chip">12–13</span><span>Hacia dónde está el jugador: su posición menos la mía. Si <code>dx</code> es positivo, el jugador está a la derecha. Si <code>dy</code> es positivo, está <b>abajo</b> (en pantalla la y crece hacia abajo).</span></li><li><span class="chip">14</span><span>Pitágoras: la distancia en línea recta es √(dx² + dy²).</span></li><li><span class="chip">16</span><span>Solo te persigue si estás a menos de 300 px. El <code>&gt; 2</code> evita dividir entre cero cuando ya está encima.</span></li><li><span class="chip">18–19</span><span>Dividir entre la distancia deja la flecha de largo 1 (solo dirección). Por la velocidad: ya tiene la rapidez buena.</span></li><li><span class="chip">Scene 6</span><span><code>player</code> es la variable que la Scene ya tiene. Así el murciélago sabe a quién mirar.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Ejecuta. Aparece un cuadrado <b>morado flotando</b>. Acércate: cuando estés a menos de ~6 casillas, viene volando hacia ti en línea recta. Aléjate: se para.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>El morado se cae</b> No se está aplicando la gravedad 0: mira que <code>bat-&gt;flies = true</code> está en la Scene (se lee en Start, que va después).</li><li><b>Atraviesa paredes y se queda atascado</b> Correcto: va en línea recta y no “piensa” la ruta. Eso es justo lo que arreglará el <b>pathfinding</b>.</li><li><b>“b2Body_SetGravityScale no declarado”</b> Falta <code>#include "Physics.h"</code> en Enemy.cpp.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Qué pasaría si quitaras el <code>/ distance</code> de las líneas 18–19?</summary><p>La velocidad sería proporcional a la distancia: desde lejos vendría disparado y al acercarse iría cada vez más lento. Dividiendo, va siempre a <code>speed</code>.</p></details>
+</section>
+<section class="step" id="p9">
+  <header class="sh"><span class="num">9</span><h2>Chocar: pisarlo o que te haga daño</h2>
+    <label class="done"><input type="checkbox" id="c-p9" data-step> Hecho</label></header>
+  <p class="goal">El juego ya avisa al jugador cuando choca con algo: es su <code>OnCollision</code>, con un <code>switch</code> según la etiqueta del otro cuerpo. Añadimos el caso ENEMY: si el jugador estaba <b>más arriba</b> que el enemigo, lo pisa; si no, le hace daño.</p>
+  <figure class="code"><figcaption><b>Player.cpp  (dentro del switch de OnCollision)</b><span class="leg">escribe solo las líneas marcadas con +</span></figcaption><div class="scroll"><pre><span class="ln ctx"><i>1</i><span class="k">switch</span> (physB-&gt;ctype)</span><span class="ln ctx"><i>2</i>{</span><span class="ln ctx"><i>3</i><span class="k">case</span> ColliderType::PLATFORM:</span><span class="ln gap"><i></i>…</span><span class="ln new"><i>4</i><span class="k">case</span> ColliderType::ENEMY:</span><span class="ln new"><i>5</i>{</span><span class="ln new"><i>6</i>	<span class="k">int</span> px, py, ex, ey;</span><span class="ln new"><i>7</i>	physA-&gt;GetPosition(px, py);   <span class="c">// el jugador</span></span><span class="ln new"><i>8</i>	physB-&gt;GetPosition(ex, ey);   <span class="c">// el enemigo</span></span><span class="ln new"><i>9</i> </span><span class="ln new"><i>10</i>	<span class="k">if</span> (py &lt; ey - <span class="n">10</span>)</span><span class="ln new"><i>11</i>	{</span><span class="ln new"><i>12</i>		physB-&gt;listener-&gt;Destroy();</span><span class="ln new"><i>13</i>		Engine::GetInstance().physics-&gt;SetYVelocity(pbody, -jumpSpeed * <span class="n">0.7f</span>);</span><span class="ln new"><i>14</i>	}</span><span class="ln new"><i>15</i>	<span class="k">else</span></span><span class="ln new"><i>16</i>	{</span><span class="ln new"><i>17</i>		TakeDamage();</span><span class="ln new"><i>18</i>	}</span><span class="ln new"><i>19</i>	<span class="k">break</span>;</span><span class="ln new"><i>20</i>}</span></pre></div></figure><ul class="why"><li><span class="chip">7–8</span><span><code>physA</code> siempre es <b>mi</b> cuerpo (el del jugador) y <code>physB</code> el otro.</span></li><li><span class="chip">5</span><span>Las llaves <code>{ }</code> del case son necesarias porque declaramos variables dentro.</span></li><li><span class="chip">10</span><span>En pantalla <b>y más pequeña = más arriba</b>. “El jugador está al menos 10 px por encima del enemigo” = lo ha pisado.</span></li><li><span class="chip">12</span><span><code>listener</code> es el Enemy al que pertenece ese cuerpo (lo pusimos en el paso 6). <code>Destroy()</code> lo marca para borrar; el EntityManager lo borra al acabar el frame y se llama a su CleanUp.</span></li><li><span class="chip">13</span><span>Un rebotito hacia arriba (y negativa = arriba), un 70 % de tu salto.</span></li><li><span class="chip">17</span><span>Tu función de daño que ya tienes: quita vida, suena, etc.</span></li></ul>
+  <div class="pair">
+    <div class="box ok"><h3>Compila y comprueba</h3><p>Ejecuta. Salta encima del naranja: <b>desaparece y rebotas</b>. Tócalo de lado: <b>pierdes una vida</b>. Lo mismo con el morado.</p></div>
+    <div class="box ko"><h3>Si no funciona</h3><ul><li><b>Te quita varias vidas de golpe</b> Tu <code>TakeDamage</code> no tiene un tiempo de invulnerabilidad. Mira si ya tienes uno (como el <code>dying</code> de Kill) y úsalo.</li><li><b>No pasa nada al tocarlo</b> Revisa en el paso 6 que pusiste <code>ctype = ColliderType::ENEMY</code>.</li></ul></div>
+  </div>
+  <details class="quiz"><summary><span>Pregunta para ti</span> ¿Por qué no borramos el enemigo directamente aquí (con <code>delete</code>) y usamos <code>Destroy()</code>?</summary><p>Porque estamos en mitad de la física. Si lo borráramos ahora, Box2D y el EntityManager podrían seguir usándolo en este mismo frame y el juego petaría. <code>Destroy()</code> solo lo marca; se borra en un momento seguro.</p></details>
+</section>
+ </div>
+</main>
+
+<section class="band tint">
+ <div class="in">
+  <div class="send">
+   <h2>Cuando acabes el paso 9</h2>
+   <p>Mándame tus <code>Enemy.h</code> y <code>Enemy.cpp</code> tal como te hayan quedado. Te los reviso y te digo qué está bien y qué mejoraría, sin reescribirlos. Si algo no te queda claro, pregúntame <b>el porqué de una línea concreta</b>: así aprendes mucho más que pidiéndome el archivo hecho.</p>
+  </div>
+  <h2 class="sec-h" style="margin-top:36px">Lo que viene después</h2>
+  <div class="next">
+   <div class="idea"><span class="big"><b>Lección 2:</b> el caminante mira el suelo</span><p>Ahora se cae por los bordes. Le enseñaremos a preguntar al mapa “¿hay suelo delante de mis pies?” y, si no lo hay, saltar o darse la vuelta. Necesitará una función nueva del mapa que convierte píxeles en casilla.</p></div>
+   <div class="idea"><span class="big"><b>Lección 3:</b> el volador piensa la ruta</span><p>Ahora va en línea recta y se atasca en las paredes. Con <b>pathfinding</b> (primero BFS, luego A*) buscará un camino por casillas libres y lo seguirá. El paso 8 se queda casi igual: solo cambia <i>hacia dónde</i> apunta.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+ const boxes=[...document.querySelectorAll('[data-step]')];
+ const dots=document.getElementById('dots');
+ dots.innerHTML=boxes.map((b,i)=>'<a href="#'+b.id.slice(2)+'" title="Paso '+(i+1)+'">'+(i+1)+'</a>').join('');
+ const links=[...dots.children];
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem('enemigos-pasos')||'{}')||{}}catch(e){}
+ boxes.forEach(b=>{b.checked=!!saved[b.id]});
+ const paint=()=>{
+  let n=0;
+  boxes.forEach((b,i)=>{links[i].classList.toggle('on',b.checked);if(b.checked)n++});
+  document.getElementById('cnt').textContent=n+' de '+boxes.length+' pasos';
+  document.getElementById('mt').style.width=(100*n/boxes.length)+'%';
+ };
+ boxes.forEach(b=>b.addEventListener('change',()=>{
+  saved[b.id]=b.checked;
+  try{localStorage.setItem('enemigos-pasos',JSON.stringify(saved))}catch(e){}
+  paint();
+ }));
+ paint();
+}
+</script>
