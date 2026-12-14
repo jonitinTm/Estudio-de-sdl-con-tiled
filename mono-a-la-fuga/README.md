@@ -20,3 +20,11 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - `nuevoMundo()` apila "tramos" (`CH.basic`, `CH.gap`, `CH.thorns`…) con una semilla por nivel, así cada nivel es siempre igual.
 - `paso(dt)` avanza la física a 120 Hz: estado del mono `cling` (trepando), `air` (saltando) o `swing` (colgado de la cola, péndulo con restricción de distancia).
 - El gorila sube a velocidad fija por nivel y nunca se queda más lejos que `stats().gap`.
+
+## Versión 2: rapidez y tensión
+- Todo va un 30 % más rápido (en infinito acelera hasta un 75 % con la altura) y el gorila va siempre pegado, en pantalla.
+- **Racha**: monedas seguidas suben el multiplicador; cada x10 da +5 monedas.
+- **Turbo Plátano**: la barra se llena con monedas, sustos y volteretas; al llenarse el mono sale disparado, invencible, rompiendo avispas y cocos.
+- **Potenciadores**: imán, cohete (turbo instantáneo) y burbuja (aguanta un golpe).
+- **¡Por los pelos!**: escapar con el gorila a punto de cogerte da +3 monedas.
+- Zumo: música procedural que se acelera con el peligro, latido del corazón, zoom y temblor de cámara, cámara lenta al morir, destellos, resplandor rojo del gorila, rayos de luz, líneas de velocidad, confeti, monedas que vuelan al marcador, mono que se estira, parpadea y da volteretas, gorila que te mira y estira los brazos hacia ti.
