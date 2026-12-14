@@ -28,3 +28,13 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - **Potenciadores**: imán, cohete (turbo instantáneo) y burbuja (aguanta un golpe).
 - **¡Por los pelos!**: escapar con el gorila a punto de cogerte da +3 monedas.
 - Zumo: música procedural que se acelera con el peligro, latido del corazón, zoom y temblor de cámara, cámara lenta al morir, destellos, resplandor rojo del gorila, rayos de luz, líneas de velocidad, confeti, monedas que vuelan al marcador, mono que se estira, parpadea y da volteretas, gorila que te mira y estira los brazos hacia ti.
+
+## Versión 3: más enemigos, poderes y cosas para niños
+- Cámara lenta al morir mucho más marcada (x0,1), con zoom, pantalla en gris, el mono saliendo volando con ojos en X y el gorila lanzándose a por él ("¡ÑAM!").
+- Enemigos nuevos: serpientes que bajan por el tronco (N5), arañas colgando (N7), tucanes que cruzan con aviso (N8), murciélagos que vuelan en ocho (N11).
+- Setas trampolín (¡BOING!) que te lanzan con voltereta.
+- Poderes nuevos: reloj (congela al gorila), monedas x2, supersalto y plátano de oro (+10).
+- Letras M-O-N-O escondidas en cada nivel: reúne las cuatro para +30 monedas y turbo.
+- Tienda de aspectos: 8 colores de mono (incluido arcoíris animado) y 6 gorros (flor, gorra, gafas, hélice, corona).
+- Cofre diario con racha de días seguidos.
+- iPad y pantallas anchas: los laterales se rellenan con selva.
