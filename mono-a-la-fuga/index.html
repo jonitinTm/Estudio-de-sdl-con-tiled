@@ -132,6 +132,7 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
   <h2 id="finT">¡Te atrapó!</h2>
   <p class="sub" id="finS"></p>
   <div class="dato" id="finD"></div>
+  <button class="btn v" id="bBandera" style="font-size:23px;min-height:62px;white-space:nowrap;display:none">🚩 Desde la bandera</button>
   <button class="btn v" id="bOtra" style="font-size:30px;min-height:66px">¡Otra vez!</button>
   <div class="fila"><button class="btn s" id="bTiendaF">Tienda</button><button class="btn s" id="bMenuF">Menú</button></div>
 </div>
@@ -226,11 +227,11 @@ const CH = {
     return h;
   },
   thorns(w, y, d, r) {
-    const n = 2 + (d > 6 ? 1 : 0) + (d > 11 ? 1 : 0), len = 100 + Math.min(d * 5, 50), h = 70 + n * 170 + 60;
+    const n = 2 + (d > 6 ? 1 : 0) + (d > 11 ? 1 : 0), len = 90 + Math.min(d * 4, 40), sep = 240, h = 90 + n * sep + 60;
     both(w, y, y + h);
     let s = r() < .5 ? 'L' : 'R';
     for (let i = 0; i < n; i++) {
-      const a = y + 70 + i * 170; w.thorns[s].push([a, a + len]);
+      const a = y + 90 + i * sep; w.thorns[s].push([a, a + len]);
       coin(w, lane(otro(s)), a + len / 2 - 18); coin(w, lane(otro(s)), a + len / 2 + 18);
       s = otro(s);
     }
@@ -246,20 +247,22 @@ const CH = {
   },
   chain(w, y, d, r) {
     both(w, y, y + 100);
-    const n = 2 + (d > 9 ? 1 : 0); let s = r() < .5 ? -1 : 1, hy = y + 300;
+    // cadena de ramas: troncos cortos con huecos; las ramas dan monedas y atajos
+    const n = 2 + (d > 9 ? 1 : 0); let s = r() < .5 ? -1 : 1, hy = y + 290;
     for (let i = 0; i < n; i++) {
-      hook(w, W / 2 + s * 42, hy); coin(w, W / 2 + s * 42, hy - 90);
-      if (i < n - 1) { hy += 150; s = -s; }
+      hook(w, W / 2 + s * 40, hy); coin(w, W / 2 + s * 40, hy - 90);
+      both(w, hy - 110, hy + 10);
+      if (i < n - 1) { hy += 200; s = -s; }
     }
-    both(w, hy - 20, hy + 280);
-    return hy + 280 - y;
+    both(w, hy + 60, hy + 340);
+    return hy + 340 - y;
   },
   wasps(w, y, d, r) {
-    const n = 2 + (d > 7 ? 1 : 0), h = 160 + n * 150;
+    const n = 2 + (d > 7 ? 1 : 0), h = 180 + n * 185;
     both(w, y, y + h);
     for (let i = 0; i < n; i++) {
-      w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: y + 140 + i * 150, x0: CL + 34, x1: CR - 34, sp: (70 + d * 7) * (r() < .5 ? -1 : 1), ph: r() * 6 });
-      coin(w, W / 2, y + 215 + i * 150);
+      w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: y + 150 + i * 185, x0: CL + 34, x1: CR - 34, sp: (62 + d * 5) * (r() < .5 ? -1 : 1), ph: r() * 6 });
+      coin(w, W / 2, y + 240 + i * 185);
     }
     return h;
   },
@@ -270,24 +273,24 @@ const CH = {
     return h;
   },
   snake(w, y, d, r) {
-    const n = 2 + (d > 8 ? 1 : 0), h = 220 + n * 220; both(w, y, y + h);
+    const n = 2 + (d > 8 ? 1 : 0), h = 240 + n * 260; both(w, y, y + h);
     let s = r() < .5 ? 'L' : 'R';
-    for (let i = 0; i < n; i++) { w.snakes.push({ s, y: y + 300 + i * 220, sp: 55 + d * 4, on: false }); coin(w, lane(otro(s)), y + 200 + i * 220); coin(w, lane(otro(s)), y + 234 + i * 220); s = otro(s); }
+    for (let i = 0; i < n; i++) { w.snakes.push({ s, y: y + 320 + i * 260, sp: 50 + d * 3, on: false }); coin(w, lane(otro(s)), y + 210 + i * 260); coin(w, lane(otro(s)), y + 244 + i * 260); s = otro(s); }
     return h;
   },
   spiders(w, y, d, r) {
-    const n = 2 + (d > 9 ? 1 : 0), h = 200 + n * 170; both(w, y, y + h);
-    for (let i = 0; i < n; i++) { w.spiders.push({ x: W / 2 + (i % 2 ? 48 : -48), y0: y + 180 + i * 170, amp: 50 + Math.min(d * 2, 30), sp: 1.8 + d * .05, ph: r() * 6, y: y + 180 + i * 170 }); coin(w, W / 2 + (i % 2 ? -48 : 48), y + 180 + i * 170); }
+    const n = 2 + (d > 9 ? 1 : 0), h = 220 + n * 210; both(w, y, y + h);
+    for (let i = 0; i < n; i++) { w.spiders.push({ x: W / 2 + (i % 2 ? 48 : -48), y0: y + 190 + i * 210, amp: 50 + Math.min(d * 2, 30), sp: 1.6 + d * .04, ph: r() * 6, y: y + 190 + i * 210 }); coin(w, W / 2 + (i % 2 ? -48 : 48), y + 190 + i * 210); }
     return h;
   },
   birds(w, y, d, r) {
-    const n = 2 + (d > 10 ? 1 : 0), h = 220 + n * 210; both(w, y, y + h);
-    for (let i = 0; i < n; i++) { w.birds.push({ y: y + 230 + i * 210, dir: r() < .5 ? 1 : -1, x: -60, st: 0, t: 0, sp: 470 + d * 10 }); coin(w, lane(i % 2 ? 'L' : 'R'), y + 330 + i * 210); }
+    const n = 2 + (d > 10 ? 1 : 0), h = 240 + n * 250; both(w, y, y + h);
+    for (let i = 0; i < n; i++) { w.birds.push({ y: y + 240 + i * 250, dir: r() < .5 ? 1 : -1, x: -60, st: 0, t: 0, sp: 470 + d * 10 }); coin(w, lane(i % 2 ? 'L' : 'R'), y + 350 + i * 250); }
     return h;
   },
   bats(w, y, d, r) {
-    const n = 2 + (d > 12 ? 1 : 0), h = 180 + n * 160; both(w, y, y + h);
-    for (let i = 0; i < n; i++) { w.wasps.push({ k: 'bat', x: W / 2, y: y + 160 + i * 160, x0: CL + 36, x1: CR - 36, sp: 1.5 + d * .06, ph: r() * 6 }); coin(w, W / 2, y + 240 + i * 160); }
+    const n = 2 + (d > 12 ? 1 : 0), h = 200 + n * 200; both(w, y, y + h);
+    for (let i = 0; i < n; i++) { w.wasps.push({ k: 'bat', x: W / 2, y: y + 170 + i * 200, x0: CL + 36, x1: CR - 36, sp: 1.4 + d * .04, ph: r() * 6 }); coin(w, W / 2, y + 270 + i * 200); }
     return h;
   },
   boing(w, y, d, r) {
@@ -365,7 +368,7 @@ function addChunk(w, type, d) {
   const h = CH[type](w, y, d, w.r);
   if (w.r() < .3 && y > 300) w.pows.push({ x: W / 2 + (w.r() - .5) * 110, y: y + h * .5, k: POWS[Math.floor(w.r() * POWS.length)], got: false });
   if (w.mode === 'inf' && w.r() < .25 && y > 300) { w.letters.push({ x: W / 2 + (w.r() - .5) * 90, y: y + h * .28, i: w.nextL, got: false }); w.nextL = (w.nextL + 1) % 4; }
-  w.chunks.push([y, h]);
+  w.chunks.push([y, h, type]);
   w.top += h;
 }
 
@@ -378,6 +381,7 @@ function nuevoMundo(mode, lvl) {
     for (const t of plan(lvl)) addChunk(w, t, lvl);
     const nc = w.chunks.length;
     for (let k = 0; k < 4; k++) { const [cy, ch] = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: W / 2 + (w.r() - .5) * 80, y: cy + ch * .3, i: k, got: false }); }
+    const mid = w.chunks[Math.floor(nc / 2)]; w.cp = { y: mid[0] + 30, got: false };
     const y = w.top; both(w, y, y + 900); w.finish = y + 240; w.top += 900;
   } else { if (mode === 'boss') w.bombas = []; extender(w, 0); }
   return w;
@@ -508,7 +512,9 @@ function soltar() {
   const m = mono;
   m.lastHook = m.hook; m.hook = null; m.st = 'air'; m.cd = .3;
   if (m.vy > 0) { const sp = Math.hypot(m.vx, m.vy); if (sp < 520) { m.vx *= 520 / sp; m.vy *= 520 / sp; } }
-  m.vy += 290; m.face = m.vx >= 0 ? 1 : -1;
+  // soltar siempre lanza hacia arriba (amable para niños); soltar en buen momento lanza más
+  const dir = Math.abs(m.vx) > 120 ? Math.sign(m.vx) : (m.x < W / 2 ? -1 : 1);
+  m.vx = dir * Math.max(Math.abs(m.vx), 330); m.vy = Math.max(m.vy, 0) + 400; m.face = dir;
   if (Math.hypot(m.vx, m.vy) > 700 && m.vy > 300) { m.flip = .42; pop(m.x, m.y + 34, '¡VOLTERETA!', '#a6f26e', 17); cargar(.05); }
   m.sx = .8; m.sy = 1.25;
   snd(640, .08, 'square', .04, 400);
@@ -745,6 +751,12 @@ function paso(dt) {
   run.max = Math.max(run.max, m.y);
   if (run.mode === 'inf' && run.max / 10 >= run.nextMil) { bannerOn(run.nextMil + ' m · ¡MÁS RÁPIDO!', '#7cf08c'); run.nextMil += 100; snd(784, .3, 'square', .05, 400); }
   if (run.mode === 'lvl' && m.y >= w.finish) ganar();
+  if (run.mode === 'lvl' && w.cp && !w.cp.got && m.y >= w.cp.y && m.st === 'cling') {
+    w.cp.got = true; run.cp = foto();
+    bannerOn('¡BANDERA!', '#7dff8a'); pop(W / 2, w.cp.y + 40, 'Si caes, sigues desde aquí', '#fff', 15);
+    chispas(m.side === 'L' ? WALL + 10 : W - WALL - 10, w.cp.y + 30, 18, '#7dff8a', 220, .7, 5);
+    snd(660, .1, 'square', .05); setTimeout(() => snd(990, .18, 'square', .05), 110);
+  }
   if (run.mode === 'inf' || run.mode === 'boss') { extender(w, m.y); run.pod = (run.pod || 0) - dt; if (run.pod <= 0) { run.pod = 1; podar(w, gor.y); } }
 }
 
@@ -895,9 +907,24 @@ function hudJefe(top) {
 }
 
 /* ================= Fin de partida ================= */
+// bandera de control: foto del estado para seguir desde la mitad del nivel
+function foto() {
+  const r = mundo.r; delete mundo.r; const { cp, ...rr } = run;
+  const o = structuredClone({ mundo, mono, gor, run: rr }); mundo.r = r; o.r = r; return o;
+}
+function desdeBandera() {
+  const cp = run && run.cp; if (!cp) return repetir();
+  const c = structuredClone({ mundo: cp.mundo, mono: cp.mono, gor: cp.gor, run: cp.run });
+  mundo = c.mundo; mundo.r = cp.r; mono = c.mono; gor = c.gor; run = c.run;
+  run.cp = cp; run.cpBanked = run.coins; run.muerteT = 0;
+  mono.inv = 1.6; mono.st = 'cling'; gor.y = mono.y - ST.gap - 80; gor.eat = 0;
+  cam = mono.y + H * .6; parts.length = 0; flot.length = 0; inp.down = false; inp.buf = 0;
+  slow = 0; flash = 0; zoom = 1.05; escena = 'play'; mostrar(null); $('pausaBtn').style.display = 'block';
+  musica.next = 0; bannerOn('¡SIGUE!', '#7dff8a');
+}
 function finPartida() {
   escena = 'over'; $('pausaBtn').style.display = 'none';
-  sv.coins += run.coins;
+  sv.coins += run.coins - (run.cpBanked || 0);
   const metros = Math.floor(run.max / 10);
   const causas = { gorila: 'El gorila te alcanzó.', espinas: 'Te pinchaste con las espinas.', avispa: 'Una avispa te picó.', coco: 'Un coco te dio en la cabeza.', serpiente: 'Una serpiente te dio un susto.', arana: 'Te enredaste con una araña.', tucan: 'Un tucán te arrolló.', murcielago: 'Un murciélago te despistó.', roca: 'Te dio una roca del gorila.' };
   let rec = '';
@@ -916,6 +943,7 @@ function finPartida() {
     $('finD').innerHTML = `¡Te faltaban solo <b>${falta} m</b>!<br>Monedas <b>+${run.coins}</b> · Mejor racha <b>x${run.bestCombo}</b>`;
   }
   $('finS').textContent = causas[run.cause] || '';
+  const cpOk = run.mode === 'lvl' && run.cp; $('bBandera').style.display = cpOk ? '' : 'none'; $('bOtra').textContent = cpOk ? 'Desde el principio' : '¡Otra vez!'; $('bOtra').style.fontSize = cpOk ? '20px' : '30px';
   guardar(); refrescar(); mostrar('pFin');
 }
 function etapaActual() { return run.mode === 'boss' ? run.jefe : run.lvl; }
@@ -924,7 +952,7 @@ function ganar() {
   const key = etapaActual(), jefe = run.mode === 'boss';
   const pct = mundo.total ? run.coins / mundo.total : 1;
   const est = jefe ? 3 : pct >= .9 ? 3 : pct >= .5 ? 2 : 1, bonus = jefe ? 100 * (STORY.indexOf(key) + 1) / 8 | 0 : 10 + run.lvl * 5;
-  sv.coins += run.coins + bonus;
+  sv.coins += run.coins - (run.cpBanked || 0) + bonus;
   sv.stars[key] = Math.max(sv.stars[key] || 0, est);
   sv.prog = Math.max(sv.prog, Math.min(STORY.length - 1, STORY.indexOf(key) + 1));
   if (!jefe) sv.unl = Math.max(sv.unl, Math.min(NIV, run.lvl + 1));
@@ -1332,7 +1360,22 @@ function textos(w) {
 }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
 
+function bandera(w) {
+  if (!w.cp) return;
+  const y = sy(w.cp.y); if (y < -90 || y > H + 40) return;
+  for (const [x0, d] of [[WALL + 2, 1], [W - WALL - 2, -1]]) {
+    cx.fillStyle = '#5a3a20'; cx.fillRect(x0 - (d < 0 ? 4 : 0), y - 70, 4, 70);
+    bola(x0 + d * 2, y - 72, 5, '#fff6b8', '#ffd23f', '#c98000');
+    const c = w.cp.got ? ['#a6ffb0', '#3fd06a', '#1b8a3c'] : ['#ffb0c0', '#ff4f6d', '#a8203a'];
+    const ond = Math.sin(tiempo * 7) * 4;
+    cx.fillStyle = c[1]; cx.beginPath(); cx.moveTo(x0 + d * 2, y - 68);
+    cx.quadraticCurveTo(x0 + d * 22, y - 72 + ond, x0 + d * 40, y - 62 + ond * .6);
+    cx.quadraticCurveTo(x0 + d * 22, y - 52 - ond, x0 + d * 2, y - 44); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.45)'; cx.beginPath(); cx.moveTo(x0 + d * 3, y - 66); cx.quadraticCurveTo(x0 + d * 16, y - 69 + ond, x0 + d * 28, y - 64); cx.lineTo(x0 + d * 3, y - 60); cx.fill();
+  }
+}
 function meta(w) {
+  bandera(w);
   if (w.finish === Infinity) return;
   const y = sy(w.finish); if (y < -70 || y > H + 70) return;
   const n = 14, sz = (W - 2 * WALL) / n;
@@ -1682,6 +1725,7 @@ function hud() {
     const p = clamp(m.y / mundo.finish, 0, 1);
     cx.fillStyle = 'rgba(20,30,70,.45)'; rr(W / 2 - 60, top + 24, 120, 9, 4.5); cx.fill();
     cx.fillStyle = '#ffd23f'; rr(W / 2 - 60, top + 24, Math.max(9, 120 * p), 9, 4.5); cx.fill();
+    if (mundo.cp) { const xc = W / 2 - 60 + 120 * clamp(mundo.cp.y / mundo.finish, 0, 1); cx.fillStyle = '#5a3a20'; cx.fillRect(xc - 1, top + 17, 2, 16); cx.fillStyle = mundo.cp.got ? '#3fd06a' : '#ff4f6d'; cx.beginPath(); cx.moveTo(xc + 1, top + 17); cx.lineTo(xc + 10, top + 20.5); cx.lineTo(xc + 1, top + 24); cx.fill(); }
     // posición del gorila en la barra
     const pg = clamp(gor.y / mundo.finish, 0, 1);
     cx.fillStyle = '#ff4d5e'; cx.beginPath(); O(W / 2 - 60 + 120 * pg, top + 28.5, 4.5); cx.fill();
@@ -2088,6 +2132,7 @@ const repetir = () => run.mode === 'boss' ? empezar('boss', run.jefe) : empezar(
 clic('bReiniciarP', repetir);
 clic('bMenuP', alMenu); clic('bMenuF', alMenu); clic('bMenuG', alMenu);
 clic('bOtra', repetir);
+clic('bBandera', desdeBandera);
 clic('bRepite', repetir);
 clic('bSig', () => { const i = STORY.indexOf(etapaActual()); if (i >= 0 && i < STORY.length - 1) jugarEtapa(STORY[i + 1]); });
 document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => { refrescar(); mostrar('menu'); }));
@@ -2108,7 +2153,9 @@ aplicarPiel(sv.piel); GORRO = sv.gorro;
 refrescar();
 
 // Para pruebas automáticas
-window.__mono = { get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, get comic() { return comic; }, jugarEtapa, verComic, avanzarComic, cargar, paso, empezar, inp, stats, sv };
+window.__mono = { get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, get comic() { return comic; }, jugarEtapa, verComic, avanzarComic, cargar, paso, empezar, inp, stats, sv,
+  set cam(v) { cam = v; }, snap() { const o = foto(); o.cpRef = run.cp; o.inp = { ...inp }; o.cam = cam; o.slow = slow; return o; },
+  restore(o) { const c = structuredClone({ mundo: o.mundo, mono: o.mono, gor: o.gor, run: o.run }); mundo = c.mundo; mundo.r = o.r; mono = c.mono; gor = c.gor; run = c.run; Object.assign(inp, o.inp); cam = o.cam; slow = o.slow; run.cp = o.cpRef; escena = 'play'; } };
 }
 </script>
 </body>

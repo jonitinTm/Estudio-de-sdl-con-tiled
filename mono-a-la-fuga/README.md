@@ -50,3 +50,10 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - El cruce de un tronco a otro es más lento en horizontal pero cada salto sube mucho más (~200 px frente a ~115). El mono trepa más rápido y el gorila sube a la par.
 - Niveles más largos: 10 + 1,5 × nivel tramos (antes 6 + nivel).
 - Fondo nuevo con capas: cielo con horizonte, sol con anillos o luna con estrellas, montañas con bruma, nubes esponjosas que se mueven, pájaros, palmeras y árboles con flores y lianas que se mecen, y hojas, pétalos o luciérnagas según la hora del día. Una bruma entre capas deja el juego en primer plano.
+
+## Versión 6: niveles más grandes y pasables
+- Tramos adaptados al salto más alto: espinas más separadas (240 px), enemigos con más hueco y algo más lentos en niveles altos.
+- **Cadena de ramas** (nivel 4) rehecha: troncos cortos con huecos y ramas como atajo con monedas. Antes salía bien el 27 % de las veces con un jugador al azar, ahora el 80 %.
+- Soltar la rama siempre lanza al mono hacia arriba (y más fuerte si sueltas en buen momento): los huecos pasan del 51 % al 88 %.
+- **Bandera a mitad de nivel**: si te atrapan después de pasarla, puedes seguir desde ella sin perder lo conseguido. Se ve en la barra de progreso.
+- Probado con un bot que juega todos los niveles y otro que mide la tasa de éxito de cada tipo de tramo.
