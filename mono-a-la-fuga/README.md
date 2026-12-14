@@ -45,3 +45,8 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - **Modo historia**: 20 niveles y 3 jefes (Gruñón, Gruñón Mayor con casco y Rey Gorila con corona). En el mapa los jefes aparecen como casillas especiales.
 - **Combate de jefe**: coge los cocos bomba para lanzárselos al gorila; esquiva las rocas que lanza por los carriles marcados en rojo. ¡K.O.!
 - **Tiras de cómic** animadas, con viñetas que entran rebotando, onomatopeyas y sonidos mínimos, antes y después de cada jefe y al empezar. Se pueden volver a ver desde el mapa.
+
+## Versión 5: más vertical, niveles más largos y fondo nuevo
+- El cruce de un tronco a otro es más lento en horizontal pero cada salto sube mucho más (~200 px frente a ~115). El mono trepa más rápido y el gorila sube a la par.
+- Niveles más largos: 10 + 1,5 × nivel tramos (antes 6 + nivel).
+- Fondo nuevo con capas: cielo con horizonte, sol con anillos o luna con estrellas, montañas con bruma, nubes esponjosas que se mueven, pájaros, palmeras y árboles con flores y lianas que se mecen, y hojas, pétalos o luciérnagas según la hora del día. Una bruma entre capas deja el juego en primer plano.
