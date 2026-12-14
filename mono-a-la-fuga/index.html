@@ -301,8 +301,8 @@ const CH = {
     return h;
   },
   mix(w, y, d, r) {
-    const h = CH.thorns(w, y, d, r);
-    w.wasps.push({ x: W / 2, y: y + h / 2, x0: CL + 34, x1: CR - 34, sp: 60 + d * 5, ph: 0 });
+    const h = CH.thorns(w, y, Math.max(1, d - 5), r);
+    w.wasps.push({ x: W / 2, y: y + h / 2, x0: CL + 34, x1: CR - 34, sp: 55 + d * 4, ph: 0 });
     return h;
   },
 };
