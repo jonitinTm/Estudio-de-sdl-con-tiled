@@ -38,3 +38,10 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - Tienda de aspectos: 8 colores de mono (incluido arcoíris animado) y 6 gorros (flor, gorra, gafas, hélice, corona).
 - Cofre diario con racha de días seguidos.
 - iPad y pantallas anchas: los laterales se rellenan con selva.
+
+## Versión 4: más rápido, modo historia y jefes
+- El salto de un tronco a otro va mucho más rápido (vuelo acelerado con la misma trayectoria) y el mono trepa más deprisa.
+- **Saltos en cadena**: saltar justo al aterrizar da "¡RÁPIDO! / ¡VELOZ! / ¡IMPARABLE!", carga el turbo y da monedas extra.
+- **Modo historia**: 20 niveles y 3 jefes (Gruñón, Gruñón Mayor con casco y Rey Gorila con corona). En el mapa los jefes aparecen como casillas especiales.
+- **Combate de jefe**: coge los cocos bomba para lanzárselos al gorila; esquiva las rocas que lanza por los carriles marcados en rojo. ¡K.O.!
+- **Tiras de cómic** animadas, con viñetas que entran rebotando, onomatopeyas y sonidos mínimos, antes y después de cada jefe y al empezar. Se pueden volver a ver desde el mapa.

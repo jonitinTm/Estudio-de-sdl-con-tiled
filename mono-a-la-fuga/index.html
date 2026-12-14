@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mono a la fuga</title>
-<meta name="claude:search" content="Juego de móvil rápido de un solo toque en el que un mono de estilo plastilina 3D escapa trepando árboles de un gorila que le pisa los talones. Se toca para saltar entre troncos y se mantiene pulsado para colgarse de las ramas con la cola, encadenando rachas de monedas, cargando el Turbo Plátano y cogiendo imanes, cohetes y burbujas mientras esquiva espinas, avispas y cocos. Tiene 20 niveles con estrellas, tienda de mejoras, modo infinito que acelera y música que se acelera con el peligro, al estilo de un runner vertical tipo Geometry Dash.">
+<meta name="claude:search" content="Juego de móvil rápido de un solo toque en el que un mono de estilo plastilina 3D escapa trepando árboles de un gorila que le pisa los talones. Se toca para saltar entre troncos y se mantiene pulsado para colgarse de las ramas con la cola, encadenando rachas de monedas, cargando el Turbo Plátano y cogiendo imanes, cohetes y burbujas mientras esquiva espinas, avispas y cocos. Tiene un modo historia de 20 niveles y 3 jefes gorila a los que se derriba lanzando cocos bomba, contado con tiras de cómic animadas entre fases, saltos en cadena con combos, tienda de aspectos y mejoras, modo infinito que acelera y música que se acelera con el peligro, al estilo de un runner vertical tipo Geometry Dash.">
 <meta name="theme-color" content="#1d3a9a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -71,6 +71,10 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 .big{font:64px "Lilita One",sans-serif;color:var(--platano);-webkit-text-stroke:3px #2a1d5a;paint-order:stroke fill;text-shadow:0 5px 0 #2a1d5a}
 @media (prefers-reduced-motion:reduce){.btn.rosa,.cofre{animation:none}}
 @media (min-width:700px){#tienda{width:min(640px,94vw)}.btn{font-size:26px}}
+#pComic{background:transparent;justify-content:flex-start;align-items:flex-end;padding-top:calc(8px + env(safe-area-inset-top))}
+#bSaltar{width:auto;font-size:15px;min-height:40px;padding:6px 14px}
+.nv.jefe{background-color:#ff8a9a;font-size:15px;line-height:1}
+.nv.jefe.hecho{background-color:#ff5a7a;color:#fff}
 .peq{font-size:14px;color:#b9d8c3;margin:0}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
@@ -85,16 +89,17 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
   <p class="sub">El gorila viene trepando. Salta de árbol en árbol, cuélgate con la cola y no mires abajo.</p>
   <span class="monedas"><span class="mon"></span><span class="nMon">0</span></span>
   <button class="btn" id="bJugar" style="font-size:30px;min-height:66px">¡Jugar!</button>
-  <button class="btn s" id="bNiveles">Niveles</button>
+  <button class="btn s" id="bNiveles">Mapa de la historia</button>
   <button class="btn v" id="bInfinito">Modo infinito</button>
   <div class="fila"><button class="btn s" id="bTienda">Tienda</button><button class="btn rosa" id="bCofre">¡Cofre diario!</button></div>
   <p class="peq" id="record"></p>
 </div>
 
 <div class="pant" id="pNiveles">
-  <h2>Niveles</h2>
+  <h2>Historia</h2>
   <span class="monedas"><span class="mon"></span><span class="nMon">0</span></span>
   <div id="niv"></div>
+  <button class="btn s" id="bVerHistoria">Ver el cómic del principio</button>
   <button class="btn s" data-volver>Volver</button>
 </div>
 
@@ -114,6 +119,8 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
   <button class="btn v" id="bCofreOk">¡Genial!</button>
 </div>
 
+<div class="pant" id="pComic"><button class="btn s" id="bSaltar">Saltar</button></div>
+
 <div class="pant" id="pPausa">
   <h2>Pausa</h2>
   <button class="btn" id="bSeguir">Seguir</button>
@@ -130,7 +137,7 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 </div>
 
 <div class="pant" id="pGana">
-  <h2>¡Escapaste!</h2>
+  <h2 id="ganaT">¡Escapaste!</h2>
   <div class="stars" id="ganaE"></div>
   <div class="dato" id="ganaD"></div>
   <button class="btn v" id="bSig">Siguiente nivel</button>
@@ -143,7 +150,7 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 const $ = id => document.getElementById(id);
 const cv = $('c'); let cx = cv.getContext('2d');
 const W = 360, WALL = 34, R = 13, CL = WALL + R, CR = W - WALL - R;
-const G = 1500, JX = 430, CLIMB = 170, NIV = 20;
+const G = 1500, JX = 430, CLIMB = 205, NIV = 20, AIRK = 1.55, SWINGK = 1.2;
 let H = 640, S = 1, OX = 0, DPR = 1, SAT = 0;
 const sa = document.createElement('div'); sa.style.cssText = 'position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';
 document.body.appendChild(sa);
@@ -164,9 +171,9 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ================= Guardado y mejoras ================= */
 const SK = 'mono-a-la-fuga-v1';
-const DEF = { coins: 0, unl: 1, stars: {}, best: 0, up: { tail: 0, jump: 0, magnet: 0, shield: 0, start: 0 }, mute: false, pieles: { clasico: 1 }, piel: 'clasico', gorros: { nada: 1 }, gorro: 'nada', dia: '', diaRacha: 0 };
+const DEF = { coins: 0, unl: 1, stars: {}, best: 0, up: { tail: 0, jump: 0, magnet: 0, shield: 0, start: 0 }, mute: false, pieles: { clasico: 1 }, piel: 'clasico', gorros: { nada: 1 }, gorro: 'nada', dia: '', diaRacha: 0, prog: 0, vistos: {} };
 let sv = JSON.parse(JSON.stringify(DEF));
-try { const o = JSON.parse(localStorage.getItem(SK) || '{}'); sv = Object.assign(sv, o); sv.up = Object.assign({}, DEF.up, o.up || {}); sv.stars = o.stars || {}; sv.pieles = Object.assign({ clasico: 1 }, o.pieles || {}); sv.gorros = Object.assign({ nada: 1 }, o.gorros || {}); } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(SK) || '{}'); sv = Object.assign(sv, o); sv.up = Object.assign({}, DEF.up, o.up || {}); sv.stars = o.stars || {}; sv.pieles = Object.assign({ clasico: 1 }, o.pieles || {}); sv.gorros = Object.assign({ nada: 1 }, o.gorros || {}); sv.vistos = o.vistos || {}; if (o.prog == null) sv.prog = Math.max(0, [1, 2, 3, 4, 5, 6, 7, 'B1', 8, 9, 10, 11, 12, 13, 14, 'B2', 15, 16, 17, 18, 19, 20, 'B3'].indexOf(sv.unl || 1)); } catch (e) {}
 function guardar() { try { localStorage.setItem(SK, JSON.stringify(sv)); } catch (e) {} }
 
 const UPS = [
@@ -310,6 +317,18 @@ const INTRO = {
 };
 
 const INTROLVL = { 2: 'thorns', 3: 'wasps', 4: 'chain', 5: 'snake', 6: 'nuts', 7: 'spiders', 8: 'birds', 9: 'mix', 10: 'boing', 11: 'bats' };
+function poolNivel(l) {
+  const pool = ['basic', 'gap', 'thorns', 'thorns'];
+  if (l >= 3) pool.push('wasps', 'boing');
+  if (l >= 4) pool.push('chain');
+  if (l >= 5) pool.push('snake');
+  if (l >= 6) pool.push('nuts');
+  if (l >= 7) pool.push('spiders');
+  if (l >= 8) pool.push('birds');
+  if (l >= 9) pool.push('mix', 'chain', 'wasps');
+  if (l >= 11) pool.push('bats', 'snake', 'birds');
+  return pool;
+}
 function plan(l) {
   if (l === 1) return ['basic', 'gap', 'basic', 'gap', 'basic', 'gap', 'basic'];
   const r = rng(l * 977 + 3), pool = ['basic', 'gap', 'thorns', 'thorns'];
@@ -360,17 +379,18 @@ function nuevoMundo(mode, lvl) {
     const nc = w.chunks.length;
     for (let k = 0; k < 4; k++) { const [cy, ch] = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: W / 2 + (w.r() - .5) * 80, y: cy + ch * .3, i: k, got: false }); }
     const y = w.top; both(w, y, y + 900); w.finish = y + 240; w.top += 900;
-  } else extender(w, 0);
+  } else { if (mode === 'boss') w.bombas = []; extender(w, 0); }
   return w;
 }
 function extender(w, y) {
+  if (w.mode === 'boss') { const pool = poolNivel(w.lvl); while (w.top < y + 2200) { const t = pool[Math.floor(w.r() * pool.length)]; const y0 = w.top; addChunk(w, t === 'gap' || t === 'chain' ? 'basic' : t, w.lvl); if (w.r() < .75 && y0 > 200) w.bombas.push({ x: W / 2 + (w.r() - .5) * 120, y: y0 + (w.top - y0) * .5, got: false }); } return; }
   while (w.top < y + 2200) { const d = 1 + w.top / 1400; addChunk(w, poolInf(d, w.r), d); }
 }
 function podar(w, y) {
   const lim = y - 900, f = o => o.y > lim;
   w.coins = w.coins.filter(f); w.hooks = w.hooks.filter(f); w.wasps = w.wasps.filter(f); w.texts = w.texts.filter(f);
   for (const s of ['L', 'R']) { w.walls[s] = w.walls[s].filter(g => g.y1 > lim); w.thorns[s] = w.thorns[s].filter(t => t[1] > lim); }
-  w.zones = w.zones.filter(z => z.y1 > lim); w.pows = w.pows.filter(f); w.letters = w.letters.filter(f); w.snakes = w.snakes.filter(f); w.spiders = w.spiders.filter(o => o.y0 > lim); w.birds = w.birds.filter(f); w.setas = w.setas.filter(f); w.chunks = w.chunks.filter(c => c[0] > lim);
+  w.zones = w.zones.filter(z => z.y1 > lim); w.pows = w.pows.filter(f); w.letters = w.letters.filter(f); w.snakes = w.snakes.filter(f); w.spiders = w.spiders.filter(o => o.y0 > lim); w.birds = w.birds.filter(f); w.setas = w.setas.filter(f); w.chunks = w.chunks.filter(c => c[0] > lim); if (w.bombas) w.bombas = w.bombas.filter(f);
 }
 function segAt(w, s, y) { for (const g of w.walls[s]) if (y >= g.y0 && y <= g.y1) return g; return null; }
 function thornAt(w, s, y) { for (const t of w.thorns[s]) if (y > t[0] - R + 3 && y < t[1] + R - 3) return true; return false; }
@@ -385,13 +405,14 @@ const TURBO_T = 3.2;
 // Velocidad global del juego: todo va más rápido y en infinito acelera con la altura
 function velJuego() {
   if (!run) return 1;
-  if (run.mode === 'lvl') return 1.3 + run.lvl * .012;
+  if (run.mode === 'lvl' || run.mode === 'boss') return 1.3 + run.lvl * .012;
   return 1.3 + Math.min(Math.max(0, mono.y) / 22000, .45);
 }
 function peligro() { return gor && mono ? clamp(1 - (mono.y - gor.y - 50) / 220, 0, 1) : 0; }
 
 function empezar(mode, lvl) {
   ST = stats(); aplicarPiel(sv.piel); GORRO = sv.gorro;
+  const jefe = mode === 'boss' ? lvl : null; if (jefe) lvl = JEFES[jefe].lvl;
   mundo = nuevoMundo(mode, lvl);
   mono = { x: CL, y: 0, vx: 0, vy: 0, st: 'cling', side: 'L', hook: null, L: 0, cd: 0, inv: 0, shield: ST.shield, dt: 0, lastHook: null, face: 1, sx: 1, sy: 1, flip: 0, turbo: 0, bubble: 0, mag: 0, x2: 0, muelle: 0 };
   gor = { y: -ST.gap, roar: 0, near: false, eat: 0, freeze: 0 };
@@ -401,12 +422,14 @@ function empezar(mode, lvl) {
   slow = 0; flash = 0; banner = null; zoom = 1.05;
   escena = 'play'; mostrar(null); $('pausaBtn').style.display = 'block';
   musica.next = 0;
-  bannerOn(mode === 'lvl' ? 'NIVEL ' + lvl : '¡CORRE!', '#ffd23f');
+  if (jefe) { iniciarJefe(jefe); bannerOn('¡JEFE: ' + JEFES[jefe].n.toUpperCase() + '!', '#ff7a8a'); }
+  else bannerOn(mode === 'lvl' ? 'NIVEL ' + lvl : '¡CORRE!', '#ffd23f');
 }
 
 function velGorila() {
-  if (run.mode === 'lvl') return 98 + run.lvl * 2.9;
-  return 105 + Math.min(mono.y / 60, 70);
+  if (run.mode === 'boss') return 118 + run.lvl * 2.8;
+  if (run.mode === 'lvl') return 112 + run.lvl * 3.2;
+  return 120 + Math.min(mono.y / 55, 80);
 }
 
 function pop(x, y, s, c = '#fff', sz = 20) { flot.push({ x, y, s, t: 1, max: 1, c, sz }); }
@@ -424,12 +447,19 @@ function saltar() {
   m.vx = (m.side === 'L' ? 1 : -1) * JX; m.vy = ST.jump * (m.muelle > 0 ? 1.28 : 1); m.face = m.side === 'L' ? 1 : -1;
   polvo(m.x - m.face * 10, m.y, -m.face);
   m.st = 'air'; m.side = null; inp.buf = 0; m.sx = .72; m.sy = 1.32;
-  snd(520, .09, 'square', .04, 300);
+  run.chain = run.t - (run.landT ?? -9) < .3 ? (run.chain || 0) + 1 : 1;
+  if (run.chain >= 3) {
+    const c = run.chain; cargar(.035); if (c >= 5) { run.coins++; }
+    pop(m.x, m.y + 34, c >= 8 ? '¡IMPARABLE x' + c + '!' : c >= 5 ? '¡VELOZ x' + c + '! +1' : '¡RÁPIDO x' + c + '!', c >= 8 ? '#ff7ad9' : c >= 5 ? '#7fd8ff' : '#7cf08c', 17 + Math.min(c, 10));
+    kick = Math.max(kick, .02 + Math.min(c, 10) * .004);
+  }
+  snd(480 + Math.min(run.chain || 1, 12) * 45, .09, 'square', .04, 300);
+  snd(1800, .12, 'sawtooth', .012, -1500);
 }
 function aterrizar(s) {
   const m = mono;
   const fuerte = Math.abs(m.vx) > 300;
-  m.st = 'cling'; m.side = s; m.hook = null; m.vx = 0; m.vy = 0; m.x = lane(s); m.flip = 0;
+  m.st = 'cling'; m.side = s; m.hook = null; m.vx = 0; m.vy = 0; m.x = lane(s); m.flip = 0; run.landT = run.t;
   m.sx = 1.3; m.sy = .76; shake = Math.max(shake, fuerte ? .12 : .06);
   polvo(s === 'L' ? WALL + 2 : W - WALL - 2, m.y, s === 'L' ? 1 : -1);
   snd(220, .05, 'triangle', .05);
@@ -454,7 +484,7 @@ function morir(causa) {
   slow = 1.5; flash = .8; flashC = '255,60,70'; kick = .35;
   m.dvx = (Math.random() < .5 ? -1 : 1) * 120; m.dvy = 420; m.drot = 0;
   if (causa === 'gorila') { gor.eat = 1.6; gor.roar = 1.6; }
-  bannerOn({ gorila: '¡ÑAM!', espinas: '¡AY!', avispa: '¡PIC!', coco: '¡TOC!', serpiente: '¡SSSS!', arana: '¡ATRAPADO!', tucan: '¡PLAF!', murcielago: '¡IIIK!' }[causa] || '¡AY!', '#ff5a6a');
+  bannerOn({ roca: '¡BONK!', gorila: '¡ÑAM!', espinas: '¡AY!', avispa: '¡PIC!', coco: '¡TOC!', serpiente: '¡SSSS!', arana: '¡ATRAPADO!', tucan: '¡PLAF!', murcielago: '¡IIIK!' }[causa] || '¡AY!', '#ff5a6a');
   snd(500, 1.4, 'sawtooth', .05, -460);
   snd(300, .5, 'sawtooth', .08, -260); snd(70, .7, 'sawtooth', .09, -30);
   chispas(m.x, m.y, 30, '#94582a', 320, 1, 5);
@@ -592,6 +622,8 @@ function paso(dt) {
     }
   }
   if (m.st === 'air' || m.st === 'swing') {
+    // el vuelo entre troncos va acelerado: misma trayectoria, más rápida
+    const dt0 = dt; dt = dt * (m.st === 'air' ? AIRK : SWINGK);
     m.vy = Math.max(m.vy - G * dt, -1100);
     if (m.st === 'swing') {
       const h = m.hook, rx = m.x - h.x, ry = m.y - h.y, d = Math.hypot(rx, ry) || 1;
@@ -612,7 +644,10 @@ function paso(dt) {
     if (m.x <= CL) { m.x = CL; if (segAt(w, 'L', m.y)) aterrizar('L'); else if (m.vx < 0) m.vx = -m.vx * .3; }
     else if (m.x >= CR) { m.x = CR; if (segAt(w, 'R', m.y)) aterrizar('R'); else if (m.vx > 0) m.vx = -m.vx * .3; }
     if (m.st === 'air' && inp.down) agarrar();
+    if (m.st === 'air') { m.gt = (m.gt || 0) - dt0; if (m.gt <= 0) { m.gt = .025; (m.ghost = m.ghost || []).push({ x: m.x, y: m.y, a: 1 }); } }
+    dt = dt0;
   }
+  if (m.ghost) { for (const g of m.ghost) g.a -= dt * 5; m.ghost = m.ghost.filter(g => g.a > 0); }
   if (m.st === 'dead') return;
   const T = m.turbo > 0;
 
@@ -688,9 +723,10 @@ function paso(dt) {
     if (n.y < gor.y - 300) w.nuts.splice(i, 1);
   }
   // gorila: sube, y si te alejas mucho, pega un acelerón
-  if (!gor.freeze) gor.y += velGorila() * dt;
+  const quieto = gor.freeze || gor.stun > 0 || run.ko > 0;
+  if (!quieto) gor.y += velGorila() * dt;
   const lim = m.y - ST.gap;
-  if (gor.y < lim && !gor.freeze) { const k = Math.min(1, dt * 1.6); gor.y += (lim - gor.y) * k; if (Math.random() < dt * 20) parts.push({ x: W / 2 + (Math.random() - .5) * 240, y: gor.y + 20, vx: (Math.random() - .5) * 120, vy: -60, life: .6, max: .6, c: '#7a3c1c', s: 5, k: 'sq', g: 600 }); }
+  if (gor.y < lim && !quieto) { const k = Math.min(1, dt * 1.6); gor.y += (lim - gor.y) * k; if (Math.random() < dt * 20) parts.push({ x: W / 2 + (Math.random() - .5) * 240, y: gor.y + 20, vx: (Math.random() - .5) * 120, vy: -60, life: .6, max: .6, c: '#7a3c1c', s: 5, k: 'sq', g: 600 }); }
   const dist = m.y - gor.y;
   if (dist < 150 && !gor.near) { gor.near = true; gor.roar = .8; shake = Math.max(shake, .35); snd(90, .6, 'sawtooth', .08, -40); vib(40); }
   if (dist > 240) gor.near = false;
@@ -701,14 +737,15 @@ function paso(dt) {
   // latido del corazón
   run.hb -= dt; const pk = peligro();
   if (pk > .15 && run.hb <= 0 && !T) { run.hb = .8 - pk * .45; snd(62, .14, 'sine', .22, -20); setTimeout(() => snd(55, .12, 'sine', .16, -15), 120); if (pk > .6) vib(20); }
-  if (m.y - R < gor.y + 6 && !T) { if (gor.freeze) { m.st = 'air'; m.vy = 900; m.vx = (W / 2 - m.x) * 2; pop(m.x, m.y + 30, '¡REBOTE!', '#9fe8ff'); } else { morir('gorila'); return; } }
+  if (m.y - R < gor.y + 6 && !T && !(run.ko > 0)) { if (gor.freeze || gor.stun > 0) { m.st = 'air'; m.vy = 900; m.vx = (W / 2 - m.x) * 2; pop(m.x, m.y + 30, '¡REBOTE!', '#9fe8ff'); } else { morir('gorila'); return; } }
   enemigos(dt, T);
+  if (run.mode === 'boss') { pasoJefe(dt, T); if (escena !== 'play') return; }
   if (m.st === 'dead') return;
 
   run.max = Math.max(run.max, m.y);
   if (run.mode === 'inf' && run.max / 10 >= run.nextMil) { bannerOn(run.nextMil + ' m · ¡MÁS RÁPIDO!', '#7cf08c'); run.nextMil += 100; snd(784, .3, 'square', .05, 400); }
   if (run.mode === 'lvl' && m.y >= w.finish) ganar();
-  if (run.mode === 'inf') { extender(w, m.y); run.pod = (run.pod || 0) - dt; if (run.pod <= 0) { run.pod = 1; podar(w, gor.y); } }
+  if (run.mode === 'inf' || run.mode === 'boss') { extender(w, m.y); run.pod = (run.pod || 0) - dt; if (run.pod <= 0) { run.pod = 1; podar(w, gor.y); } }
 }
 
 /* ================= Música ================= */
@@ -737,17 +774,140 @@ function musicaTick() {
   }
 }
 
+/* ================= Modo historia y jefes ================= */
+const STORY = [1, 2, 3, 4, 5, 6, 7, 'B1', 8, 9, 10, 11, 12, 13, 14, 'B2', 15, 16, 17, 18, 19, 20, 'B3'];
+const JEFES = {
+  B1: { n: 'Gruñón', hp: 3, lvl: 7, per: 2.4, carriles: 2, antes: 'b1pre', despues: 'b1post' },
+  B2: { n: 'Gruñón Mayor', hp: 4, lvl: 14, per: 1.9, carriles: 2, doble: true, casco: true, antes: 'b2pre', despues: 'b2post' },
+  B3: { n: 'Rey Gorila', hp: 5, lvl: 20, per: 1.55, carriles: 3, doble: true, corona: true, antes: 'b3pre', despues: 'fin' },
+};
+const nombreEtapa = k => typeof k === 'string' ? 'Jefe: ' + JEFES[k].n : 'Nivel ' + k;
+function siguienteEtapa() { for (let i = 0; i < STORY.length; i++) { const k = STORY[i]; if (!(sv.stars[k] > 0) && i <= sv.prog) return k; } return STORY[Math.min(sv.prog, STORY.length - 1)]; }
+// Arranca una etapa de la historia, con su cómic delante si toca
+function jugarEtapa(k) {
+  const cm = k === 1 ? 'intro' : typeof k === 'string' ? JEFES[k].antes : null;
+  const go = () => typeof k === 'string' ? empezar('boss', k) : empezar('lvl', k);
+  if (cm && !sv.vistos[cm]) { sv.vistos[cm] = 1; guardar(); verComic(cm, go); } else go();
+}
+
+function iniciarJefe(k) {
+  const J = JEFES[k];
+  run.jefe = k; run.lvl = J.lvl; run.atk = 2.5; run.ko = 0;
+  gor.hp = J.hp; gor.hpMax = J.hp; gor.stun = 0;
+  mundo.bombas = mundo.bombas || []; mundo.rocas = []; mundo.warnR = []; mundo.tiros = [];
+}
+function lanzarBomba(b) {
+  const m = mono;
+  b.got = true; mundo.tiros.push({ x0: m.x, y0: m.y, t: 0 });
+  pop(m.x, m.y + 36, '¡TOMA!', '#ff9a2a', 24); snd(400, .25, 'sawtooth', .05, -250); m.sx = 1.3; m.sy = .75;
+}
+function pasoJefe(dt, T) {
+  const m = mono, w = mundo, J = JEFES[run.jefe];
+  // KO: el gorila cae y ganas
+  if (run.ko > 0) {
+    run.ko -= dt; gor.y -= 500 * dt; m.inv = 1;
+    if (Math.random() < dt * 30) chispas(W / 2 + (Math.random() - .5) * 200, gor.y + 80, 2, '#ffd23f', 200, .6, 4, 'ci');
+    if (run.ko <= 0) ganar();
+    return;
+  }
+  gor.stun = Math.max(0, gor.stun - dt);
+  // cocos bomba
+  for (const b of w.bombas) {
+    if (b.got || Math.abs(b.y - m.y) > 60) continue;
+    if (Math.hypot(b.x - m.x, b.y - m.y) < R + 18) lanzarBomba(b);
+  }
+  for (let i = w.tiros.length - 1; i >= 0; i--) {
+    const tr = w.tiros[i]; tr.t += dt / .5;
+    const tx = W / 2, ty = gor.y + 60, k = Math.min(1, tr.t);
+    tr.x = tr.x0 + (tx - tr.x0) * k; tr.y = tr.y0 + (ty - tr.y0) * k + Math.sin(k * Math.PI) * 120; tr.rot = (tr.rot || 0) + dt * 18;
+    if (Math.random() < dt * 60) parts.push({ x: tr.x, y: tr.y, vx: 0, vy: 0, life: .3, max: .3, c: '#ffb020', s: 5, k: 'ci', g: 0 });
+    if (tr.t >= 1) {
+      w.tiros.splice(i, 1);
+      gor.hp--; gor.stun = 1.8; gor.y -= 260; gor.roar = 1;
+      shake = .7; flash = .55; flashC = '255,200,80'; slow = .25; kick = .15; vib([40, 30, 80]);
+      chispas(tx, ty, 30, '#ffd23f', 360, .8, 5, 'ci'); chispas(tx, ty, 16, '#ff5a20', 300, .7, 6); anillo(tx, ty, '#fff', 80);
+      snd(90, .5, 'square', .1, -50); snd(1200, .3, 'square', .04, -900);
+      if (gor.hp <= 0) { run.ko = 2.2; bannerOn('¡K.O.!', '#ffd23f'); snd(523, .5, 'square', .06, 520); }
+      else bannerOn(['¡TOING!', '¡BONK!', '¡ZAS!', '¡PUM!'][gor.hp % 4], '#ff9a2a');
+    }
+  }
+  // ataque: rocas que suben por un carril con aviso
+  if (!gor.stun && !T) {
+    run.atk -= dt;
+    if (run.atk <= 0) {
+      run.atk = J.per;
+      const lanes = J.carriles === 3 ? [CL, W / 2, CR] : [CL, CR];
+      const x1 = m.st === 'cling' ? lane(m.side) : lanes[Math.floor(Math.random() * lanes.length)];
+      w.warnR.push({ x: x1, t: .85 });
+      if (J.doble && Math.random() < .55) { const x2 = lanes.filter(x => x !== x1)[0]; w.warnR.push({ x: x2, t: 1.45 }); }
+      gor.roar = .5; snd(140, .3, 'sawtooth', .05, -60);
+    }
+  }
+  for (let i = w.warnR.length - 1; i >= 0; i--) {
+    const k = w.warnR[i]; k.t -= dt;
+    if (k.t <= 0) { w.warnR.splice(i, 1); w.rocas.push({ x: k.x, y: gor.y + 40, vy: 1250, rot: 0 }); snd(220, .2, 'square', .05, 300); shake = Math.max(shake, .15); }
+  }
+  for (let i = w.rocas.length - 1; i >= 0; i--) {
+    const r = w.rocas[i]; r.y += r.vy * dt; r.rot += dt * 10;
+    if (r.y > cam + 120) { w.rocas.splice(i, 1); continue; }
+    if (Math.abs(r.x - m.x) < 22 && Math.abs(r.y - m.y) < 26) {
+      if (T) { aplastar(r.x, r.y, '#9a9ab0', '¡CRAC!'); w.rocas.splice(i, 1); continue; }
+      golpe('roca');
+    }
+  }
+}
+function dibJefe() {
+  const w = mundo;
+  if (!w.bombas) return;
+  for (const b of w.bombas) {
+    if (b.got) continue; const y = sy(b.y) + Math.sin(tiempo * 5 + b.x) * 4; if (y < -40 || y > H + 40) continue;
+    const g = cx.createRadialGradient(b.x, y, 4, b.x, y, 38); g.addColorStop(0, 'rgba(255,120,40,.6)'); g.addColorStop(1, 'rgba(255,120,40,0)'); cx.fillStyle = g; cx.fillRect(b.x - 38, y - 38, 76, 76);
+    bola(b.x, y, 15, '#c48a55', '#7a4a22', '#3a200c');
+    cx.strokeStyle = '#3a2a1a'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(b.x + 6, y - 12); cx.quadraticCurveTo(b.x + 12, y - 22, b.x + 8, y - 26); cx.stroke();
+    const ch = Math.random() * 3; bola(b.x + 8, y - 27, 3 + ch, '#fff', '#ffd23f', '#ff5a20');
+    brillo(b.x - 5, y - 6, 5, 2.4, .5);
+    cx.font = '13px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#2a1d5a'; cx.strokeText('¡COCO BOMBA!', b.x, y + 30); cx.fillStyle = '#ffb020'; cx.fillText('¡COCO BOMBA!', b.x, y + 30);
+  }
+  for (const tr of w.tiros) { const y = sy(tr.y); cx.save(); cx.translate(tr.x, y); cx.rotate(tr.rot); bola(0, 0, 13, '#c48a55', '#7a4a22', '#3a200c'); cx.restore(); }
+  for (const k of w.warnR) {
+    const a = .18 + .14 * Math.sin(tiempo * 30);
+    cx.fillStyle = `rgba(255,60,80,${a})`; cx.fillRect(k.x - 22, 0, 44, H);
+    cx.fillStyle = '#ff4d5e'; rr(k.x - 16, H - 64, 32, 30, 10); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = '22px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.fillText('!', k.x, H - 41);
+  }
+  for (const r of w.rocas) {
+    const y = sy(r.y); if (y < -40 || y > H + 60) continue;
+    for (let k = 1; k < 5; k++) { cx.globalAlpha = .25 / k; cx.fillStyle = '#9a9ab0'; cx.beginPath(); O(r.x, y + k * 16, 13); cx.fill(); }
+    cx.globalAlpha = 1;
+    cx.save(); cx.translate(r.x, y); cx.rotate(r.rot); bola(0, 0, 15, '#d8d8e8', '#8a8aa0', '#3a3a50');
+    cx.strokeStyle = '#3a3a50'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(-6, -3); cx.lineTo(0, 1); cx.lineTo(5, -4); cx.stroke(); cx.restore();
+  }
+}
+function hudJefe(top) {
+  const J = JEFES[run.jefe];
+  cx.textAlign = 'center'; cx.font = '19px "Lilita One",sans-serif'; cx.lineWidth = 4; cx.strokeStyle = '#2a1d5a';
+  cx.strokeText(J.n, W / 2, top + 15); cx.fillStyle = '#ff9aa5'; cx.fillText(J.n, W / 2, top + 15);
+  const n = gor.hpMax, sz = 18, x0 = W / 2 - (n * sz) / 2 + sz / 2;
+  for (let i = 0; i < n; i++) {
+    const on = i < gor.hp, x = x0 + i * sz, y = top + 30;
+    if (on) bola(x, y, 7, '#ffb0b8', '#ff3b5b', '#8a0020'); else { cx.fillStyle = 'rgba(20,30,70,.5)'; cx.beginPath(); O(x, y, 7); cx.fill(); }
+  }
+}
+
 /* ================= Fin de partida ================= */
 function finPartida() {
   escena = 'over'; $('pausaBtn').style.display = 'none';
   sv.coins += run.coins;
   const metros = Math.floor(run.max / 10);
-  const causas = { gorila: 'El gorila te alcanzó.', espinas: 'Te pinchaste con las espinas.', avispa: 'Una avispa te picó.', coco: 'Un coco te dio en la cabeza.', serpiente: 'Una serpiente te dio un susto.', arana: 'Te enredaste con una araña.', tucan: 'Un tucán te arrolló.', murcielago: 'Un murciélago te despistó.' };
+  const causas = { gorila: 'El gorila te alcanzó.', espinas: 'Te pinchaste con las espinas.', avispa: 'Una avispa te picó.', coco: 'Un coco te dio en la cabeza.', serpiente: 'Una serpiente te dio un susto.', arana: 'Te enredaste con una araña.', tucan: 'Un tucán te arrolló.', murcielago: 'Un murciélago te despistó.', roca: 'Te dio una roca del gorila.' };
   let rec = '';
   if (run.mode === 'inf') {
     if (metros > sv.best) { sv.best = metros; rec = ' · ¡Nuevo récord!'; }
     $('finT').textContent = rec ? '¡Récord!' : '¡Te atrapó!';
     $('finD').innerHTML = `Altura <b>${metros} m</b> · Récord <b>${sv.best} m</b><br>Monedas <b>+${run.coins}</b> · Mejor racha <b>x${run.bestCombo}</b>`;
+  } else if (run.mode === 'boss') {
+    $('finT').textContent = gor.hp <= 1 ? '¡Casi!' : '¡Te atrapó!';
+    $('finD').innerHTML = `A ${JEFES[run.jefe].n} le quedaban <b>${gor.hp}</b> golpe${gor.hp > 1 ? 's' : ''}<br>Monedas <b>+${run.coins}</b>`;
   } else {
     const prog = Math.min(100, Math.round(run.max / mundo.finish * 100));
     $('finT').textContent = '¡Te atrapó!';
@@ -758,22 +918,28 @@ function finPartida() {
   $('finS').textContent = causas[run.cause] || '';
   guardar(); refrescar(); mostrar('pFin');
 }
+function etapaActual() { return run.mode === 'boss' ? run.jefe : run.lvl; }
 function ganar() {
   escena = 'win'; $('pausaBtn').style.display = 'none';
+  const key = etapaActual(), jefe = run.mode === 'boss';
   const pct = mundo.total ? run.coins / mundo.total : 1;
-  const est = pct >= .9 ? 3 : pct >= .5 ? 2 : 1, bonus = 10 + run.lvl * 5;
+  const est = jefe ? 3 : pct >= .9 ? 3 : pct >= .5 ? 2 : 1, bonus = jefe ? 100 * (STORY.indexOf(key) + 1) / 8 | 0 : 10 + run.lvl * 5;
   sv.coins += run.coins + bonus;
-  sv.stars[run.lvl] = Math.max(sv.stars[run.lvl] || 0, est);
-  sv.unl = Math.max(sv.unl, Math.min(NIV, run.lvl + 1));
+  sv.stars[key] = Math.max(sv.stars[key] || 0, est);
+  sv.prog = Math.max(sv.prog, Math.min(STORY.length - 1, STORY.indexOf(key) + 1));
+  if (!jefe) sv.unl = Math.max(sv.unl, Math.min(NIV, run.lvl + 1));
   guardar(); refrescar();
+  $('ganaT').textContent = jefe ? '¡' + JEFES[key].n + ' K.O.!' : '¡Escapaste!';
+  $('bSig').style.display = STORY.indexOf(key) < STORY.length - 1 ? '' : 'none';
+  $('bSig').textContent = STORY.indexOf(key) < STORY.length - 1 ? 'Siguiente: ' + nombreEtapa(STORY[STORY.indexOf(key) + 1]) : '';
   $('ganaE').innerHTML = [1, 2, 3].map(i => i <= est ? '★' : '<span class="no">★</span>').join('');
-  $('ganaD').innerHTML = `Monedas <b>${run.coins}/${mundo.total}</b> + premio <b>${bonus}</b>`;
-  $('bSig').style.display = run.lvl < NIV ? '' : 'none';
+  $('ganaD').innerHTML = jefe ? `Monedas <b>${run.coins}</b> + premio <b>${bonus}</b>` : `Monedas <b>${run.coins}/${mundo.total}</b> + premio <b>${bonus}</b>`;
   const cols = ['#ffd23f', '#ff5a7a', '#7fd8ff', '#7cf08c', '#ffffff'];
   for (let i = 0; i < 90; i++) parts.push({ x: Math.random() * W, y: cam + 10 + Math.random() * 60, vx: (Math.random() - .5) * 160, vy: -Math.random() * 120, life: 3, max: 3, c: cols[i % 5], s: 6, k: 'conf', g: 120 });
   flash = .5; flashC = '255,240,160'; bannerOn('¡A SALVO!', '#ffd23f');
   snd(523, .12, 'square', .05); setTimeout(() => snd(659, .12, 'square', .05), 120); setTimeout(() => snd(784, .25, 'square', .05), 240);
-  mostrar('pGana');
+  if (jefe) setTimeout(() => verComic(JEFES[key].despues, () => { escena = 'win'; mostrar('pGana'); }), 1400);
+  else mostrar('pGana');
 }
 
 /* ================= Dibujo (estilo plastilina 3D) ================= */
@@ -784,7 +950,7 @@ const TEMAS = [
 ];
 function tema() {
   if (escena === 'menu' || !run) return TEMAS[0];
-  if (run.mode === 'lvl') return TEMAS[run.lvl <= 7 ? 0 : run.lvl <= 14 ? 1 : 2];
+  if (run.mode === 'lvl' || run.mode === 'boss') return TEMAS[run.lvl <= 7 ? 0 : run.lvl <= 14 ? 1 : 2];
   return TEMAS[Math.floor(mono.y / 4000) % 3];
 }
 const sy = y => cam - y;
@@ -1125,6 +1291,7 @@ function miembro(x1, y1, x2, y2) {
 }
 function dibMono(m) {
   pielArcoiris();
+  if (m.ghost) for (const g of m.ghost) { cx.globalAlpha = g.a * .35; cx.fillStyle = (run && run.chain >= 5) ? '#7fd8ff' : PEL[0]; cx.beginPath(); O(g.x, sy(g.y) - 6, 12); cx.fill(); } cx.globalAlpha = 1;
   const x = m.x, y = sy(m.y);
   const MU = m.st === 'dead';
   if (m.inv > 0 && !MU && Math.floor(m.inv * 12) % 2) return;
@@ -1138,7 +1305,7 @@ function dibMono(m) {
     const wv = Math.sin(tiempo * 7) * 5;
     tubo(o => { cx.moveTo(x - f * 4, y + 10 + o * .3); cx.bezierCurveTo(x - f * 24, y + 28, x - f * 32 + wv, y + 6, x - f * 20, y - 6 + wv + o * .3); }, 5.5, PEL[2], PEL[1], PEL[0]);
   }
-  const TB = m.st === 'turbo';
+  const TB = m.st === 'turbo' || m.cara === 'feliz';
   if (m.bubble) { const g = cx.createRadialGradient(x - 8, y - 10, 4, x, y, 30); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(.8, 'rgba(127,216,255,.18)'); g.addColorStop(1, 'rgba(127,216,255,.55)'); cx.fillStyle = g; cx.beginPath(); O(x, y - 4, 30 + Math.sin(tiempo * 6) * 1.5); cx.fill(); brillo(x - 12, y - 20, 7, 3.5, .7); }
   if (m.mag > 0) { cx.strokeStyle = 'rgba(255,90,122,.5)'; cx.lineWidth = 2; cx.setLineDash([3, 6]); cx.lineDashOffset = tiempo * 40; cx.beginPath(); O(x, y, 40 + Math.sin(tiempo * 8) * 3); cx.stroke(); cx.setLineDash([]); }
   cx.save(); cx.translate(x, y);
@@ -1182,7 +1349,7 @@ function dibMono(m) {
     brillo(-5, -21, 4.5, 2, .45);
   }
   // ojos grandes de dibujo
-  const lk = gor && mono && (mono.y - gor.y) < 200 ? -1.2 : 0;
+  const lk = m.cara === 'susto' ? -1.2 : m.cara ? 0 : (escena === 'play' && gor && mono && (mono.y - gor.y) < 200 ? -1.2 : 0);
   const parpa = (tiempo % 3.1) < .11 && !lk;
   for (const ex of [0.2, 7.2]) {
     if (MU) { cx.strokeStyle = '#1a1222'; cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(ex - 2.2, -16.2); cx.lineTo(ex + 2.2, -11.8); cx.moveTo(ex + 2.2, -16.2); cx.lineTo(ex - 2.2, -11.8); cx.stroke(); continue; }
@@ -1202,13 +1369,20 @@ function dibMono(m) {
 
 // Paleta del gorila
 const GP = ['#7a729a', '#3d3754', '#1a1726'], GC = ['#c9bfdc', '#8d82a3', '#544a68'];
-function dibGorila(gy) {
+function estrella(x, y, r, rot, c) {
+  cx.save(); cx.translate(x, y); cx.rotate(rot); cx.fillStyle = c; cx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr2 = k % 2 ? r * .45 : r; cx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
+  cx.fill(); cx.fillStyle = 'rgba(255,255,255,.5)'; cx.beginPath(); O(-r * .2, -r * .25, r * .2); cx.fill(); cx.restore();
+}
+function dibGorila(gy, o = {}) {
   const y = sy(gy);
   if (y > H + 40) return;
-  const t = tiempo, ru = Math.max(gor ? gor.roar : 0, gor ? gor.eat : 0);
-  const pk = escena === 'menu' ? .2 : peligro();
-  const cxm = W / 2 + Math.sin(t * 2.2) * 14 + (mono && escena !== 'menu' ? clamp((mono.x - W / 2) * .25, -30, 30) : 0);
-  const mira = mono && escena !== 'menu' ? clamp((mono.x - cxm) / 40, -3.5, 3.5) : Math.sin(t) * 2;
+  const PL = escena === 'play' || escena === 'over' || escena === 'win' || escena === 'pause', J = PL && run && run.jefe ? JEFES[run.jefe] : {};
+  const t = tiempo, ru = PL ? Math.max(gor.roar, gor.eat) : (o.ruge || 0);
+  const pk = PL ? peligro() : (o.pk ?? .2);
+  const casco = o.casco ?? J.casco, corona = o.corona ?? J.corona, mareo = o.mareo ?? (PL && gor.stun > 0), dormido = o.dormido, triste = o.triste;
+  const cxm = W / 2 + Math.sin(t * 2.2) * 14 + (PL && mono ? clamp((mono.x - W / 2) * .25, -30, 30) : 0);
+  const mira = PL && mono ? clamp((mono.x - cxm) / 40, -3.5, 3.5) : Math.sin(t) * 2;
   cx.save(); cx.translate(cxm, y);
   const resp = 1 + Math.sin(t * 3) * .02; cx.translate(0, 160); cx.scale(1, resp); cx.translate(0, -160);
   if (ru > 0) cx.translate(Math.sin(t * 90) * 3, 0);
@@ -1221,7 +1395,7 @@ function dibGorila(gy) {
   // brazos trepando
   const a1 = Math.sin(t * (7 + pk * 6)) * (18 + pk * 14);
   for (const [sx, a0] of [[-1, a1], [1, -a1]]) {
-    const a = a0 - pk * 34 - (gor && gor.eat ? 30 : 0);
+    const a = a0 - pk * 34 - (PL && gor.eat ? 30 : 0) + (dormido || triste ? 60 : 0);
     tubo(o => { cx.moveTo(sx * 96, 112 + o); cx.quadraticCurveTo(sx * 134, 50 + a + o, sx * 92, 10 + a + o); }, 42, GP[2], GP[1], GP[0]);
     ovalo(sx * 90, 2 + a, 27, 20, GC[0], GC[1], GC[2]);
     for (let k = -1; k <= 1; k++) bola(sx * 90 + k * 13, -11 + a, 6.5, GC[0], GC[1], GC[2]);
@@ -1233,21 +1407,44 @@ function dibGorila(gy) {
   // ceja enfadada
   cx.fillStyle = GP[2]; cx.beginPath(); cx.moveTo(-44, 42); cx.quadraticCurveTo(0, 26, 44, 42); cx.lineTo(40, 55); cx.quadraticCurveTo(0, 44, -40, 55); cx.fill();
   cx.strokeStyle = 'rgba(255,255,255,.18)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-34, 40); cx.quadraticCurveTo(0, 28, 34, 40); cx.stroke();
-  // ojos rojos brillantes
-  cx.shadowColor = '#ff2a3a'; cx.shadowBlur = 14;
-  for (const ex of [-18, 18]) bola(ex, 59, 7.5, '#ffd6d6', '#ff3b4b', '#9a0018');
-  cx.shadowBlur = 0;
-  for (const ex of [-18, 18]) { cx.fillStyle = '#2a0008'; cx.beginPath(); O(ex + mira, 59, 3); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); O(ex - 2.5 + mira * .4, 56.5, 2); cx.fill(); }
+  if (casco) {
+    cx.save(); cx.beginPath(); cx.rect(-80, -40, 160, 88); cx.clip(); bola(0, 50, 66, '#f4f8ff', '#a0aac0', '#3e465c'); cx.restore();
+    cx.fillStyle = '#5a6278'; cx.fillRect(-64, 42, 128, 7);
+    for (let k = -2; k <= 2; k++) bola(k * 24, 45, 3.5, '#fff', '#c8d0e0', '#5a6278');
+    brillo(-26, 6, 18, 7, .55);
+  }
+  if (corona) {
+    cx.save(); cx.translate(0, 4); cx.scale(4, 4);
+    cx.fillStyle = '#c98a00'; cx.beginPath(); cx.moveTo(-9, -1); cx.lineTo(-10, -12); cx.lineTo(-4, -6); cx.lineTo(0, -14); cx.lineTo(4, -6); cx.lineTo(10, -12); cx.lineTo(9, -1); cx.fill();
+    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.moveTo(-8, -2); cx.lineTo(-9, -10); cx.lineTo(-4, -5); cx.lineTo(0, -12); cx.lineTo(4, -5); cx.lineTo(9, -10); cx.lineTo(8, -2); cx.fill();
+    bola(0, -4, 2, '#ffd0e0', '#ff3b6a', '#8a0030'); bola(-5, -3.5, 1.5, '#d0f0ff', '#3aa0ff', '#0a3a8a'); bola(5, -3.5, 1.5, '#d0ffd8', '#3fcf6a', '#0a5a2a');
+    cx.restore();
+  }
+  // ojos
+  if (dormido || triste) {
+    cx.strokeStyle = '#1a1726'; cx.lineWidth = 4; cx.lineCap = 'round';
+    for (const ex of [-18, 18]) { cx.beginPath(); if (dormido) cx.arc(ex, 56, 7, .3, 2.8); else cx.arc(ex, 64, 7, 3.5, 5.9); cx.stroke(); }
+    if (triste) for (const ex of [-18, 18]) { const k = (t * 1.2 + (ex > 0 ? .5 : 0)) % 1; cx.globalAlpha = 1 - k; bola(ex + 4, 66 + k * 40, 4, '#ffffff', '#7fd8ff', '#2a7ad0'); cx.globalAlpha = 1; }
+  } else if (mareo) {
+    cx.strokeStyle = '#ffe14a'; cx.lineWidth = 3;
+    for (const ex of [-18, 18]) { cx.beginPath(); for (let k = 0; k < 14; k++) { const a = k * .8 + t * 10, r = k * .6; k ? cx.lineTo(ex + Math.cos(a) * r, 59 + Math.sin(a) * r) : cx.moveTo(ex, 59); } cx.stroke(); }
+    for (let k = 0; k < 4; k++) { const a = t * 4 + k * 1.57; estrella(Math.cos(a) * 62, 8 + Math.sin(a) * 16, 9, a, '#ffd23f'); }
+  } else {
+    cx.shadowColor = '#ff2a3a'; cx.shadowBlur = 14;
+    for (const ex of [-18, 18]) bola(ex, 59, 7.5, '#ffd6d6', '#ff3b4b', '#9a0018');
+    cx.shadowBlur = 0;
+    for (const ex of [-18, 18]) { cx.fillStyle = '#2a0008'; cx.beginPath(); O(ex + mira, 59, 3); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); O(ex - 2.5 + mira * .4, 56.5, 2); cx.fill(); }
+  }
   // nariz
   cx.fillStyle = GC[2]; cx.beginPath(); cx.ellipse(-7, 76, 4.5, 3.4, 0, 0, 7); cx.ellipse(7, 76, 4.5, 3.4, 0, 0, 7); cx.fill();
   // boca
-  const bo = 9 + ru * 16 + pk * 8 + Math.max(0, Math.sin(t * 5)) * 4;
+  const bo = dormido || triste ? 4 : 9 + ru * 16 + pk * 8 + Math.max(0, Math.sin(t * 5)) * 4;
   if (escena === 'play' && Math.random() < .04 + pk * .1) parts.push({ x: cxm + (Math.random() < .5 ? -7 : 7), y: gy - 78, vx: (Math.random() - .5) * 40, vy: -40, life: .5, max: .5, c: 'rgba(255,255,255,.5)', s: 4, k: 'puff', g: -60 });
   ovalo(0, 96, 24, bo, '#d0485a', '#7a1f2b', '#3a0a12');
   cx.fillStyle = '#ff8aa0'; cx.beginPath(); cx.ellipse(0, 96 + bo * .5, 11, bo * .35, 0, 0, 7); cx.fill();
   cx.fillStyle = '#fbf6ea'; rr(-17, 96 - bo + 1, 9, 7, 3); cx.fill(); rr(8, 96 - bo + 1, 9, 7, 3); cx.fill();
   brillo(-22, 30, 16, 7, .22);
-  if (gor && gor.freeze > 0) {
+  if (PL && gor.freeze > 0) {
     cx.globalAlpha = Math.min(1, gor.freeze * 2);
     cx.fillStyle = 'rgba(170,235,255,.5)'; cx.beginPath(); O(0, 64, 64); cx.fill(); cx.beginPath(); cx.ellipse(0, 165, 140, 120, 0, 0, 7); cx.fill();
     for (const sx of [-1, 1]) { cx.beginPath(); cx.ellipse(sx * 90, 0, 32, 26, 0, 0, 7); cx.fill(); }
@@ -1389,7 +1586,8 @@ function hud() {
   }
   // centro: nivel o metros
   cx.textAlign = 'center'; cx.fillStyle = '#fff';
-  if (run.mode === 'lvl') {
+  if (run.mode === 'boss') hudJefe(top);
+  else if (run.mode === 'lvl') {
     cx.font = '21px "Lilita One",sans-serif'; cx.fillText('Nivel ' + run.lvl, W / 2, top + 16);
     const p = clamp(m.y / mundo.finish, 0, 1);
     cx.fillStyle = 'rgba(20,30,70,.45)'; rr(W / 2 - 60, top + 24, 120, 9, 4.5); cx.fill();
@@ -1452,6 +1650,188 @@ function lados() {
   cx.restore();
 }
 
+/* ================= Cómic (escenas de historia) ================= */
+const T0 = TEMAS[0], T1 = TEMAS[1], T2 = TEMAS[2];
+function cFondo(T, h, suelo = true) {
+  const g = cx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, T.a); g.addColorStop(1, T.b); cx.fillStyle = g; cx.fillRect(0, 0, 200, h);
+  cx.fillStyle = T.mid;
+  for (const [x, k] of [[30, .5], [105, .42], [175, .55]]) { cx.fillRect(x - 5, h * k, 10, h); cx.beginPath(); O(x, h * k, 32); O(x + 24, h * k + 10, 22); O(x - 24, h * k + 12, 20); cx.fill(); }
+  if (suelo) { cx.fillStyle = T.hojaD; cx.fillRect(0, h - 14, 200, 14); for (let x = 0; x < 210; x += 16) bola(x + 4, h - 13, 9, T.hojaL, T.hoja, T.hojaD); }
+}
+function cTronco(x, T, h) { const g = cx.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, T.barkD); g.addColorStop(.55, T.barkL); g.addColorStop(1, T.bark); cx.fillStyle = g; cx.fillRect(x - 14, 0, 28, h); }
+function monoEn(x, y, s, o = {}) {
+  cx.save(); cx.translate(x, y); cx.scale(s, s); const oc = cam; cam = 0;
+  dibMono({ x: 0, y: 0, st: o.st || 'air', side: o.side || 'L', face: o.f || 1, cara: o.cara, inv: 0, shield: 0, sx: 1, sy: 1, vx: 0, vy: 0, flip: 0 });
+  cam = oc; cx.restore();
+}
+function gorilaEn(x, y, s, o = {}) { cx.save(); cx.translate(x, y); cx.scale(s, s); cx.translate(-W / 2, 0); const oc = cam; cam = 0; dibGorila(0, o); cam = oc; cx.restore(); }
+function platanoOro(x, y, s, t) {
+  cx.save(); cx.translate(x, y); cx.scale(s, s); cx.rotate(Math.sin(t * 2) * .15);
+  const g = cx.createRadialGradient(0, 0, 4, 0, 0, 40); g.addColorStop(0, 'rgba(255,230,90,.8)'); g.addColorStop(1, 'rgba(255,230,90,0)'); cx.fillStyle = g; cx.fillRect(-40, -40, 80, 80);
+  cx.lineCap = 'round';
+  cx.strokeStyle = '#a86400'; cx.lineWidth = 13; cx.beginPath(); cx.arc(6, -14, 22, 1.7, 3.3); cx.stroke();
+  cx.strokeStyle = '#ffc61a'; cx.lineWidth = 10; cx.beginPath(); cx.arc(6, -14, 22, 1.7, 3.3); cx.stroke();
+  cx.strokeStyle = '#fff6a8'; cx.lineWidth = 3.5; cx.beginPath(); cx.arc(6, -14, 25, 1.9, 3.1); cx.stroke();
+  cx.fillStyle = '#5a3a1c'; cx.beginPath(); O(-16, -18, 3); cx.fill();
+  for (let k = 0; k < 4; k++) { const a = t * 2 + k * 1.57; estrella(Math.cos(a) * 30, Math.sin(a) * 22 - 4, 4 + Math.sin(t * 6 + k) * 1.5, a, '#fff6b0'); }
+  cx.restore();
+}
+function platanito(x, y, s) { cx.save(); cx.translate(x, y); cx.scale(s, s); cx.lineCap = 'round'; cx.strokeStyle = '#c98a00'; cx.lineWidth = 7; cx.beginPath(); cx.arc(4, -8, 12, 1.7, 3.3); cx.stroke(); cx.strokeStyle = '#ffe14a'; cx.lineWidth = 5; cx.beginPath(); cx.arc(4, -8, 12, 1.7, 3.3); cx.stroke(); cx.restore(); }
+function corazones(x, y, t, n = 3) {
+  for (let k = 0; k < n; k++) {
+    const e = (t * .7 + k / n) % 1, xx = x + Math.sin(e * 8 + k) * 14 + (k - 1) * 18, yy = y - e * 40;
+    cx.globalAlpha = 1 - e; cx.save(); cx.translate(xx, yy); cx.scale(.6 + e * .4, .6 + e * .4);
+    cx.fillStyle = '#ff5a8a'; cx.beginPath(); cx.moveTo(0, 6); cx.bezierCurveTo(-12, -2, -6, -12, 0, -5); cx.bezierCurveTo(6, -12, 12, -2, 0, 6); cx.fill(); cx.restore(); cx.globalAlpha = 1;
+  }
+}
+function cocoBomba(x, y, s) { cx.save(); cx.translate(x, y); cx.scale(s, s); bola(0, 0, 12, '#c48a55', '#7a4a22', '#3a200c'); cx.strokeStyle = '#3a2a1a'; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(5, -10); cx.quadraticCurveTo(10, -18, 7, -21); cx.stroke(); bola(7, -22, 2.5 + Math.random() * 2, '#fff', '#ffd23f', '#ff5a20'); cx.restore(); }
+function lineasRapidas(h, t, dir = 1) { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 2; for (let k = 0; k < 7; k++) { const y = (k * 37 + t * 300 * dir) % (h + 40) - 20; cx.beginPath(); cx.moveTo(20 + k * 25, y); cx.lineTo(20 + k * 25, y + 26); cx.stroke(); } }
+function cNoche(h, t) { cFondo(T2, h); cx.fillStyle = '#fff'; for (let k = 0; k < 14; k++) { cx.globalAlpha = .4 + .4 * Math.sin(t * 3 + k); cx.beginPath(); O((k * 53) % 200, (k * 29) % (h * .5), 1.3); cx.fill(); } cx.globalAlpha = 1; bola(160, 24, 14, '#ffffff', '#e8ecff', '#9aa4d8'); }
+function franja(x, h, t) { cx.fillStyle = `rgba(255,60,80,${.25 + .15 * Math.sin(t * 20)})`; cx.fillRect(x - 12, 0, 24, h); }
+
+const SONIDOS = {
+  pop: () => snd(500, .06, 'square', .04, 300),
+  ding: () => { snd(1320, .25, 'triangle', .06, 300); setTimeout(() => snd(1760, .3, 'triangle', .05, 200), 120); },
+  nam: () => { snd(300, .1, 'square', .05, -100); setTimeout(() => snd(260, .1, 'square', .05, -100), 150); },
+  grr: () => { snd(80, .8, 'sawtooth', .1, -30); snd(120, .6, 'square', .04, -60); },
+  zzz: () => snd(220, .5, 'sine', .05, -100),
+  fiu: () => snd(1600, .45, 'sawtooth', .03, -1400),
+  pum: () => { snd(90, .2, 'sine', .3, -40); setTimeout(() => snd(90, .2, 'sine', .3, -40), 220); },
+  toing: () => snd(300, .45, 'square', .05, 700),
+  chof: () => { snd(160, .35, 'sawtooth', .06, -120); snd(600, .2, 'triangle', .03, -400); },
+  clonk: () => snd(900, .18, 'square', .06, -700),
+  fanfarria: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd(f, .22, 'square', .05), i * 130)),
+};
+
+const COMICS = {
+  intro: [
+    { tit: 'Capítulo 1 · El plátano de oro', pan: [
+      { cap: 'Tico vivía feliz en lo alto de la selva.', snd: 'pop', sc: (t, h) => { cFondo(T0, h); cx.strokeStyle = T0.barkD; cx.lineWidth = 10; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-10, h - 26); cx.lineTo(150, h - 36); cx.stroke(); monoEn(80, h - 56 + Math.sin(t * 3) * 2, 1.5, { cara: 'feliz' }); platanito(104, h - 60, 1); } },
+      { cap: 'Un día vio algo que brillaba...', sfx: '¡OOOH!', snd: 'ding', sc: (t, h) => { cFondo(T0, h); ovalo(140, h - 20, 32, 14, '#d8d8e8', '#8a8aa0', '#3a3a50'); platanoOro(140, h - 52 + Math.sin(t * 2) * 3, 1.1, t); monoEn(55, h - 42, 1.4, { cara: 'susto', f: 1 }); } },
+      { cap: '¡El plátano de oro! ¡Para mí!', sfx: '¡ÑAM!', snd: 'nam', sc: (t, h) => { cFondo(T0, h); const b = -Math.abs(Math.sin(t * 6)) * 8; monoEn(100, h - 52 + b, 1.7, { cara: 'feliz', st: 'turbo' }); platanoOro(100, h - 96 + b, .8, t); corazones(100, h - 70, t); } },
+    ] },
+    { tit: 'Capítulo 1 · El plátano de oro', pan: [
+      { cap: 'Pero era el plátano de Gruñón...', sfx: 'Zzz...', snd: 'zzz', sc: (t, h) => { cFondo(T0, h, false); cx.fillStyle = 'rgba(20,20,60,.35)'; cx.fillRect(0, 0, 200, h); gorilaEn(100, h * .22, .42, { dormido: true, pk: 0 }); } },
+      { sfx: '¡GRRRR!', snd: 'grr', sacude: true, sc: (t, h) => { cFondo(T1, h, false); cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 3; for (let k = 0; k < 12; k++) { const a = k * .52 + t; cx.beginPath(); cx.moveTo(100 + Math.cos(a) * 40, h * .5 + Math.sin(a) * 40); cx.lineTo(100 + Math.cos(a) * 150, h * .5 + Math.sin(a) * 150); cx.stroke(); } gorilaEn(100, h * .1, .5, { ruge: 1.3, pk: 1 }); } },
+      { cap: '¡Corre, Tico! ¡Trepa!', sfx: '¡FIUUU!', snd: 'fiu', sc: (t, h) => { cFondo(T0, h, false); cTronco(170, T0, h); lineasRapidas(h, t); monoEn(150, h * .4 + Math.sin(t * 14) * 3, 1.4, { st: 'cling', side: 'R', cara: 'susto' }); gorilaEn(70, h - 34 + Math.sin(t * 8) * 4, .3, { pk: 1 }); } },
+    ] },
+  ],
+  b1pre: [
+    { tit: 'Jefe 1 · Gruñón', pan: [
+      { cap: '¡Gruñón te alcanza en la copa del árbol!', sfx: '¡PUM!', snd: 'pum', sc: (t, h) => { cFondo(T0, h); gorilaEn(100, h * .18 + Math.abs(Math.sin(t * 8)) * 4, .45, { pk: .8, ruge: .5 }); } },
+      { cap: 'Tico ve unos cocos con mecha...', sfx: '¡AJÁ!', snd: 'ding', sc: (t, h) => { cFondo(T0, h); cocoBomba(140, h - 26, 1.3); cocoBomba(166, h - 26, 1.3); cocoBomba(153, h - 50, 1.3); monoEn(60, h - 44, 1.4, { cara: 'feliz', st: 'turbo' }); estrella(60, h - 92 + Math.sin(t * 5) * 3, 9, t, '#ffd23f'); } },
+      { cap: 'Coge los COCOS BOMBA y Tico se los lanza. ¡Dale 3 veces!', sfx: '¡TOMA!', snd: 'toing', sc: (t, h) => { cFondo(T0, h); const k = (t * .7) % 1; monoEn(160, h * .3, 1.2, { f: -1, cara: 'feliz' }); gorilaEn(55, h * .45, .3, { mareo: k > .85, pk: .5 }); if (k < .85) cocoBomba(150 - k / .85 * 95, h * .3 + 10 - Math.sin(k / .85 * Math.PI) * 30 + (k / .85) * h * .25, 1); } },
+    ] },
+  ],
+  b1post: [
+    { tit: 'Jefe 1 · ¡Ganaste!', pan: [
+      { cap: '¡Toma ya!', sfx: '¡TOING!', snd: 'toing', sc: (t, h) => { cFondo(T0, h); gorilaEn(100, h * .18, .45, { mareo: true }); } },
+      { cap: 'Gruñón se cae al barro...', sfx: '¡CHOF!', snd: 'chof', sc: (t, h) => { cFondo(T0, h, false); const k = Math.min(1, t * .6); gorilaEn(100, h * .3 + k * h * .35, .38, { mareo: true }); ovalo(100, h - 10, 110, 24, '#a0703a', '#6a4220', '#3a200c'); for (let i = 0; i < 6; i++) { const e = (t * 1.3 + i / 6) % 1; bola(40 + i * 24, h - 20 - Math.sin(e * Math.PI) * 30, 4, '#a0703a', '#6a4220', '#3a200c'); } } },
+      { cap: '...y llama a su hermano mayor.', sfx: '¡FIIIII!', snd: 'grr', sc: (t, h) => { cFondo(T1, h); gorilaEn(100, h * .2, .5, { casco: true, pk: .5 }); cx.fillStyle = 'rgba(30,10,40,.75)'; cx.fillRect(0, 0, 200, h); const ex = 100 + Math.sin(tiempo * 2.2) * 14 * .5; for (const d of [-9, 9]) bola(ex + d, h * .2 + 29.5, 4, '#ffd6d6', '#ff3b4b', '#9a0018'); } },
+    ] },
+  ],
+  b2pre: [
+    { tit: 'Jefe 2 · Gruñón Mayor', pan: [
+      { cap: '¡Gruñón Mayor! Y lleva casco...', sfx: '¡CLANK!', snd: 'clonk', sc: (t, h) => { cFondo(T1, h); gorilaEn(100, h * .16, .46, { casco: true, pk: .6 }); } },
+      { cap: 'Lanza rocas: si ves la franja roja, ¡cambia de árbol!', snd: 'pop', sc: (t, h) => { cFondo(T1, h, false); cTronco(22, T1, h); cTronco(178, T1, h); franja(162, h, t); const k = (t * .8) % 1; bola(162, h - k * (h + 30), 9, '#d8d8e8', '#8a8aa0', '#3a3a50'); monoEn(38, h * .45, 1.2, { st: 'cling', side: 'L', cara: 'susto' }); } },
+      { cap: '¡Dale 4 veces con los cocos bomba!', sfx: '¡VAMOS!', snd: 'ding', sc: (t, h) => { cFondo(T1, h); monoEn(100, h - 48, 1.6, { cara: 'feliz', st: 'turbo' }); cocoBomba(100, h - 100 + Math.sin(t * 6) * 3, 1.3); } },
+    ] },
+  ],
+  b2post: [
+    { tit: 'Jefe 2 · ¡Ganaste!', pan: [
+      { cap: '¡El casco sale volando!', sfx: '¡CLONK!', snd: 'clonk', sc: (t, h) => { cFondo(T1, h); gorilaEn(90, h * .25, .4, { mareo: true }); const k = (t * .5) % 1; cx.save(); cx.translate(120 + k * 80, h * .3 - k * 60); cx.rotate(k * 9); bola(0, 0, 18, '#f4f8ff', '#a0aac0', '#3e465c'); cx.restore(); } },
+      { cap: 'Se hace de noche en la selva...', snd: 'zzz', sc: (t, h) => { cNoche(h, t); monoEn(100, h - 44, 1.3, { cara: 'susto' }); } },
+      { cap: 'El Rey Gorila se despierta.', sfx: '¡GROAAAR!', snd: 'grr', sacude: true, sc: (t, h) => { cNoche(h, t); gorilaEn(100, h * .16, .48, { corona: true, ruge: 1.2, pk: 1 }); } },
+    ] },
+  ],
+  b3pre: [
+    { tit: 'Jefe final · Rey Gorila', pan: [
+      { cap: 'El Rey lanza rocas por los TRES caminos.', snd: 'pop', sc: (t, h) => { cNoche(h, t); cTronco(22, T2, h); cTronco(178, T2, h); franja(38, h, t); franja(100, h, t + .3); franja(162, h, t + .6); } },
+      { cap: '¡Cinco cocos bomba y se acabó la persecución!', sfx: '¡A POR ÉL!', snd: 'ding', sc: (t, h) => { cNoche(h, t); monoEn(100, h - 48, 1.6, { cara: 'feliz', st: 'turbo' }); for (let k = 0; k < 5; k++) cocoBomba(36 + k * 32, 26 + Math.sin(t * 4 + k) * 3, .9); } },
+    ] },
+  ],
+  fin: [
+    { tit: 'Final · ¡Lo lograste!', pan: [
+      { cap: '¡El Rey Gorila, K.O.!', sfx: '¡K.O.!', snd: 'toing', sc: (t, h) => { cNoche(h, t); gorilaEn(100, h * .3, .4, { mareo: true }); const k = Math.min(1, t * .5); cx.save(); cx.translate(40 + k * 20, h * .2 + k * h * .55); cx.rotate(k * 6); cx.scale(2, 2); dibGorro('corona'); cx.restore(); } },
+      { cap: 'Pero lloraba... ¡solo quería su merienda!', snd: 'zzz', sc: (t, h) => { cNoche(h, t); gorilaEn(100, h * .22, .42, { triste: true, corona: true, pk: 0 }); } },
+      { cap: 'Tico tiene una idea.', sfx: '¡AJÁ!', snd: 'ding', sc: (t, h) => { cNoche(h, t); monoEn(100, h - 46, 1.5, { cara: 'feliz' }); platanoOro(100, h - 100, .8, t); } },
+    ] },
+    { tit: 'Final · Amigos', pan: [
+      { cap: '¿Compartimos?', snd: 'pop', sc: (t, h) => { cFondo(T1, h); monoEn(50, h - 44, 1.4, { cara: 'feliz', f: 1 }); platanoOro(100, h - 50, .9, t); gorilaEn(155, h * .3, .26, { pk: 0, corona: true }); corazones(100, h - 70, t); } },
+      { cap: 'Y desde entonces meriendan juntos cada tarde.', sfx: '¡ÑAM ÑAM!', snd: 'nam', sc: (t, h) => { cFondo(T1, h); gorilaEn(40, h * .35, .22, { pk: 0 }); gorilaEn(160, h * .35, .22, { pk: 0, casco: true }); gorilaEn(100, h * .25, .26, { pk: 0, corona: true }); monoEn(100, h - 30, 1.2, { cara: 'feliz', st: 'turbo' }); corazones(100, h * .3, t, 4); } },
+      { cap: '¡FIN! Ahora prueba el modo infinito.', sfx: '¡FIN!', snd: 'fanfarria', sc: (t, h) => { cFondo(T0, h); for (let k = 0; k < 14; k++) { const e = (t * .4 + k / 14) % 1; estrella((k * 41) % 200, e * h, 5, t * 3 + k, ['#ffd23f', '#ff7ad9', '#7fd8ff'][k % 3]); } monoEn(100, h * .55 + Math.sin(t * 5) * 4, 1.7, { cara: 'feliz', st: 'turbo' }); } },
+    ] },
+  ],
+};
+
+let comic = null;
+function verComic(key, fin) {
+  comic = { pags: COMICS[key], p: 0, t: 0, fin, sonados: {} };
+  escena = 'comic'; $('pausaBtn').style.display = 'none'; mostrar('pComic');
+}
+function avanzarComic() {
+  if (!comic) return;
+  const n = comic.pags[comic.p].pan.length;
+  if (comic.t < (n - 1) * .9 + .45) { comic.t = 99; return; }
+  comic.p++; comic.t = 0; comic.sonados = {}; snd(700, .06, 'square', .04, 200);
+  if (comic.p >= comic.pags.length) cerrarComic();
+}
+function cerrarComic() { if (!comic) return; const f = comic.fin; comic = null; mostrar(null); f && f(); }
+function textoEnvuelto(s, x, y, maxw, lh) {
+  const ws = s.split(' '); let l = '', yy = y;
+  for (const w of ws) { const p = l ? l + ' ' + w : w; if (cx.measureText(p).width > maxw && l) { cx.fillText(l, x, yy); l = w; yy += lh; } else l = p; }
+  cx.fillText(l, x, yy); return yy + lh - y;
+}
+function dibComic(dt) {
+  comic.t += dt; tiempo += dt;
+  const pg = comic.pags[comic.p];
+  // fondo de viñetas con puntos
+  cx.fillStyle = '#ffd23f'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = '#ffc21a'; for (let y = 0; y < H; y += 14) for (let x = (y / 14) % 2 * 7; x < W; x += 14) { cx.beginPath(); O(x, y, 3); cx.fill(); }
+  const top0 = 64 + SAT;
+  cx.textAlign = 'left'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = '#2a1d5a';
+  let fs = 24; do { cx.font = fs + 'px "Lilita One",sans-serif'; } while (cx.measureText(pg.tit).width > W - 116 && --fs > 13);
+  cx.strokeText(pg.tit, 16, top0 - 18); cx.fillStyle = '#fff'; cx.fillText(pg.tit, 16, top0 - 18); cx.textAlign = 'center';
+  const n = pg.pan.length, avail = H - top0 - 58, ph = avail / n - 12, pw = W - 28;
+  pg.pan.forEach((pn, i) => {
+    const tl = comic.t - i * .9, e = clamp(tl / .4, 0, 1);
+    if (e <= 0) return;
+    if (!comic.sonados[i]) { comic.sonados[i] = 1; (SONIDOS[pn.snd] || SONIDOS.pop)(); if (pn.sacude) vib(60); }
+    const x = 14, y = top0 + i * (ph + 12), q = e - 1, sc = 1 + 2.7 * q * q * q + 1.7 * q * q;
+    cx.save();
+    cx.translate(x + pw / 2, y + ph / 2); cx.rotate(i % 2 ? .018 : -.018); cx.scale(sc, sc);
+    if (pn.sacude && tl < 1.4) cx.translate(Math.sin(tl * 70) * 3, Math.cos(tl * 60) * 2);
+    cx.translate(-pw / 2, -ph / 2);
+    cx.fillStyle = '#2a1d5a'; cx.fillRect(5, 6, pw, ph);
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, pw, ph);
+    cx.save(); cx.beginPath(); cx.rect(4, 4, pw - 8, ph - 8); cx.clip();
+    const k = (pw - 8) / 200, lh = (ph - 8) / k;
+    cx.translate(4, 4); cx.scale(k, k);
+    pn.sc(Math.max(0, tl), lh);
+    // cartela de texto
+    if (pn.cap) {
+      cx.font = '10px "Lilita One",sans-serif'; cx.textAlign = 'left';
+      const lines = Math.ceil(cx.measureText(pn.cap).width / 160) || 1, bh = lines * 12 + 7;
+      cx.fillStyle = 'rgba(42,29,90,.25)'; rr(6, 7, 176, bh, 6); cx.fill();
+      cx.fillStyle = '#fffbe8'; rr(5, 5, 176, bh, 6); cx.fill();
+      cx.fillStyle = '#2a1d5a'; textoEnvuelto(pn.cap, 12, 16, 162, 12);
+    }
+    // onomatopeya
+    if (pn.sfx && tl > .25) {
+      const se = clamp((tl - .25) / .25, 0, 1), ss = (se < 1 ? .3 + se * .9 : 1.2 - Math.min(.2, (tl - .5) * .6)) * (1 + Math.sin(tl * 9) * .04);
+      cx.save(); cx.translate(150, lh - 26); cx.rotate(-.12); cx.scale(ss, ss);
+      cx.font = '24px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#2a1d5a'; cx.strokeText(pn.sfx, 0, 0);
+      cx.fillStyle = pn.snd === 'grr' || pn.snd === 'chof' ? '#ff5a6a' : '#ffd23f'; cx.fillText(pn.sfx, 0, 0); cx.restore();
+    }
+    cx.restore(); cx.restore();
+  });
+  const listo = comic.t > (n - 1) * .9 + .45;
+  cx.textAlign = 'center'; cx.font = '18px "Lilita One",sans-serif'; cx.lineWidth = 5; cx.strokeStyle = '#2a1d5a';
+  cx.globalAlpha = listo ? .6 + .4 * Math.sin(tiempo * 6) : .35;
+  const tx = comic.p < comic.pags.length - 1 ? 'Toca para seguir' : '¡Toca para jugar!';
+  cx.strokeText(tx, W / 2, H - 22); cx.fillStyle = '#fff'; cx.fillText(tx, W / 2, H - 22); cx.globalAlpha = 1;
+}
+
 /* ================= Bucle ================= */
 let demo = null, demoCam = 0, ult = 0;
 function frame(ts) {
@@ -1463,6 +1843,7 @@ function frame(ts) {
   cx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, 0);
   cx.save(); cx.beginPath(); cx.rect(0, 0, W, H); cx.clip();
 
+  if (escena === 'comic' && comic) { dibComic(dt); cx.restore(); return; }
   if (escena === 'menu' || !mundo) {
     tiempo += dt;
     if (!demo) { demo = nuevoMundo('inf', 0); demo.texts = []; demoCam = H * .6; }
@@ -1503,7 +1884,7 @@ function frame(ts) {
   cx.save();
   cx.translate(fx + shx, fy + shy); cx.scale(zoom, zoom); cx.translate(-fx, -fy);
   const T = tema();
-  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); monedas(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cocos(mundo);
+  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); monedas(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cocos(mundo); dibJefe();
   if (escena === 'play') lineasVelocidad(sdt);
   dibMono(m); particulas(sdt); dibGorila(gor.y);
   luces();
@@ -1534,7 +1915,8 @@ addEventListener('pointerup', arriba); addEventListener('pointercancel', arriba)
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && escena === 'play') { e.preventDefault(); inp.down = true; inp.buf = .14; }
-  if (e.code === 'Space' && escena === 'over') { empezar(run.mode, run.lvl); return; }
+  if (e.code === 'Space' && escena === 'over') { run.mode === 'boss' ? empezar('boss', run.jefe) : empezar(run.mode, run.lvl); return; }
+  if ((e.code === 'Space' || e.code === 'Enter') && escena === 'comic') { avanzarComic(); return; }
   if ((e.code === 'Escape' || e.code === 'KeyP') && (escena === 'play' || escena === 'pause')) pausa(escena === 'play');
 });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') inp.down = false; });
@@ -1574,12 +1956,12 @@ function retratos() {
 }
 function refrescar() {
   document.querySelectorAll('.nMon').forEach(e => e.textContent = sv.coins);
-  { let n = 1; while (n < sv.unl && (sv.stars[n] || 0) > 0) n++; $('bJugar').textContent = '¡Jugar! · Nivel ' + n; }
+  $('bJugar').textContent = '¡Historia! · ' + nombreEtapa(siguienteEtapa());
   $('record').textContent = sv.best ? 'Récord en modo infinito: ' + sv.best + ' m' : 'Supera el nivel 1 y prueba el modo infinito';
   $('sonido').textContent = 'Sonido: ' + (sv.mute ? 'no' : 'sí');
-  $('niv').innerHTML = Array.from({ length: NIV }, (_, i) => {
-    const n = i + 1, st = sv.stars[n] || 0, lock = n > sv.unl;
-    return `<button class="nv${st ? ' hecho' : ''}" data-n="${n}"${lock ? ' disabled aria-label="Nivel ' + n + ' bloqueado"' : ''}>${n}<small>${lock ? '' : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></button>`;
+  $('niv').innerHTML = STORY.map((k, i) => {
+    const st = sv.stars[k] || 0, lock = i > sv.prog, jefe = typeof k === 'string';
+    return `<button class="nv${st ? ' hecho' : ''}${jefe ? ' jefe' : ''}" data-n="${k}"${lock ? ' disabled aria-label="' + nombreEtapa(k) + ' bloqueado"' : ''}>${jefe ? 'JEFE<br>' + k[1] : k}<small>${lock ? '' : jefe ? (st ? '★ K.O.' : '') : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></button>`;
   }).join('');
   $('tabM').classList.toggle('on', tab === 'm'); $('tabA').classList.toggle('on', tab === 'a');
   const dHoy = hoy(); $('bCofre').style.display = sv.dia === dHoy ? 'none' : '';
@@ -1598,7 +1980,10 @@ function alMenu() { escena = 'menu'; mundo = null; run = null; $('pausaBtn').sty
 const clic = (id, f) => $(id).addEventListener('click', () => { snd(600, .05, 'square', .03); f(); });
 
 clic('bNiveles', () => mostrar('pNiveles'));
-clic('bJugar', () => { let n = 1; while (n < sv.unl && (sv.stars[n] || 0) > 0) n++; empezar('lvl', n); });
+clic('bJugar', () => jugarEtapa(siguienteEtapa()));
+clic('bSaltar', cerrarComic);
+$('pComic').addEventListener('click', e => { if (e.target.id !== 'bSaltar') avanzarComic(); });
+clic('bVerHistoria', () => verComic('intro', () => { escena = 'menu'; mundo = null; mostrar('pNiveles'); }));
 clic('bTienda', () => { tab = 'a'; refrescar(); mostrar('pTienda'); });
 clic('tabM', () => { tab = 'm'; refrescar(); });
 clic('tabA', () => { tab = 'a'; refrescar(); });
@@ -1609,13 +1994,14 @@ clic('bInfinito', () => empezar('inf', 0));
 clic('sonido', () => { sv.mute = !sv.mute; guardar(); refrescar(); });
 clic('pausaBtn', () => pausa(true));
 clic('bSeguir', () => pausa(false));
-clic('bReiniciarP', () => empezar(run.mode, run.lvl));
+const repetir = () => run.mode === 'boss' ? empezar('boss', run.jefe) : empezar(run.mode, run.lvl);
+clic('bReiniciarP', repetir);
 clic('bMenuP', alMenu); clic('bMenuF', alMenu); clic('bMenuG', alMenu);
-clic('bOtra', () => empezar(run.mode, run.lvl));
-clic('bRepite', () => empezar('lvl', run.lvl));
-clic('bSig', () => empezar('lvl', run.lvl + 1));
+clic('bOtra', repetir);
+clic('bRepite', repetir);
+clic('bSig', () => { const i = STORY.indexOf(etapaActual()); if (i >= 0 && i < STORY.length - 1) jugarEtapa(STORY[i + 1]); });
 document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => { refrescar(); mostrar('menu'); }));
-$('niv').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) empezar('lvl', +b.dataset.n); });
+$('niv').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) { const k = b.dataset.n; jugarEtapa(k[0] === 'B' ? k : +k); } });
 $('tienda').addEventListener('click', e => {
   const a = e.target.closest('[data-asp]');
   if (a) {
@@ -1632,7 +2018,7 @@ aplicarPiel(sv.piel); GORRO = sv.gorro;
 refrescar();
 
 // Para pruebas automáticas
-window.__mono = { get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, cargar, paso, empezar, inp, stats, sv };
+window.__mono = { get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, get comic() { return comic; }, jugarEtapa, verComic, avanzarComic, cargar, paso, empezar, inp, stats, sv };
 }
 </script>
 </body>
