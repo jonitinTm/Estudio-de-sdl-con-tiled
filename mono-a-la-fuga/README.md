@@ -70,3 +70,8 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - Al vencer a cada uno, Tico pide perdón (le devuelve el plátano, le limpia el bigote, le canta una nana) y se hacen amigos.
 - **Jefe final: Ascuas, el dragón del volcán.** Vuela arriba y lanza llamaradas por un camino (aviso naranja) y bolas de fuego. Tus amigos te ayudan: Gruñón te pasa cocos bomba, Manchas espanta el fuego y Doña Pluma te protege con plumas. Al final resulta ser un lagartito con frío.
 - En el modo infinito el perseguidor cambia con la altura y te avisa.
+
+## v9 — Arte nuevo de Tico y Gruñón
+- Contorno de dibujo animado (silueta oscura dibujada antes del personaje).
+- Tico: ojos grandes con brillos, cejas y bocas según el ánimo, mechón, bufanda con lunares que ondea, cola con punta clara y luz de borde.
+- Gruñón: pelaje con mechones, lomo plateado, pecho marcado, nudillos, ojos rojos brillantes cuando se enfada, colmillos y estados (dormido, mareado, feliz).
