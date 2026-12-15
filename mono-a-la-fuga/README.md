@@ -75,3 +75,28 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - Contorno de dibujo animado (silueta oscura dibujada antes del personaje).
 - Tico: ojos grandes con brillos, cejas y bocas según el ánimo, mechón, bufanda con lunares que ondea, cola con punta clara y luz de borde.
 - Gruñón: pelaje con mechones, lomo plateado, pecho marcado, nudillos, ojos rojos brillantes cuando se enfada, colmillos y estados (dormido, mareado, feliz).
+
+## v10 — Niveles con sentido
+Reglas de la selva que sigue el generador:
+1. **Los troncos se acaban**: en avispas, arañas, murciélagos y combo picante los árboles van por turnos
+   (escalera), así que hay que cruzar sí o sí, y el peligro vigila justo la altura de ese salto.
+2. **Lianas y setas obligatorias**: en un claro el hueco es más alto que el mejor salto posible
+   (incluso con todas las mejoras), así que solo se cruza con la liana. La seta está al final de un
+   tronco y el siguiente árbol empieza más alto de lo que llega un salto normal.
+   Las lianas cuelgan de las copas y al soltarlas te catapultan.
+3. **Monedas en la ruta**: dibujan la parábola del salto bueno; las letras M-O-N-O van en mitad de esos saltos.
+4. **Regalos útiles**: solo aparecen en los descansos y dependen de lo que viene (burbuja antes de
+   enemigos, imán antes de lianas, reloj antes de pinchos...). Plátano de oro como premio tras un tramo obligado.
+5. **Historia y jefes siempre iguales**: todo sale de una semilla fija por nivel y lo que se decide en
+   partida (cocos, fuego del dragón) usa una semilla aparte, así el mapa no cambia nunca.
+6. **Modo infinito por zonas**: Claro de lianas, Bosque de pinchos, Setas saltarinas, Nido de avispas,
+   Rincón de arañas, Palmeral, Cielo de tucanes, Coto del cazador, Cueva oscura y Selva picante.
+   Cada zona tiene cartel, se alarga con la altura y entre zonas hay un descanso con un regalo para la siguiente.
+7. **Combo picante**: pinchos en la parte baja de cada tronco, así que hay que saltar desde lo más alto,
+   y allí se puede esperar a que pase la avispa.
+8. Si el perseguidor está pegado a ti va un poco más lento (resopla), para que esperar a la avispa no sea imposible.
+   Al acabar el cohete solo aterrizas donde hay tronco de verdad.
+
+Comprobado con un jugador automático que mira antes de saltar: se pasan los 20 niveles y los 4 jefes.
+También se ha comprobado que los claros con liana y los árboles con seta no se pueden pasar sin usarlas,
+ni siquiera con todas las mejoras de salto.

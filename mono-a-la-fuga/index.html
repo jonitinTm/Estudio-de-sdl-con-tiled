@@ -208,26 +208,77 @@ function snd(f, d = .1, type = 'square', vol = .05, slide = 0) {
 }
 const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-/* ================= Generación del mundo ================= */
+/* ================= Generación del mundo =================
+   Reglas de la selva (para que todo tenga sentido):
+   1. Los troncos se acaban: cada tramo obliga a cruzar por sitios concretos.
+   2. Cada peligro vigila un paso obligado: no hay enemigos de adorno.
+   3. Donde hay lianas o setas son el ÚNICO camino: el hueco es más alto que el mejor salto.
+   4. Las monedas dibujan la ruta buena y los regalos ayudan con lo que viene justo después.
+   5. Los niveles de historia y los jefes salen siempre iguales (semilla fija, y lo que
+      se decide durante la partida usa su propia semilla).
+*/
 function addWall(w, s, a, b) { const A = w.walls[s], l = A[A.length - 1]; if (l && a <= l.y1 + 1) l.y1 = Math.max(l.y1, b); else A.push({ y0: a, y1: b }); }
 function both(w, a, b) { addWall(w, 'L', a, b); addWall(w, 'R', a, b); }
-function coin(w, x, y) { w.coins.push({ x, y, got: false, p: Math.random() * 6 }); w.total++; }
-function hook(w, x, y) { w.hooks.push({ x, y }); }
+function coin(w, x, y) { w.coins.push({ x, y, got: false, p: (x * 7 + y * 13) % 6 }); w.total++; }
+function hook(w, x, y, l) { w.hooks.push({ x, y, l: !!l }); }
 const lane = s => s === 'L' ? CL : CR;
-const POWS = ['iman', 'cohete', 'burbuja', 'reloj', 'x2', 'muelle', 'platano', 'platano'];
 const otro = s => s === 'L' ? 'R' : 'L';
 const texto = (w, y, s) => w.texts.push({ y, s });
+// azar de la partida (cocos, fuego...) con su propia semilla guardada en el mundo
+function azar(w) { let a = w.rs = (w.rs + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+
+// Física de un salto, para colocar las cosas donde tienen sentido
+const TCRUCE = (CR - CL) / JX;                                  // tiempo en cruzar de árbol a árbol
+const subida = vy => vy * TCRUCE - G / 2 * TCRUCE * TCRUCE;     // altura que se gana al cruzar
+const SUBE = subida(650 * JY), SUBE_MAX = subida(650 * 1.25 * JY); // ≈200 normal, ≈310 con todas las mejoras
+const HUECO = Math.ceil(SUBE_MAX + 45);                         // un hueco así no se salta: hace falta ayuda
+// monedas a lo largo del salto que sale del lado s a la altura y0; devuelve el punto medio
+function arco(w, s, y0, n = 5) {
+  const d = s === 'L' ? 1 : -1, vy = 650 * JY; let mid = null;
+  for (let i = 0; i < n; i++) {
+    const t = TCRUCE * (.14 + .72 * i / (n - 1)), p = { x: lane(s) + d * JX * t, y: y0 + vy * t - G / 2 * t * t };
+    coin(w, p.x, p.y); if (i === (n >> 1)) mid = p;
+  }
+  w.mid = mid; return mid;
+}
+// punto del salto normal desde (s, y0) cuando pasa por el centro
+const centroSalto = (y0) => { const t = TCRUCE / 2; return y0 + 650 * JY * t - G / 2 * t * t; };
+
+// Escalera: un tronco a cada lado, por turnos. Cuando uno se acaba hay que cruzar,
+// y el peligro (cruce) vigila justo la altura de ese salto.
+function escalera(w, y, n, r, o = {}) {
+  const sube = o.sube ?? 100, abajo = o.pinchosAbajo || 0, largo = 345;
+  let s = r() < .5 ? 'L' : 'R';
+  both(w, y, y + 60);
+  let top = y + 420; addWall(w, s, y, top);
+  for (let i = 0; i < 4; i++) coin(w, lane(s), y + 120 + i * 40);
+  for (let i = 0; i < n; i++) {
+    const nx = otro(s), a = top + sube, b = top + largo;
+    addWall(w, nx, a, b);
+    // pinchos abajo del siguiente tronco: solo se llega bien saltando desde lo más alto
+    if (abajo) w.thorns[nx].push([a, a + abajo]);
+    const sal = abajo ? top - 8 : top - 26;
+    arco(w, s, sal);
+    if (o.cruce) o.cruce(w, centroSalto(sal), s, i);
+    s = nx; top = b;
+  }
+  // salida: los dos árboles otra vez, para respirar
+  both(w, top + sube, top + sube + 200);
+  arco(w, s, top - 26, 3);
+  return top + sube + 200 - y;
+}
 
 const CH = {
+  // descanso: dos árboles enteros, monedas en el camino
   basic(w, y, d, r) {
     const h = 420; both(w, y, y + h);
     const s = r() < .5 ? 'L' : 'R';
-    for (let i = 0; i < 4; i++) coin(w, lane(s), y + 60 + i * 34);
-    for (let i = 0; i < 3; i++) coin(w, lane(otro(s)), y + 260 + i * 34);
-    for (let i = -1; i <= 1; i++) coin(w, W / 2 + i * 44, y + 190 - Math.abs(i) * 18);
-    if (d >= 2 && r() < .4) w.setas.push({ s: otro(s), y: y + 360, a: 0 });
+    for (let i = 0; i < 4; i++) coin(w, lane(s), y + 50 + i * 34);
+    arco(w, s, y + 180);
+    for (let i = 0; i < 3; i++) coin(w, lane(otro(s)), y + 320 + i * 34);
     return h;
   },
+  // pinchos que se turnan de lado: obligan a cambiar de árbol
   thorns(w, y, d, r) {
     const n = 2 + (d > 6 ? 1 : 0) + (d > 11 ? 1 : 0), len = 90 + Math.min(d * 4, 40), sep = 240, h = 90 + n * sep + 60;
     both(w, y, y + h);
@@ -239,61 +290,85 @@ const CH = {
     }
     return h;
   },
+  // claro sin árboles: el hueco es más alto que cualquier salto; solo la liana cruza
   gap(w, y, d, r) {
-    both(w, y, y + 100);
-    const hx = W / 2 + (r() - .5) * 40, hy = y + 300;
-    hook(w, hx, hy);
-    for (let a = -60; a <= 60; a += 30) { const t = a * Math.PI / 180; coin(w, hx + Math.sin(t) * 88, hy - Math.cos(t) * 88); }
-    both(w, y + 280, y + 560);
-    return 560;
+    const s = r() < .5 ? 'L' : 'R', dir = s === 'L' ? 1 : -1;
+    both(w, y, y + 60); const T = y + 420; addWall(w, s, y, T);
+    for (let i = 0; i < 4; i++) coin(w, lane(s), y + 160 + i * 40);
+    const hx = W / 2 - dir * 10, hy = T + LIANA.y;
+    hook(w, hx, hy, true);
+    for (let a = -50; a <= 70; a += 30) { const t = a * Math.PI / 180; coin(w, hx - dir * Math.sin(t) * 90, hy - Math.cos(t) * 90); }
+    w.mid = { x: hx, y: hy - 100 };
+    both(w, T + HUECO, T + HUECO + 320);
+    if (w.tuto) {
+      texto(w, T - 150, 'Salta y MANTÉN pulsado');
+      texto(w, T - 184, 'para agarrar la liana');
+      texto(w, T + HUECO + 60, '¡SUELTA para salir disparado!');
+    }
+    return HUECO + 320 + (T - y);
   },
+  // varias lianas seguidas sobre un claro enorme: suelta una y agarra la siguiente
   chain(w, y, d, r) {
-    both(w, y, y + 100);
-    // cadena de ramas: troncos cortos con huecos; las ramas dan monedas y atajos
-    const n = 2 + (d > 9 ? 1 : 0); let s = r() < .5 ? -1 : 1, hy = y + 290;
+    const n = 2 + (d > 9 ? 1 : 0); let s = r() < .5 ? 'L' : 'R';
+    both(w, y, y + 60); const T = y + 420; addWall(w, s, y, T);
+    for (let i = 0; i < 4; i++) coin(w, lane(s), y + 160 + i * 40);
+    let dir = s === 'L' ? 1 : -1, hx = W / 2 - dir * 10, hy = T + LIANA.y;
     for (let i = 0; i < n; i++) {
-      hook(w, W / 2 + s * 40, hy); coin(w, W / 2 + s * 40, hy - 90);
-      both(w, hy - 110, hy + 10);
-      if (i < n - 1) { hy += 200; s = -s; }
+      hook(w, hx, hy, true); coin(w, hx, hy - 95);
+      if (i < n - 1) { coin(w, hx + dir * LIANA.dx * .5, hy + LIANA.dy * .5 + 20); hx += dir * LIANA.dx; hy += LIANA.dy; dir = -dir; }
     }
-    both(w, hy + 60, hy + 340);
-    return hy + 340 - y;
+    w.mid = { x: hx, y: hy - 95 };
+    both(w, hy - LIANA.y + HUECO, hy - LIANA.y + HUECO + 320);
+    return hy - LIANA.y + HUECO + 320 - y;
   },
+  // árbol muy alto: la seta del final del tronco es la única forma de llegar
+  boing(w, y, d, r) {
+    const n = d >= 8 ? 2 : 1; let s = r() < .5 ? 'L' : 'R';
+    both(w, y, y + 60);
+    let ts = y + 390; addWall(w, s, y, ts + 30);
+    for (let i = 0; i < 4; i++) coin(w, lane(s), y + 150 + i * 40);
+    for (let i = 0; i < n; i++) {
+      w.setas.push({ s, y: ts, a: 0 });
+      const nx = otro(s), a = ts + Math.ceil(SUBE_MAX) + 40;
+      // monedas en la parábola del ¡BOING!
+      const dd = s === 'L' ? 1 : -1, vy = 650 * JY * 1.45, vx = JX * .85, tt = (CR - CL) / vx;
+      for (let k = 1; k <= 5; k++) { const t = tt * k / 6; coin(w, lane(s) + dd * vx * t, ts + vy * t - G / 2 * t * t); }
+      w.mid = { x: W / 2, y: ts + vy * tt / 2 - G / 8 * tt * tt };
+      if (i < n - 1) { const t2 = ts + 700; addWall(w, nx, a, t2 + 30); ts = t2; s = nx; }
+      else { both(w, a, ts + 760); return ts + 760 - y; }
+    }
+  },
+  // avispas que patrullan justo donde hay que cruzar
   wasps(w, y, d, r) {
-    const n = 2 + (d > 7 ? 1 : 0), h = 180 + n * 185;
-    both(w, y, y + h);
-    for (let i = 0; i < n; i++) {
-      w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: y + 150 + i * 185, x0: CL + 34, x1: CR - 34, sp: (62 + d * 5) * (r() < .5 ? -1 : 1), ph: r() * 6 });
-      coin(w, W / 2, y + 240 + i * 185);
-    }
-    return h;
+    return escalera(w, y, 2 + (d > 7 ? 1 : 0), r, { cruce: (w, cy, s, i) => w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: cy - 20, x0: CL + 34, x1: CR - 34, sp: (62 + d * 5) * (r() < .5 ? -1 : 1), ph: r() * 6 }) });
   },
+  // cocos que caen sobre el árbol en el que estás: cambia de árbol
   nuts(w, y, d, r) {
     const h = 620; both(w, y, y + h);
     w.zones.push({ y0: y + 40, y1: y + h - 60, per: Math.max(.6, 1.3 - d * .04), t: .6 });
     for (let i = 0; i < 5; i++) coin(w, lane(i % 2 ? 'L' : 'R'), y + 100 + i * 100);
     return h;
   },
+  // serpientes que bajan por un tronco: hay que pasarse al otro
   snake(w, y, d, r) {
     const n = 2 + (d > 8 ? 1 : 0), h = 240 + n * 260; both(w, y, y + h);
     let s = r() < .5 ? 'L' : 'R';
     for (let i = 0; i < n; i++) { w.snakes.push({ s, y: y + 320 + i * 260, sp: 50 + d * 3, on: false }); coin(w, lane(otro(s)), y + 210 + i * 260); coin(w, lane(otro(s)), y + 244 + i * 260); s = otro(s); }
     return h;
   },
+  // arañas que suben y bajan en mitad del paso obligado
   spiders(w, y, d, r) {
-    const n = 2 + (d > 9 ? 1 : 0), h = 220 + n * 210; both(w, y, y + h);
-    for (let i = 0; i < n; i++) { w.spiders.push({ x: W / 2 + (i % 2 ? 48 : -48), y0: y + 190 + i * 210, amp: 50 + Math.min(d * 2, 30), sp: 1.6 + d * .04, ph: r() * 6, y: y + 190 + i * 210 }); coin(w, W / 2 + (i % 2 ? -48 : 48), y + 190 + i * 210); }
-    return h;
+    return escalera(w, y, 2 + (d > 9 ? 1 : 0), r, { cruce: (w, cy, s, i) => w.spiders.push({ x: W / 2, y0: cy, amp: 45 + Math.min(d * 2, 25), sp: 1.6 + d * .04, ph: r() * 6, y: cy }) });
   },
+  // tucanes que cruzan toda la selva: avisan con una flecha
   birds(w, y, d, r) {
     const n = 2 + (d > 10 ? 1 : 0), h = 240 + n * 250; both(w, y, y + h);
     for (let i = 0; i < n; i++) { w.birds.push({ y: y + 240 + i * 250, dir: r() < .5 ? 1 : -1, x: -60, st: 0, t: 0, sp: 470 + d * 10 }); coin(w, lane(i % 2 ? 'L' : 'R'), y + 350 + i * 250); }
     return h;
   },
+  // murciélagos que vuelan en ocho sobre el paso obligado
   bats(w, y, d, r) {
-    const n = 2 + (d > 12 ? 1 : 0), h = 200 + n * 200; both(w, y, y + h);
-    for (let i = 0; i < n; i++) { w.wasps.push({ k: 'bat', x: W / 2, y: y + 170 + i * 200, x0: CL + 36, x1: CR - 36, sp: 1.4 + d * .04, ph: r() * 6 }); coin(w, W / 2, y + 270 + i * 200); }
-    return h;
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { cruce: (w, cy, s, i) => w.wasps.push({ k: 'bat', x: W / 2, y: cy - 10, x0: CL + 36, x1: CR - 36, sp: 1.4 + d * .04, ph: r() * 6 }) });
   },
   cazador(w, y, d, r) {
     // un cazador en su puesto de madera: apunta con láser, parpadea y dispara tapones
@@ -307,37 +382,34 @@ const CH = {
     }
     return h;
   },
-  boing(w, y, d, r) {
-    const h = 640; both(w, y, y + h);
-    let s = r() < .5 ? 'L' : 'R';
-    w.setas.push({ s, y: y + 120, a: 0 }); w.setas.push({ s: otro(s), y: y + 420, a: 0 });
-    for (let i = 0; i < 6; i++) coin(w, W / 2 + (s === 'L' ? 1 : -1) * (i - 2.5) * 36, y + 260 + i * 22);
-    return h;
-  },
+  // pinchos abajo de cada tronco (salta desde lo más alto) y una avispa justo en ese salto
   mix(w, y, d, r) {
-    const h = CH.thorns(w, y, Math.max(1, d - 5), r);
-    w.wasps.push({ x: W / 2, y: y + h / 2, x0: CL + 34, x1: CR - 34, sp: 55 + d * 4, ph: 0 });
-    return h;
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { pinchosAbajo: 50, cruce: (w, cy, s, i) => w.wasps.push({ x: W / 2, y: cy - 10, x0: CL + 34, x1: CR - 34, sp: (45 + d * 2.5) * (i % 2 ? -1 : 1), ph: 0 }) });
   },
 };
+// posición de la liana respecto al final del tronco (ajustada probando la física)
+const LIANA = { y: 230, dx: 110, dy: 230, imp: 550 }; // imp: la liana te catapulta hacia arriba
+// tramos que solo se pasan usando su elemento (sin trampas)
+const FORZADO = { gap: 1, chain: 1, boing: 1 };
 const INTRO = {
-  thorns: 'Espinas: no te quedes en ellas',
-  wasps: 'Avispas: espera tu momento',
-  chain: 'Encadena ramas: suelta y vuelve a pulsar',
+  gap: 'Claro sin árboles: ¡cruza con la liana!',
+  thorns: 'Espinas: cambia de árbol',
+  wasps: 'El tronco se acaba: cruza cuando pase la avispa',
+  chain: 'Lianas seguidas: suelta y agarra la siguiente',
   nuts: 'Caen cocos: cambia de árbol',
-  mix: 'Espinas y avispas a la vez',
+  mix: 'Pinchos abajo: salta desde arriba del todo',
   snake: 'Serpientes: ¡bajan por el tronco!',
-  spiders: 'Arañas colgando: pasa entre ellas',
+  spiders: 'Arañas en el paso: cruza cuando suban',
   birds: 'Tucanes: mira la flecha roja',
-  bats: 'Murciélagos: vuelan en ocho',
-  boing: 'Setas: ¡BOING! te lanzan arriba',
+  bats: 'Murciélagos en el paso: espera el hueco',
+  boing: 'Árbol muy alto: ¡solo la seta te sube!',
   cazador: 'Cazador: ¡muévete cuando parpadee el láser!',
 };
 
 // Cada nivel enseña UNA cosa nueva, la practica con lo ya aprendido, da un respiro con bandera
 // y termina con un reto final. Del 13 en adelante son repasos con nombre propio.
 const LEVELS = [
-  { n: 'Primeros saltos', nuevo: 'gap', usa: [] },
+  { n: 'Primeros saltos', nuevo: 'gap', usa: ['basic', 'gap'] },
   { n: '¡BOING!', nuevo: 'boing', usa: ['gap'] },
   { n: 'Pinchos', nuevo: 'thorns', usa: ['gap', 'boing'] },
   { n: 'Cadena de lianas', nuevo: 'chain', usa: ['thorns', 'gap'] },
@@ -394,47 +466,91 @@ function plan(l) {
   out.push([nuevo || pick(usa), l + 2]);
   return out;
 }
-function poolInf(d, r) {
-  const p = ['basic', 'gap', 'thorns'];
-  if (d >= 1.5) p.push('boing', 'snake'); if (d >= 2) p.push('wasps', 'chain', 'spiders'); if (d >= 3) p.push('nuts', 'thorns', 'birds'); if (d >= 4) p.push('bats'); if (d >= 3.5) p.push('cazador'); if (d >= 5) p.push('mix', 'chain', 'wasps', 'snake', 'birds', 'cazador');
-  return p[Math.floor(r() * p.length)];
+// Modo infinito: la selva va por zonas con nombre; cada zona usa sus propios peligros,
+// sube de dificultad y entre zona y zona hay un descanso con un regalo para la siguiente.
+const ZONAS = [
+  { n: '🌿 Claro de lianas', t: ['gap', 'basic', 'chain', 'gap'], d: 0 },
+  { n: '🌵 Bosque de pinchos', t: ['thorns', 'snake', 'thorns', 'mix'], d: 0 },
+  { n: '🍄 Setas saltarinas', t: ['boing', 'thorns', 'boing'], d: 1.4 },
+  { n: '🐝 Nido de avispas', t: ['wasps', 'thorns', 'wasps', 'mix'], d: 1.8 },
+  { n: '🕷️ Rincón de arañas', t: ['spiders', 'snake', 'spiders'], d: 2.2 },
+  { n: '🥥 Palmeral', t: ['nuts', 'snake', 'nuts', 'gap'], d: 2.8 },
+  { n: '🦜 Cielo de tucanes', t: ['birds', 'chain', 'birds'], d: 3 },
+  { n: '🎯 Coto del cazador', t: ['cazador', 'birds', 'cazador'], d: 3.5 },
+  { n: '🦇 Cueva oscura', t: ['bats', 'spiders', 'bats', 'nuts'], d: 4 },
+  { n: '🌶️ Selva picante', t: ['mix', 'chain', 'cazador', 'mix', 'bats'], d: 5 },
+];
+function zonaInf(w, d) {
+  const ok = ZONAS.filter(z => z.d <= d && z !== w.zona && !(w.zonasVistas || []).slice(-2).includes(z.n));
+  // las zonas nuevas salen antes que las repetidas
+  const nuevas = ok.filter(z => !(w.zonasVistas || []).includes(z.n)), pool = nuevas.length ? nuevas : ok.length ? ok : ZONAS;
+  const z = pool[Math.floor(w.r() * pool.length)];
+  w.zona = z; (w.zonasVistas = w.zonasVistas || []).push(z.n);
+  const n = Math.min(z.t.length, 2 + Math.floor(d / 2));
+  return z.t.slice(0, n);
 }
-
-function addChunk(w, type, d) {
+// un regalo con sentido según lo que viene después
+function regalo(w, sig) {
+  const r = w.r();
+  if (sig === 'gap' || sig === 'chain' || sig === 'boing') return r < .5 ? 'iman' : 'x2';
+  if (sig === 'nuts' || sig === 'wasps' || sig === 'bats' || sig === 'spiders' || sig === 'mix' || sig === 'cazador' || sig === 'birds') return r < .7 ? 'burbuja' : 'reloj';
+  if (sig === 'thorns' || sig === 'snake') return r < .5 ? 'reloj' : 'platano';
+  return w.mode === 'inf' && r < .25 ? 'cohete' : 'platano';
+}
+function addChunk(w, type, d, sig) {
   const y = w.top;
   if (w.mode === 'lvl' && !w.seen[type] && INTRO[type] && INTROLVL[w.lvl] === type) texto(w, y + 40, INTRO[type]);
-  if (w.mode === 'lvl' && w.lvl === 1 && type === 'gap' && !w.seen.gap) {
-    texto(w, y + 160, 'En el aire, MANTÉN pulsado');
-    texto(w, y + 126, 'para agarrarte con la cola');
-    texto(w, y + 420, 'SUELTA para salir disparado');
-  }
+  if (w.mode === 'inf' && !w.seen[type] && INTRO[type] && type !== 'basic') texto(w, y + 40, INTRO[type]);
+  w.tuto = w.mode === 'lvl' && w.lvl === 1 && type === 'gap' && !w.seen.gap;
   if (w.mode === 'lvl' && type === 'cazador' && !w.seen.cazador && INTROLVL[w.lvl] === 'cazador') texto(w, y + 8, 'Salta contra él para echarlo');
-  w.seen[type] = true;
+  w.seen[type] = true; w.mid = null;
   const h = CH[type](w, y, d, w.r);
-  if (w.r() < .3 && y > 300) w.pows.push({ x: W / 2 + (w.r() - .5) * 110, y: y + h * .5, k: POWS[Math.floor(w.r() * POWS.length)], got: false });
-  if (w.mode === 'inf' && w.r() < .25 && y > 300) { w.letters.push({ x: W / 2 + (w.r() - .5) * 90, y: y + h * .28, i: w.nextL, got: false }); w.nextL = (w.nextL + 1) % 4; }
-  w.chunks.push([y, h, type]);
+  const mid = w.mid || { x: W / 2, y: y + h * .5 };
+  // los regalos solo aparecen en los descansos, en mitad del salto, y ayudan con lo siguiente
+  if (type === 'basic' && sig && sig !== 'basic' && y > 300 && w.r() < .6) w.pows.push({ x: mid.x, y: mid.y, k: regalo(w, sig), got: false });
+  // premio por cruzar un tramo obligado
+  if (FORZADO[type] && y > 300 && w.r() < .5) w.pows.push({ x: W / 2, y: y + h - 120, k: 'platano', got: false });
+  if (w.mode === 'inf' && type !== 'basic' && w.r() < .3 && y > 300) { w.letters.push({ x: mid.x, y: mid.y, i: w.nextL, got: false }); w.nextL = (w.nextL + 1) % 4; }
+  w.chunks.push([y, h, type, mid.x, mid.y]);
   w.top += h;
 }
 
 function nuevoMundo(mode, lvl, dragon) {
-  const w = { mode, lvl, walls: { L: [], R: [] }, thorns: { L: [], R: [] }, coins: [], pows: [], letters: [], nextL: 0, chunks: [], snakes: [], spiders: [], birds: [], hunters: [], darts: [], setas: [], hooks: [], wasps: [], nuts: [], zones: [], warn: [], texts: [], total: 0, top: 260, finish: Infinity, seen: {}, dragon: !!dragon, r: rng(mode === 'lvl' ? lvl * 7919 + 13 : (Date.now() & 0x7fffffff)) };
+  const semilla = mode === 'inf' ? (Date.now() & 0x7fffffff) : lvl * 7919 + 13 + (dragon ? 1 : 0) + (mode === 'boss' ? 500 : 0);
+  const w = { mode, lvl, walls: { L: [], R: [] }, thorns: { L: [], R: [] }, coins: [], pows: [], letters: [], nextL: 0, chunks: [], snakes: [], spiders: [], birds: [], hunters: [], darts: [], setas: [], hooks: [], wasps: [], nuts: [], zones: [], warn: [], texts: [], total: 0, top: 260, finish: Infinity, seen: {}, dragon: !!dragon, r: rng(semilla), rs: semilla * 31 + 7, cola: [] };
   both(w, -900, 260);
   for (let i = 0; i < 3; i++) coin(w, CL, 110 + i * 34);
   if (mode === 'lvl') {
     if (lvl === 1) texto(w, 170, 'TOCA para saltar al otro árbol');
-    let cpY = null;
-    for (const [t, d, cp] of plan(lvl)) { if (cp) cpY = w.top; addChunk(w, t, d); }
+    let cpY = null; const P = plan(lvl);
+    P.forEach(([t, d, cp], i) => { if (cp) cpY = w.top; addChunk(w, t, d, P[i + 1] && P[i + 1][0]); });
+    // las letras M-O-N-O van en mitad de los saltos de tramos repartidos por el nivel
     const nc = w.chunks.length;
-    for (let k = 0; k < 4; k++) { const [cy, ch] = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: W / 2 + (w.r() - .5) * 80, y: cy + ch * .3, i: k, got: false }); }
+    for (let k = 0; k < 4; k++) { const c = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: c[3], y: c[4] + 6, i: k, got: false }); }
     w.cp = { y: (cpY ?? w.chunks[Math.floor(nc / 2)][0]) + 30, got: false };
     const y = w.top; both(w, y, y + 900); w.finish = y + 240; w.top += 900;
   } else { if (mode === 'boss') w.bombas = []; extender(w, 0); }
   return w;
 }
 function extender(w, y) {
-  if (w.mode === 'boss') { const pool = w.dragon ? ['basic', 'basic', 'thorns', 'boing', 'wasps'] : poolNivel(w.lvl); while (w.top < y + 2200) { const t = pool[Math.floor(w.r() * pool.length)]; const y0 = w.top; addChunk(w, t === 'gap' || t === 'chain' ? 'basic' : t, w.lvl); if (w.r() < .75 && y0 > 200) w.bombas.push({ x: W / 2 + (w.r() - .5) * 120, y: y0 + (w.top - y0) * .5, got: false }); } return; }
-  while (w.top < y + 2200) { const d = 1 + w.top / 1400; addChunk(w, poolInf(d, w.r), d); }
+  while (w.top < y + 2200) {
+    if (!w.cola.length) {
+      if (w.mode === 'boss') {
+        // jefe: tramos de lo aprendido en su mundo, siempre en el mismo orden
+        const pool = w.dragon ? ['basic', 'thorns', 'boing', 'wasps'] : poolNivel(w.lvl).filter(t => !FORZADO[t] || t === 'boing');
+        const t = pool[Math.floor(w.r() * pool.length)];
+        w.cola.push(t, 'basic');
+      } else {
+        const d = 1 + w.top / 1400, z = zonaInf(w, d);
+        w.cola.push('basic'); w.cartel = w.zona; w.cola.push(...z);
+      }
+    }
+    const t = w.cola.shift(), y0 = w.top, d = w.mode === 'boss' ? w.lvl : 1 + w.top / 1400;
+    if (w.mode === 'inf' && w.cartel && t === 'basic') { texto(w, y0 + 380, w.cartel.n); w.cartel = null; }
+    addChunk(w, t, d, w.cola[0]);
+    if (w.mode === 'boss' && y0 > 200 && t !== 'basic') w.bombas.push({ x: W / 2 + (w.r() - .5) * 120, y: y0 + (w.top - y0) * .5, got: false });
+    if (w.mode === 'boss' && y0 > 200 && t === 'basic') w.bombas.push({ x: (w.chunks.at(-1)[3]), y: w.chunks.at(-1)[4], got: false });
+  }
 }
 function podar(w, y) {
   const lim = y - 900, f = o => o.y > lim;
@@ -477,8 +593,8 @@ function empezar(mode, lvl) {
 }
 
 function velGorila() {
-  if (run.mode === 'boss') return 126 + run.lvl * 2.8;
-  if (run.mode === 'lvl') return 122 + run.lvl * 3.2;
+  if (run.mode === 'boss') return 120 + run.lvl * 2.4;
+  if (run.mode === 'lvl') return 118 + run.lvl * 2.5;
   return 130 + Math.min(mono.y / 55, 85);
 }
 
@@ -560,8 +676,8 @@ function soltar() {
   m.lastHook = m.hook; m.hook = null; m.st = 'air'; m.cd = .3;
   if (m.vy > 0) { const sp = Math.hypot(m.vx, m.vy); if (sp < 520) { m.vx *= 520 / sp; m.vy *= 520 / sp; } }
   // soltar siempre lanza hacia arriba (amable para niños); soltar en buen momento lanza más
-  const dir = Math.abs(m.vx) > 120 ? Math.sign(m.vx) : (m.x < W / 2 ? -1 : 1);
-  m.vx = dir * Math.max(Math.abs(m.vx), 330); m.vy = Math.max(m.vy, 0) + 400; m.face = dir;
+  const dir = Math.abs(m.vx) > 120 ? Math.sign(m.vx) : (m.x < W / 2 ? 1 : -1); // parado: hacia el árbol con más sitio
+  m.vx = dir * clamp(Math.abs(m.vx), 330, m.lastHook.l ? 420 : 9e9); m.vy = Math.max(m.vy, 0) + 400 + (m.lastHook.l ? LIANA.imp : 0); m.face = dir;
   if (Math.hypot(m.vx, m.vy) > 700 && m.vy > 300) { m.flip = .42; pop(m.x, m.y + 34, '¡VOLTERETA!', '#a6f26e', 17); cargar(.05); }
   m.sx = .8; m.sy = 1.25;
   snd(640, .08, 'square', .04, 400);
@@ -695,6 +811,7 @@ function paso(dt) {
     return;
   }
   m.inv = Math.max(0, m.inv - dt); m.cd = Math.max(0, m.cd - dt); inp.buf = Math.max(0, inp.buf - dt);
+  if (m.muelle > 0 && w.chunks.some(c => FORZADO[c[2]] && m.y > c[0] && m.y < c[0] + c[1])) m.muelle = 0; // las lianas y setas no se saltan
   m.mag = Math.max(0, m.mag - dt); m.flip = Math.max(0, m.flip - dt); m.x2 = Math.max(0, m.x2 - dt); m.muelle = Math.max(0, m.muelle - dt);
   gor.freeze = Math.max(0, gor.freeze - dt);
   const kq = Math.min(1, dt * 12); m.sx += (1 - m.sx) * kq; m.sy += (1 - m.sy) * kq;
@@ -705,8 +822,8 @@ function paso(dt) {
     m.x += m.vx * dt; m.y += m.vy * dt;
     if (Math.random() < dt * 60) parts.push({ x: m.x + (Math.random() - .5) * 14, y: m.y - 10, vx: (Math.random() - .5) * 40, vy: -200, life: .4, max: .4, c: Math.random() < .5 ? '#ffd23f' : '#fff3a6', s: 4 + Math.random() * 4, k: 'ci', g: 0 });
     if (m.turbo <= 0) {
-      const ok = ['L', 'R'].filter(s => segAt(w, s, m.y + 40) && !thornAt(w, s, m.y + 40) && !thornAt(w, s, m.y + 120));
-      if (ok.length) { const s = ok[Math.floor(Math.random() * ok.length)]; m.st = 'air'; m.vx = (s === 'L' ? -1 : 1) * JX; m.vy = 520; m.face = s === 'L' ? -1 : 1; m.inv = .5; }
+      const ok = ['L', 'R'].filter(s => segAt(w, s, m.y + 40) && segAt(w, s, m.y + 140) && !thornAt(w, s, m.y + 40) && !thornAt(w, s, m.y + 90) && !thornAt(w, s, m.y + 140)); // que haya tronco donde va a caer
+      if (ok.length) { const s = ok[Math.floor(azar(w) * ok.length)]; m.st = 'air'; m.vx = (s === 'L' ? -1 : 1) * JX; m.vy = 520; m.face = s === 'L' ? -1 : 1; m.inv = .5; }
       else m.turbo = .05;
     }
   } else if (m.st === 'cling') {
@@ -790,7 +907,7 @@ function paso(dt) {
     const a = w.wasps[i];
     let ay;
     if (a.k === 'bat') { a.ph += dt * a.sp; a.x = (a.x0 + a.x1) / 2 + Math.sin(a.ph) * (a.x1 - a.x0) / 2; ay = a.y + Math.sin(a.ph * 2) * 45; }
-    else { a.x += a.sp * dt; if (a.x < a.x0) { a.x = a.x0; a.sp = Math.abs(a.sp); } if (a.x > a.x1) { a.x = a.x1; a.sp = -Math.abs(a.sp); } ay = a.y + Math.sin(tiempo * 3 + a.ph) * 10; }
+    else { a.x += a.sp * dt; if (a.x < a.x0) { a.x = a.x0; a.sp = Math.abs(a.sp); } if (a.x > a.x1) { a.x = a.x1; a.sp = -Math.abs(a.sp); } a.tt = (a.tt || 0) + dt; ay = a.y + Math.sin(a.tt * 3 + a.ph) * 10; }
     a.cy = ay; const d = Math.hypot(a.x - m.x, ay - m.y);
     if (d < R + 11) {
       if (T) { chispas(a.x, ay, 16, '#ffc61a', 260, .6, 4); anillo(a.x, ay, '#ffc61a', 34); pop(a.x, ay + 20, '¡ZAS!', '#ffd23f'); w.wasps.splice(i, 1); snd(200, .15, 'square', .05, -100); continue; }
@@ -804,8 +921,8 @@ function paso(dt) {
     z.t -= dt;
     if (z.t <= 0) {
       z.t = z.per;
-      const s = m.st === 'cling' ? (w.r() < .7 ? m.side : otro(m.side)) : (w.r() < .5 ? 'L' : 'R');
-      w.warn.push({ x: lane(s) + (w.r() - .5) * 10, t: .7 });
+      const s = m.st === 'cling' ? (azar(w) < .7 ? m.side : otro(m.side)) : (azar(w) < .5 ? 'L' : 'R');
+      w.warn.push({ x: lane(s) + (azar(w) - .5) * 10, t: .7 });
     }
   }
   for (let i = w.warn.length - 1; i >= 0; i--) {
@@ -826,7 +943,8 @@ function paso(dt) {
   if (dragonOn) gor.y += (m.y + 140 - H * .42 - gor.y) * Math.min(1, dt * 2.5);
   else {
   const quieto = gor.freeze || gor.stun > 0 || run.ko > 0;
-  if (!quieto) gor.y += velGorila() * dt;
+  // muy cerca va un poco más lento (resopla): da tiempo a esperar a la avispa sin que sea imposible
+  if (!quieto) gor.y += velGorila() * (m.y - gor.y < 140 ? .72 : 1) * dt;
   const lim = m.y - ST.gap;
   if (gor.y < lim && !quieto) { const k = Math.min(1, dt * 1.6); gor.y += (lim - gor.y) * k; if (Math.random() < dt * 20) parts.push({ x: W / 2 + (Math.random() - .5) * 240, y: gor.y + 20, vx: (Math.random() - .5) * 120, vy: -60, life: .6, max: .6, c: '#7a3c1c', s: 5, k: 'sq', g: 600 }); }
   const dist = m.y - gor.y;
@@ -950,9 +1068,9 @@ function pasoJefe(dt, T) {
     if (run.atk <= 0) {
       run.atk = J.per;
       const lanes = J.carriles === 3 ? [CL, W / 2, CR] : [CL, CR];
-      const x1 = m.st === 'cling' ? lane(m.side) : lanes[Math.floor(Math.random() * lanes.length)];
+      const x1 = m.st === 'cling' ? lane(m.side) : lanes[Math.floor(azar(mundo) * lanes.length)];
       w.warnR.push({ x: x1, t: .85 });
-      if (J.doble && Math.random() < .55) { const x2 = lanes.filter(x => x !== x1)[0]; w.warnR.push({ x: x2, t: 1.45 }); }
+      if (J.doble && azar(mundo) < .55) { const x2 = lanes.filter(x => x !== x1)[0]; w.warnR.push({ x: x2, t: 1.45 }); }
       gor.roar = .5; snd(140, .3, 'sawtooth', .05, -60);
     }
   }
@@ -1053,7 +1171,7 @@ function pasoDragon(dt, T) {
   // ayudas de los amigos
   const A = run.ali; A.g -= dt; A.j -= dt; A.b -= dt;
   if (A.g <= 0) {
-    A.g = 6.5; const bx = W / 2 + (Math.random() - .5) * 120, by = m.y + 230;
+    A.g = 6.5; const bx = W / 2 + (azar(mundo) - .5) * 120, by = m.y + 230;
     w.bombas.push({ x: bx, y: by, got: false }); chispas(bx, by, 14, '#ffb020', 200, .5, 4, 'ci'); anillo(bx, by, '#ffd23f', 30);
     ayuda('Gruñón', '¡Toma, Tico!', '#c9bfdc'); snd(300, .12, 'square', .05, 300);
   }
@@ -1068,8 +1186,8 @@ function pasoDragon(dt, T) {
     run.atk -= dt;
     if (run.atk <= 0) {
       run.atk = J.per;
-      if (Math.random() < .55) {
-        const lanes = [CL, W / 2, CR], x1 = m.st === 'cling' ? lane(m.side) : lanes[Math.floor(Math.random() * 3)];
+      if (azar(mundo) < .55) {
+        const lanes = [CL, W / 2, CR], x1 = m.st === 'cling' ? lane(m.side) : lanes[Math.floor(azar(mundo) * 3)];
         w.avisoF.push({ x: x1, t: .9 }); d.apunta = x1; d.carga = .9; d.tipo = 'llama';
         snd(200, .5, 'sawtooth', .04, 200);
       } else { d.carga = .55; d.tipo = 'bolas'; d.apunta = d.x; snd(160, .5, 'sawtooth', .04, 400); }
@@ -1470,11 +1588,18 @@ function troncos(w, T) {
 function ramas(w, T, m) {
   for (const h of w.hooks) {
     const y = sy(h.y); if (y < -80 || y > H + 80) continue;
+    if (h.l) {
+      // liana que cuelga de las copas altas: en un claro no hay troncos, solo lianas
+      const top = y - 720, sw = Math.sin(tiempo * 1.6 + h.x * .05) * 7;
+      tubo(o => { cx.moveTo(h.x + o, top); cx.quadraticCurveTo(h.x + sw * 2 + o, (top + y) / 2, h.x + o, y); }, 7, T.barkD, '#6fa83a', '#a6d860');
+      for (let k = 1; k <= 6; k++) { const ly = y - k * 46, lx = h.x + sw * Math.sin(k / 6 * Math.PI) * 1.4 + (k % 2 ? 6 : -6); if (ly > -20) ovalo(lx, ly, 8, 4, T.hojaL, T.hoja, T.hojaD, k % 2 ? .6 : -.6); }
+    } else {
     const ex = h.x < W / 2 ? -10 : W + 10, ey = y + 30, mx = (ex + h.x) / 2;
     tubo(o => { cx.moveTo(ex, ey + o); cx.quadraticCurveTo(mx, y - 6 + o, h.x, y + o); }, 14, T.barkD, T.bark, T.barkL);
     const my = (ey + y) / 2 - 6;
     ovalo(mx, my - 11, 15, 7.5, T.hojaL, T.hoja, T.hojaD, -.5);
     ovalo(mx + 20, my + 9, 13, 6.5, T.hojaL, T.hoja, T.hojaD, .6);
+    }
     bola(h.x, y, 8.5, T.barkL, T.bark, T.barkD);
     bola(h.x, y, 3.5, T.barkD, T.barkD, '#2a140a');
     if (m && m.st === 'air' && Math.hypot(h.x - m.x, h.y - m.y) < ST.tail) {
@@ -2866,7 +2991,7 @@ aplicarPiel(sv.piel); GORRO = sv.gorro;
 refrescar();
 
 // Para pruebas automáticas
-window.__mono = { get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, get comic() { return comic; }, jugarEtapa, verComic, avanzarComic, cargar, paso, empezar, inp, stats, sv, DBG,
+window.__mono = { ev: c => eval(c), get mundo() { return mundo; }, get mono() { return mono; }, get gor() { return gor; }, get escena() { return escena; }, get run() { return run; }, get comic() { return comic; }, jugarEtapa, verComic, avanzarComic, cargar, paso, empezar, inp, stats, sv, DBG,
   set cam(v) { cam = v; }, snap() { const o = foto(); o.cpRef = run.cp; o.inp = { ...inp }; o.cam = cam; o.slow = slow; return o; },
   restore(o) { const c = structuredClone({ mundo: o.mundo, mono: o.mono, gor: o.gor, run: o.run }); mundo = c.mundo; mundo.r = o.r; mono = c.mono; gor = c.gor; run = c.run; Object.assign(inp, o.inp); cam = o.cam; slow = o.slow; run.cp = o.cpRef; escena = 'play'; } };
 }
