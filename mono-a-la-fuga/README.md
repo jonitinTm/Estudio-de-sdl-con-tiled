@@ -100,3 +100,21 @@ Reglas de la selva que sigue el generador:
 Comprobado con un jugador automático que mira antes de saltar: se pasan los 20 niveles y los 4 jefes.
 También se ha comprobado que los claros con liana y los árboles con seta no se pueden pasar sin usarlas,
 ni siquiera con todas las mejoras de salto.
+
+## v11 — Lianas amables, turbo controlado, más reto y tienda nueva
+- **Lianas**: se agarran desde un 35 % más lejos y, al soltar, la liana te lanza justo al siguiente
+  árbol (o a la siguiente liana de la cadena) sin pasarse. Lo difícil ya no es la física, sino elegir
+  cuándo soltar: en niveles altos hay una avispa o un murciélago vigilando la salida.
+- **Turbo Plátano controlado**: dura 1,7 s (antes 3,2), sube más despacio y la barra se llena unas
+  1-2 veces por nivel en vez de 5-6. Se corta al llegar a una liana o una seta. Completar M-O-N-O da
+  monedas y una burbuja en vez de turbo.
+- **Dificultad**:
+  - El perseguidor es más rápido y aprieta más cuanto más tardas.
+  - Los descansos son más cortos y, desde el nivel 8, salen cada 4 peligros en vez de cada 3.
+  - Los niveles son algo más cortos pero más densos.
+  - En los cruces de niveles altos se alternan avispas, arañas y murciélagos.
+  - En el modo infinito la velocidad sube antes y las zonas son más largas.
+  - El dragón usa solo tramos con dos árboles para que siempre se pueda esquivar el fuego.
+- **Tienda de mejoras**: icono, nivel (2/5) y efecto exacto de cada mejora ("alcance 140 ➜ 154"),
+  cuánto falta para comprarla y cuatro mejoras nuevas: Regalos largos, Plátano turbo, Bolsa grande
+  y Burbuja de salida.
