@@ -32,7 +32,8 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 .monedas{display:inline-flex;align-items:center;gap:8px;font:22px "Lilita One",sans-serif;color:var(--platano);background:rgba(20,30,70,.5);padding:6px 14px;border-radius:99px}
 .mon{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,#ffd23f 45%,#c98a00);box-shadow:inset 0 0 0 2px #b07800}
 #niv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(340px,92vw)}
-.nv{appearance:none;border:3px solid #2a1d5a;border-radius:16px;aspect-ratio:1;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 55%) #f2f4ff;color:var(--tinta);font:26px "Lilita One",sans-serif;box-shadow:0 5px 0 #2a1d5a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.nv{appearance:none;border:3px solid #2a1d5a;border-radius:16px;aspect-ratio:1;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 55%) #f2f4ff;color:var(--tinta);font:23px "Lilita One",sans-serif;box-shadow:0 5px 0 #2a1d5a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.nv i{font-style:normal;font-size:15px;line-height:1}
 .nv small{font:13px Nunito,sans-serif;font-weight:800;color:#c98a00;letter-spacing:1px}
 .nv.hecho{background-color:var(--platano)}
 .nv:disabled{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.15);color:rgba(255,255,255,.35);box-shadow:none;cursor:default}
@@ -99,7 +100,8 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
   <h2>Historia</h2>
   <span class="monedas"><span class="mon"></span><span class="nMon">0</span></span>
   <div id="niv"></div>
-  <button class="btn s" id="bVerHistoria">Ver el cómic del principio</button>
+  <button class="btn s" id="bVerHistoria">Ver el cómic inicial</button>
+  <button class="btn s" id="bDev">🔧 Modo pruebas: no</button>
   <button class="btn s" data-volver>Volver</button>
 </div>
 
@@ -172,7 +174,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ================= Guardado y mejoras ================= */
 const SK = 'mono-a-la-fuga-v1';
-const DEF = { coins: 0, unl: 1, stars: {}, best: 0, up: { tail: 0, jump: 0, magnet: 0, shield: 0, start: 0 }, mute: false, pieles: { clasico: 1 }, piel: 'clasico', gorros: { nada: 1 }, gorro: 'nada', dia: '', diaRacha: 0, prog: 0, vistos: {} };
+const DEF = { coins: 0, unl: 1, stars: {}, best: 0, up: { tail: 0, jump: 0, magnet: 0, shield: 0, start: 0 }, mute: false, pieles: { clasico: 1 }, piel: 'clasico', gorros: { nada: 1 }, gorro: 'nada', dia: '', diaRacha: 0, prog: 0, vistos: {}, dev: false };
 let sv = JSON.parse(JSON.stringify(DEF));
 try { const o = JSON.parse(localStorage.getItem(SK) || '{}'); sv = Object.assign(sv, o); sv.up = Object.assign({}, DEF.up, o.up || {}); sv.stars = o.stars || {}; sv.pieles = Object.assign({ clasico: 1 }, o.pieles || {}); sv.gorros = Object.assign({ nada: 1 }, o.gorros || {}); sv.vistos = o.vistos || {}; if (o.prog == null) sv.prog = Math.max(0, [1, 2, 3, 4, 5, 6, 7, 'B1', 8, 9, 10, 11, 12, 13, 14, 'B2', 15, 16, 17, 18, 19, 20, 'B3'].indexOf(sv.unl || 1)); } catch (e) {}
 function guardar() { try { localStorage.setItem(SK, JSON.stringify(sv)); } catch (e) {} }
@@ -293,6 +295,18 @@ const CH = {
     for (let i = 0; i < n; i++) { w.wasps.push({ k: 'bat', x: W / 2, y: y + 170 + i * 200, x0: CL + 36, x1: CR - 36, sp: 1.4 + d * .04, ph: r() * 6 }); coin(w, W / 2, y + 270 + i * 200); }
     return h;
   },
+  cazador(w, y, d, r) {
+    // un cazador en su puesto de madera: apunta con láser, parpadea y dispara tapones
+    const n = 1 + (d >= 15 ? 1 : 0), h = 300 + n * 440; both(w, y, y + h);
+    let s = r() < .5 ? 'L' : 'R';
+    for (let i = 0; i < n; i++) {
+      const hy = y + 360 + i * 440;
+      w.hunters.push({ s, x: s === 'L' ? WALL + 62 : W - WALL - 62, y: hy, st: 0, t: 0, tiros: 2 + (d >= 14 ? 1 : 0), ax: 0, ay: 0, rapido: Math.min(.3, d * .012) });
+      for (let k = 0; k < 3; k++) coin(w, lane(otro(s)), hy - 140 + k * 34);
+      coin(w, W / 2, hy + 10); s = otro(s);
+    }
+    return h;
+  },
   boing(w, y, d, r) {
     const h = 640; both(w, y, y + h);
     let s = r() < .5 ? 'L' : 'R';
@@ -317,42 +331,72 @@ const INTRO = {
   birds: 'Tucanes: mira la flecha roja',
   bats: 'Murciélagos: vuelan en ocho',
   boing: 'Setas: ¡BOING! te lanzan arriba',
+  cazador: 'Cazador: ¡muévete cuando parpadee el láser!',
 };
 
-const INTROLVL = { 2: 'thorns', 3: 'wasps', 4: 'chain', 5: 'snake', 6: 'nuts', 7: 'spiders', 8: 'birds', 9: 'mix', 10: 'boing', 11: 'bats' };
+// Cada nivel enseña UNA cosa nueva, la practica con lo ya aprendido, da un respiro con bandera
+// y termina con un reto final. Del 13 en adelante son repasos con nombre propio.
+const LEVELS = [
+  { n: 'Primeros saltos', nuevo: 'gap', usa: [] },
+  { n: '¡BOING!', nuevo: 'boing', usa: ['gap'] },
+  { n: 'Pinchos', nuevo: 'thorns', usa: ['gap', 'boing'] },
+  { n: 'Cadena de lianas', nuevo: 'chain', usa: ['thorns', 'gap'] },
+  { n: 'Zumbidos', nuevo: 'wasps', usa: ['thorns', 'chain'] },
+  { n: 'Serpientes', nuevo: 'snake', usa: ['wasps', 'thorns', 'boing'] },
+  { n: 'Lluvia de cocos', nuevo: 'nuts', usa: ['snake', 'chain', 'wasps'] },
+  { n: 'Telarañas', nuevo: 'spiders', usa: ['nuts', 'thorns', 'gap'] },
+  { n: 'Tucanes', nuevo: 'birds', usa: ['spiders', 'wasps', 'chain'] },
+  { n: 'Combo picante', nuevo: 'mix', usa: ['birds', 'snake', 'boing'] },
+  { n: 'Murciélagos', nuevo: 'bats', usa: ['mix', 'spiders', 'nuts'] },
+  { n: '¡Cazador!', nuevo: 'cazador', usa: ['bats', 'birds', 'chain'] },
+  { n: 'Selva salvaje', nuevo: null, usa: ['snake', 'spiders', 'birds', 'cazador'] },
+  { n: 'Todo a la vez', nuevo: null, usa: ['mix', 'bats', 'cazador', 'nuts', 'wasps'] },
+  { n: 'Cazadores nocturnos', nuevo: null, usa: ['cazador', 'bats', 'spiders'] },
+  { n: 'Bosque de pinchos', nuevo: null, usa: ['thorns', 'mix', 'snake', 'chain'] },
+  { n: 'Cielo revuelto', nuevo: null, usa: ['birds', 'bats', 'wasps', 'boing'] },
+  { n: 'Emboscada', nuevo: null, usa: ['cazador', 'snake', 'spiders', 'nuts'] },
+  { n: 'Sin respiro', nuevo: null, usa: ['mix', 'cazador', 'birds', 'chain', 'bats'] },
+  { n: 'La última copa', nuevo: null, usa: ['cazador', 'mix', 'bats', 'birds', 'spiders', 'snake', 'chain'] },
+];
+const INTROLVL = {}; LEVELS.forEach((L, i) => { if (L.nuevo && i > 0) INTROLVL[i + 1] = L.nuevo; });
+const ICONO = { gap: '🌿', boing: '🍄', thorns: '🌵', chain: '🪢', wasps: '🐝', snake: '🐍', nuts: '🥥', spiders: '🕷️', birds: '🦜', mix: '🌶️', bats: '🦇', cazador: '🎯' };
+const iconoNivel = l => { const L = LEVELS[l - 1]; return L ? ICONO[L.nuevo] || '⭐' : ''; };
+const nombreNivel = l => LEVELS[l - 1] ? LEVELS[l - 1].n : '';
 function poolNivel(l) {
-  const pool = ['basic', 'gap', 'thorns', 'thorns'];
-  if (l >= 3) pool.push('wasps', 'boing');
-  if (l >= 4) pool.push('chain');
-  if (l >= 5) pool.push('snake');
-  if (l >= 6) pool.push('nuts');
-  if (l >= 7) pool.push('spiders');
-  if (l >= 8) pool.push('birds');
-  if (l >= 9) pool.push('mix', 'chain', 'wasps');
-  if (l >= 11) pool.push('bats', 'snake', 'birds');
+  const pool = ['basic', 'thorns'];
+  for (let i = 0; i < Math.min(l, LEVELS.length); i++) { const L = LEVELS[i]; if (L.nuevo) pool.push(L.nuevo); }
   return pool;
 }
+// Plan de un nivel: lista de [tramo, dificultad, ¿bandera?]
 function plan(l) {
-  if (l === 1) return ['basic', 'gap', 'basic', 'boing', 'basic', 'gap', 'basic', 'gap', 'basic', 'basic'];
-  const r = rng(l * 977 + 3), pool = ['basic', 'gap', 'thorns', 'thorns'];
-  if (l >= 3) pool.push('wasps');
-  if (l >= 4) pool.push('chain');
-  if (l >= 6) pool.push('nuts');
-  if (l >= 3) pool.push('boing');
-  if (l >= 5) pool.push('snake');
-  if (l >= 7) pool.push('spiders');
-  if (l >= 8) pool.push('birds');
-  if (l >= 9) pool.push('mix', 'chain', 'wasps');
-  if (l >= 11) pool.push('bats', 'snake', 'birds');
-  const intro = INTROLVL[l];
-  const out = ['basic']; if (intro) out.push(intro);
-  const n = 10 + Math.round(l * 1.5);
-  while (out.length < n) { const c = pool[Math.floor(r() * pool.length)]; if (c === out[out.length - 1] && r() < .75) continue; out.push(c); }
+  const L = LEVELS[l - 1] || LEVELS[LEVELS.length - 1], r = rng(l * 977 + 3);
+  const usa = L.usa.length ? L.usa : [L.nuevo], nuevo = L.nuevo, pick = a => a[Math.floor(r() * a.length)];
+  const facil = Math.max(1, l - 3), out = [['basic', facil]];
+  const total = 10 + Math.round(l * 1.5), mitad = Math.round(total * .5);
+  // 1) presentación: lo nuevo, fácil y con respiro
+  if (nuevo) { out.push([nuevo, facil], ['basic', facil], [nuevo, Math.max(1, l - 1)]); }
+  // 2) práctica con lo aprendido, cada 3 peligros un respiro
+  let seguidos = 0;
+  const tranquilo = (d, cp) => { const u = out[out.length - 1]; if (u && u[0] === 'basic') { if (cp) u[2] = true; } else out.push(['basic', d, cp]); };
+  const peligro = (d, conNuevo) => {
+    if (seguidos >= 3) { tranquilo(d); seguidos = 0; return; }
+    let t = conNuevo && nuevo && r() < .45 ? nuevo : pick(usa);
+    if (out.length && out[out.length - 1][0] === t && usa.length > 1) t = pick(usa.filter(x => x !== t));
+    out.push([t, d]); seguidos++;
+  };
+  while (out.length < mitad) peligro(l - 1, false);
+  // 3) bandera: un tramo tranquilo para respirar
+  tranquilo(l, true); seguidos = 0;
+  // 4) práctica dura: lo nuevo mezclado con lo de antes
+  while (out.length < total - 2) peligro(l, true);
+  // 5) reto final antes de la meta
+  tranquilo(l);
+  out.push([nuevo || pick(usa), l + 2]);
   return out;
 }
 function poolInf(d, r) {
   const p = ['basic', 'gap', 'thorns'];
-  if (d >= 1.5) p.push('boing', 'snake'); if (d >= 2) p.push('wasps', 'chain', 'spiders'); if (d >= 3) p.push('nuts', 'thorns', 'birds'); if (d >= 4) p.push('bats'); if (d >= 5) p.push('mix', 'chain', 'wasps', 'snake', 'birds');
+  if (d >= 1.5) p.push('boing', 'snake'); if (d >= 2) p.push('wasps', 'chain', 'spiders'); if (d >= 3) p.push('nuts', 'thorns', 'birds'); if (d >= 4) p.push('bats'); if (d >= 3.5) p.push('cazador'); if (d >= 5) p.push('mix', 'chain', 'wasps', 'snake', 'birds', 'cazador');
   return p[Math.floor(r() * p.length)];
 }
 
@@ -364,6 +408,7 @@ function addChunk(w, type, d) {
     texto(w, y + 126, 'para agarrarte con la cola');
     texto(w, y + 420, 'SUELTA para salir disparado');
   }
+  if (w.mode === 'lvl' && type === 'cazador' && !w.seen.cazador && INTROLVL[w.lvl] === 'cazador') texto(w, y + 8, 'Salta contra él para echarlo');
   w.seen[type] = true;
   const h = CH[type](w, y, d, w.r);
   if (w.r() < .3 && y > 300) w.pows.push({ x: W / 2 + (w.r() - .5) * 110, y: y + h * .5, k: POWS[Math.floor(w.r() * POWS.length)], got: false });
@@ -373,15 +418,16 @@ function addChunk(w, type, d) {
 }
 
 function nuevoMundo(mode, lvl) {
-  const w = { mode, lvl, walls: { L: [], R: [] }, thorns: { L: [], R: [] }, coins: [], pows: [], letters: [], nextL: 0, chunks: [], snakes: [], spiders: [], birds: [], setas: [], hooks: [], wasps: [], nuts: [], zones: [], warn: [], texts: [], total: 0, top: 260, finish: Infinity, seen: {}, r: rng(mode === 'lvl' ? lvl * 7919 + 13 : (Date.now() & 0x7fffffff)) };
+  const w = { mode, lvl, walls: { L: [], R: [] }, thorns: { L: [], R: [] }, coins: [], pows: [], letters: [], nextL: 0, chunks: [], snakes: [], spiders: [], birds: [], hunters: [], darts: [], setas: [], hooks: [], wasps: [], nuts: [], zones: [], warn: [], texts: [], total: 0, top: 260, finish: Infinity, seen: {}, r: rng(mode === 'lvl' ? lvl * 7919 + 13 : (Date.now() & 0x7fffffff)) };
   both(w, -900, 260);
   for (let i = 0; i < 3; i++) coin(w, CL, 110 + i * 34);
   if (mode === 'lvl') {
     if (lvl === 1) texto(w, 170, 'TOCA para saltar al otro árbol');
-    for (const t of plan(lvl)) addChunk(w, t, lvl);
+    let cpY = null;
+    for (const [t, d, cp] of plan(lvl)) { if (cp) cpY = w.top; addChunk(w, t, d); }
     const nc = w.chunks.length;
     for (let k = 0; k < 4; k++) { const [cy, ch] = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: W / 2 + (w.r() - .5) * 80, y: cy + ch * .3, i: k, got: false }); }
-    const mid = w.chunks[Math.floor(nc / 2)]; w.cp = { y: mid[0] + 30, got: false };
+    w.cp = { y: (cpY ?? w.chunks[Math.floor(nc / 2)][0]) + 30, got: false };
     const y = w.top; both(w, y, y + 900); w.finish = y + 240; w.top += 900;
   } else { if (mode === 'boss') w.bombas = []; extender(w, 0); }
   return w;
@@ -394,7 +440,7 @@ function podar(w, y) {
   const lim = y - 900, f = o => o.y > lim;
   w.coins = w.coins.filter(f); w.hooks = w.hooks.filter(f); w.wasps = w.wasps.filter(f); w.texts = w.texts.filter(f);
   for (const s of ['L', 'R']) { w.walls[s] = w.walls[s].filter(g => g.y1 > lim); w.thorns[s] = w.thorns[s].filter(t => t[1] > lim); }
-  w.zones = w.zones.filter(z => z.y1 > lim); w.pows = w.pows.filter(f); w.letters = w.letters.filter(f); w.snakes = w.snakes.filter(f); w.spiders = w.spiders.filter(o => o.y0 > lim); w.birds = w.birds.filter(f); w.setas = w.setas.filter(f); w.chunks = w.chunks.filter(c => c[0] > lim); if (w.bombas) w.bombas = w.bombas.filter(f);
+  w.zones = w.zones.filter(z => z.y1 > lim); w.pows = w.pows.filter(f); w.letters = w.letters.filter(f); w.snakes = w.snakes.filter(f); w.spiders = w.spiders.filter(o => o.y0 > lim); w.birds = w.birds.filter(f); w.hunters = w.hunters.filter(f); w.darts = w.darts.filter(f); w.setas = w.setas.filter(f); w.chunks = w.chunks.filter(c => c[0] > lim); if (w.bombas) w.bombas = w.bombas.filter(f);
 }
 function segAt(w, s, y) { for (const g of w.walls[s]) if (y >= g.y0 && y <= g.y1) return g; return null; }
 function thornAt(w, s, y) { for (const t of w.thorns[s]) if (y > t[0] - R + 3 && y < t[1] + R - 3) return true; return false; }
@@ -427,7 +473,7 @@ function empezar(mode, lvl) {
   escena = 'play'; mostrar(null); $('pausaBtn').style.display = 'block';
   musica.next = 0;
   if (jefe) { iniciarJefe(jefe); bannerOn('¡JEFE: ' + JEFES[jefe].n.toUpperCase() + '!', '#ff7a8a'); }
-  else bannerOn(mode === 'lvl' ? 'NIVEL ' + lvl : '¡CORRE!', '#ffd23f');
+  else { bannerOn(mode === 'lvl' ? 'NIVEL ' + lvl : '¡CORRE!', '#ffd23f'); if (mode === 'lvl') banner.sub = nombreNivel(lvl); }
 }
 
 function velGorila() {
@@ -438,6 +484,7 @@ function velGorila() {
 
 function pop(x, y, s, c = '#fff', sz = 20) { flot.push({ x, y, s, t: 1, max: 1, c, sz }); }
 function bannerOn(s, c = '#fff') { banner = { s, c, t: 1.3 }; }
+function bannerLargo() { if (banner) banner.t = 1.3; }
 function chispas(x, y, n, c, v = 160, life = .45, s = 3, k = 'sq') {
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = v * (.4 + Math.random() * .6); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, c, s, k, g: 600 }); }
 }
@@ -488,7 +535,7 @@ function morir(causa) {
   slow = 1.5; flash = .8; flashC = '255,60,70'; kick = .35;
   m.dvx = (Math.random() < .5 ? -1 : 1) * 120; m.dvy = 420; m.drot = 0;
   if (causa === 'gorila') { gor.eat = 1.6; gor.roar = 1.6; }
-  bannerOn({ roca: '¡BONK!', gorila: '¡ÑAM!', espinas: '¡AY!', avispa: '¡PIC!', coco: '¡TOC!', serpiente: '¡SSSS!', arana: '¡ATRAPADO!', tucan: '¡PLAF!', murcielago: '¡IIIK!' }[causa] || '¡AY!', '#ff5a6a');
+  bannerOn({ roca: '¡BONK!', gorila: '¡ÑAM!', espinas: '¡AY!', avispa: '¡PIC!', coco: '¡TOC!', serpiente: '¡SSSS!', arana: '¡ATRAPADO!', tucan: '¡PLAF!', murcielago: '¡IIIK!', cazador: '¡PLOC!' }[causa] || '¡AY!', '#ff5a6a');
   snd(500, 1.4, 'sawtooth', .05, -460);
   snd(300, .5, 'sawtooth', .08, -260); snd(70, .7, 'sawtooth', .09, -30);
   chispas(m.x, m.y, 30, '#94582a', 320, 1, 5);
@@ -589,7 +636,53 @@ function enemigos(dt, T) {
       } else if (d < R + 40 && !b.nm) { b.nm = 1; pop(m.x, m.y + 30, '¡POR POCO!', '#fff', 18); cargar(.1); }
     }
   }
+  cazadores(dt, T);
   for (const se of w.setas) se.a = Math.max(0, se.a - dt);
+}
+function cazadores(dt, T) {
+  const m = mono, w = mundo;
+  for (let i = w.hunters.length - 1; i >= 0; i--) {
+    const h = w.hunters[i];
+    h.t -= dt; h.anim = (h.anim || 0) + dt;
+    // saltar contra él lo echa del puesto
+    if (h.st > 0 && h.st < 5 && m.st !== 'cling' && m.st !== 'dead' && Math.hypot(m.x - h.x, m.y - (h.y + 22)) < R + 20) {
+      h.st = 6; h.t = 1.2; h.vy = 300; h.vx = (h.s === 'L' ? -1 : 1) * 120;
+      aplastar(h.x, h.y + 20, '#c9a46a', '¡FUERA, CAZADOR!'); cargar(.25); shake = Math.max(shake, .25); kick = Math.max(kick, .08);
+      run.coins += 3; snd(300, .2, 'square', .05, -200); continue;
+    }
+    if (h.st === 0) { if (sy(h.y) > 20 && m.y > h.y - 560 && m.y < h.y + 40) { h.st = 1; h.t = .3; snd(520, .06, 'square', .03); setTimeout(() => snd(780, .06, 'square', .03), 70); } }
+    else if (h.st === 1) { if (h.t <= 0) { h.st = 2; h.t = .75 - h.rapido; h.bip = 0; } }
+    else if (h.st === 2) { // apunta: el láser te sigue
+      h.ax = m.x; h.ay = m.y; h.bip -= dt;
+      if (h.bip <= 0) { h.bip = .22; snd(1200, .04, 'square', .025); }
+      if (h.t <= 0) { h.st = 3; h.t = .38 - h.rapido * .3; h.bip = 0; }
+    } else if (h.st === 3) { // fijado: parpadea y ya no se mueve
+      h.bip -= dt; if (h.bip <= 0) { h.bip = .07; snd(1800, .03, 'square', .03); }
+      if (h.t <= 0) {
+        const dx = h.ax - h.x, dy = h.ay - (h.y + 30), d = Math.hypot(dx, dy) || 1, v = 820;
+        const bx = h.x + dx / d * 26, by = h.y + 30 + dy / d * 26;
+        w.darts.push({ x: bx, y: by, vx: dx / d * v, vy: dy / d * v, rot: Math.atan2(dy, dx) });
+        chispas(bx, by, 10, '#fff3a6', 200, .3, 4, 'ci'); anillo(bx, by, '#fff', 16);
+        snd(160, .12, 'square', .06, -60); snd(900, .05, 'triangle', .04);
+        h.tiros--; h.retro = .25; h.st = h.tiros > 0 ? 2 : 5; h.t = h.tiros > 0 ? .6 - h.rapido : 1;
+      }
+    }
+    if (h.st === 5 && h.t <= 0) h.st = 7; // se esconde
+    if ((h.st === 2 || h.st === 3) && (m.y > h.y + 330 || sy(h.y) > H + 40)) { h.st = 5; h.t = .4; }
+    if (h.st === 6) { h.vy -= G * dt; h.x += h.vx * dt; h.y += h.vy * dt; if (h.t <= 0) { w.hunters.splice(i, 1); continue; } }
+    h.retro = Math.max(0, (h.retro || 0) - dt);
+  }
+  for (let i = w.darts.length - 1; i >= 0; i--) {
+    const d = w.darts[i];
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.x < -40 || d.x > W + 40 || sy(d.y) < -60 || sy(d.y) > H + 60) { w.darts.splice(i, 1); continue; }
+    if (Math.random() < dt * 40) parts.push({ x: d.x, y: d.y, vx: 0, vy: 0, life: .2, max: .2, c: 'rgba(255,255,255,.6)', s: 4, k: 'ci', g: 0 });
+    const dd = Math.hypot(d.x - m.x, d.y - m.y);
+    if (dd < R + 6) {
+      if (T) { aplastar(d.x, d.y, '#e0b070', '¡PLOF!'); w.darts.splice(i, 1); continue; }
+      golpe('cazador'); w.darts.splice(i, 1); continue;
+    } else if (dd < R + 34 && !d.nm) { d.nm = 1; pop(m.x, m.y + 30, '¡POR POCO!', '#fff', 18); cargar(.1); }
+  }
 }
 
 function paso(dt) {
@@ -793,7 +886,7 @@ const JEFES = {
   B2: { n: 'Gruñón Mayor', hp: 4, lvl: 14, per: 1.9, carriles: 2, doble: true, casco: true, antes: 'b2pre', despues: 'b2post' },
   B3: { n: 'Rey Gorila', hp: 5, lvl: 20, per: 1.55, carriles: 3, doble: true, corona: true, antes: 'b3pre', despues: 'fin' },
 };
-const nombreEtapa = k => typeof k === 'string' ? 'Jefe: ' + JEFES[k].n : 'Nivel ' + k;
+const nombreEtapa = k => typeof k === 'string' ? 'Jefe: ' + JEFES[k].n : 'Nivel ' + k + ': ' + nombreNivel(k);
 function siguienteEtapa() { for (let i = 0; i < STORY.length; i++) { const k = STORY[i]; if (!(sv.stars[k] > 0) && i <= sv.prog) return k; } return STORY[Math.min(sv.prog, STORY.length - 1)]; }
 // Arranca una etapa de la historia, con su cómic delante si toca
 function jugarEtapa(k) {
@@ -926,7 +1019,7 @@ function finPartida() {
   escena = 'over'; $('pausaBtn').style.display = 'none';
   sv.coins += run.coins - (run.cpBanked || 0);
   const metros = Math.floor(run.max / 10);
-  const causas = { gorila: 'El gorila te alcanzó.', espinas: 'Te pinchaste con las espinas.', avispa: 'Una avispa te picó.', coco: 'Un coco te dio en la cabeza.', serpiente: 'Una serpiente te dio un susto.', arana: 'Te enredaste con una araña.', tucan: 'Un tucán te arrolló.', murcielago: 'Un murciélago te despistó.', roca: 'Te dio una roca del gorila.' };
+  const causas = { gorila: 'El gorila te alcanzó.', espinas: 'Te pinchaste con las espinas.', avispa: 'Una avispa te picó.', coco: 'Un coco te dio en la cabeza.', serpiente: 'Una serpiente te dio un susto.', arana: 'Te enredaste con una araña.', tucan: 'Un tucán te arrolló.', murcielago: 'Un murciélago te despistó.', cazador: 'Te dio un tapón del cazador.', roca: 'Te dio una roca del gorila.' };
   let rec = '';
   if (run.mode === 'inf') {
     if (metros > sv.best) { sv.best = metros; rec = ' · ¡Nuevo récord!'; }
@@ -1282,6 +1375,88 @@ function tucanes(w) {
     brillo(-3, -5, 5, 2, .35);
     cx.restore();
     for (let k = 0; k < 2; k++) parts.push({ x: b.x - b.dir * 20, y: b.y + (Math.random() - .5) * 10, vx: -b.dir * 60, vy: 0, life: .2, max: .2, c: 'rgba(255,255,255,.5)', s: 3, k: 'ci', g: 0 });
+  }
+}
+function cazadoresDib(w) {
+  // láseres primero (por detrás)
+  for (const h of w.hunters) {
+    if (h.st !== 2 && h.st !== 3) continue;
+    const x0 = h.x, y0 = sy(h.y + 30), x1 = h.ax, y1 = sy(h.ay);
+    const parpa = h.st === 3 ? (Math.floor(tiempo * 28) % 2 ? 1 : .3) : .85;
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ex = x0 + dx / d * 900, ey = y0 + dy / d * 900;
+    cx.save(); cx.lineCap = 'round';
+    cx.strokeStyle = `rgba(255,40,60,${.25 * parpa})`; cx.lineWidth = h.st === 3 ? 12 : 7; cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(ex, ey); cx.stroke();
+    cx.strokeStyle = h.st === 3 && parpa === 1 ? '#fff' : `rgba(255,60,80,${.9 * parpa})`; cx.lineWidth = h.st === 3 ? 3 : 2;
+    if (h.st === 2) cx.setLineDash([8, 7]); cx.lineDashOffset = -tiempo * 60;
+    cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(ex, ey); cx.stroke(); cx.setLineDash([]);
+    // mira sobre el mono
+    const rr2 = h.st === 3 ? 14 : 20 + Math.sin(tiempo * 12) * 3;
+    cx.strokeStyle = h.st === 3 ? '#ff2a40' : 'rgba(255,60,80,.85)'; cx.lineWidth = 2.5;
+    cx.beginPath(); cx.arc(x1, y1, rr2, 0, 7); cx.stroke();
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; cx.beginPath(); cx.moveTo(x1 + Math.cos(a) * (rr2 - 5), y1 + Math.sin(a) * (rr2 - 5)); cx.lineTo(x1 + Math.cos(a) * (rr2 + 6), y1 + Math.sin(a) * (rr2 + 6)); cx.stroke(); }
+    cx.restore();
+  }
+  for (const h of w.hunters) {
+    const y = sy(h.y); if (y < -90 || y > H + 90) continue;
+    const dir = h.s === 'L' ? 1 : -1, tx = h.s === 'L' ? WALL : W - WALL;
+    // puesto de madera atado al tronco
+    if (h.st !== 6) {
+      cx.strokeStyle = '#d8c08a'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(tx, y - 60); cx.lineTo(h.x + dir * 34, y + 4); cx.stroke();
+      const g = cx.createLinearGradient(0, y, 0, y + 12); g.addColorStop(0, '#d89a5a'); g.addColorStop(1, '#7a4a22');
+      cx.fillStyle = g; rr(Math.min(tx, h.x + dir * 40), y, Math.abs(h.x + dir * 40 - tx), 11, 4); cx.fill();
+      cx.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 1; k < 5; k++) cx.fillRect(Math.min(tx, h.x + dir * 40) + k * Math.abs(h.x + dir * 40 - tx) / 5, y + 1, 2, 9);
+    }
+    // escondido: un arbusto con ojitos
+    if (h.st === 0 || h.st === 7) {
+      for (const [ox, oy, r] of [[-14, -12, 15], [12, -14, 16], [0, -24, 15]]) bola(h.x + ox, y + oy, r, '#a6f26e', '#2fb04f', '#146a36');
+      if (h.st === 0 && Math.floor(tiempo * 1.5 + h.x) % 4) { cx.fillStyle = '#fff'; cx.beginPath(); O(h.x - 5, y - 16, 3.4); O(h.x + 5, y - 16, 3.4); cx.fill(); cx.fillStyle = '#222'; cx.beginPath(); O(h.x - 5 + dir, y - 16, 1.8); O(h.x + 5 + dir, y - 16, 1.8); cx.fill(); }
+      continue;
+    }
+    const sale = h.st === 1 ? 1 - Math.max(0, h.t) / .35 : 1, yy = y - 8 - (1 - sale) * -26;
+    const ap = h.st === 2 || h.st === 3 ? Math.atan2(sy(h.ay) - (yy - 22), h.ax - h.x) : (dir > 0 ? -.3 : Math.PI + .3);
+    cx.save(); cx.translate(h.x, yy);
+    if (h.st === 6) cx.rotate(dir * (1.2 - h.t) * 3);
+    if (h.st === 5) cx.translate(0, (1 - Math.max(0, h.t)) * 10);
+    const fx = Math.cos(ap) >= 0 ? 1 : -1;
+    // cuerpo con camisa caqui y cinturón
+    ovalo(0, -14, 14, 17, '#f2dba0', '#c9a46a', '#7d6033');
+    cx.fillStyle = '#6a4424'; cx.fillRect(-13, -6, 26, 4); cx.fillStyle = '#ffd23f'; cx.fillRect(-3, -6.5, 6, 5);
+    cx.fillStyle = '#7d6033'; cx.beginPath(); O(-4 * fx, -20, 2); O(-4 * fx, -13, 2); cx.fill();
+    // cabeza
+    bola(0, -38, 11, '#ffe0c4', '#f2b48c', '#c27a58');
+    cx.fillStyle = '#5a3a20'; cx.beginPath(); cx.ellipse(3 * fx, -33, 7, 3, 0, 0, 7); cx.fill(); // bigote
+    cx.fillStyle = '#fff'; cx.beginPath(); O(2 * fx, -40, 3); O(7 * fx, -40, 3); cx.fill();
+    cx.fillStyle = '#111'; const mx = h.st === 3 ? 0 : Math.cos(ap) * 1.2; cx.beginPath(); O(2 * fx + mx, -40, 1.6); O(7 * fx + mx, -40, 1.6); cx.fill();
+    cx.strokeStyle = '#5a3a20'; cx.lineWidth = 1.8; cx.beginPath(); cx.moveTo(0, -45 + (h.st === 3 ? 1 : 0)); cx.lineTo(9 * fx, -44 - (h.st === 3 ? 0 : 1)); cx.stroke();
+    // salacot
+    cx.fillStyle = '#e6d6a6'; cx.beginPath(); cx.ellipse(0, -46, 17, 4.5, 0, 0, 7); cx.fill();
+    ovalo(0, -50, 11, 9, '#fff6d6', '#e6d6a6', '#a8925a'); cx.fillStyle = '#e6d6a6'; cx.fillRect(-11, -50, 22, 4);
+    cx.fillStyle = '#6a8a4a'; cx.fillRect(-11, -49, 22, 2.6);
+    // escopeta de tapones
+    cx.save(); cx.translate(0, -22); cx.rotate(ap); cx.translate(-(h.retro || 0) * 24, 0);
+    cx.fillStyle = '#8a5a2a'; rr(-6, -3, 14, 7, 3); cx.fill();
+    cx.fillStyle = '#3a3a52'; rr(6, -2.5, 22, 5, 2); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.3)'; cx.fillRect(7, -2, 20, 1.4);
+    if (h.st === 2 || h.st === 3) { cx.fillStyle = '#d8a86a'; rr(27, -3, 6, 6, 2); cx.fill(); }
+    bola(2, 1, 4.5, '#ffe0c4', '#f2b48c', '#c27a58');
+    cx.restore();
+    cx.restore();
+    // aviso ¡!
+    if (h.st === 2 || h.st === 3 || h.st === 1) {
+      const by = y - 82 + Math.sin(tiempo * 14) * 2, big = h.st === 3 ? 1.25 : 1;
+      cx.save(); cx.translate(h.x, by); cx.scale(big, big);
+      cx.fillStyle = h.st === 3 ? '#ff2a40' : '#ffd23f'; cx.strokeStyle = '#2a1d5a'; cx.lineWidth = 3;
+      cx.beginPath(); cx.moveTo(0, -14); cx.lineTo(13, 10); cx.lineTo(-13, 10); cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = h.st === 3 ? '#fff' : '#2a1d5a'; cx.font = '17px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.fillText('!', 0, 8);
+      cx.restore();
+    }
+  }
+  // tapones de corcho
+  for (const d of w.darts) {
+    const y = sy(d.y); cx.save(); cx.translate(d.x, y); cx.rotate(d.rot);
+    cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(-12, 0, 12, 3, 0, 0, 7); cx.fill();
+    ovalo(0, 0, 8, 5.5, '#f6d29a', '#d8a86a', '#8a5a2a');
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); O(-2, -1, 1); O(2, 1.5, 1); cx.fill();
+    cx.restore();
   }
 }
 function setas(w) {
@@ -1762,6 +1937,7 @@ function dibBanner(dt) {
   let fs = 40; while (cx.measureText(banner.s).width > W - 40 && fs > 20) { fs -= 2; cx.font = fs + 'px "Lilita One",sans-serif'; }
   cx.strokeStyle = '#2a1d5a'; cx.lineWidth = 9; cx.strokeText(banner.s, 0, 0);
   cx.fillStyle = banner.c; cx.fillText(banner.s, 0, 0);
+  if (banner.sub) { cx.font = '22px "Lilita One",sans-serif'; cx.lineWidth = 6; cx.strokeText(banner.sub, 0, 32); cx.fillStyle = '#fff'; cx.fillText(banner.sub, 0, 32); }
   cx.restore(); cx.globalAlpha = 1;
 }
 
@@ -2018,7 +2194,7 @@ function frame(ts) {
   cx.save();
   cx.translate(fx + shx, fy + shy); cx.scale(zoom, zoom); cx.translate(-fx, -fy);
   const T = tema();
-  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); monedas(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cocos(mundo); dibJefe();
+  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); monedas(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cazadoresDib(mundo); cocos(mundo); dibJefe();
   if (escena === 'play') lineasVelocidad(sdt);
   dibMono(m); particulas(sdt); dibGorila(gor.y);
   luces();
@@ -2092,10 +2268,11 @@ function refrescar() {
   document.querySelectorAll('.nMon').forEach(e => e.textContent = sv.coins);
   $('bJugar').textContent = '¡Historia! · ' + nombreEtapa(siguienteEtapa());
   $('record').textContent = sv.best ? 'Récord en modo infinito: ' + sv.best + ' m' : 'Supera el nivel 1 y prueba el modo infinito';
+  $('bDev').textContent = sv.dev ? '🔧 Pruebas: todo abierto' : '🔧 Modo pruebas: no';
   $('sonido').textContent = 'Sonido: ' + (sv.mute ? 'no' : 'sí');
   $('niv').innerHTML = STORY.map((k, i) => {
-    const st = sv.stars[k] || 0, lock = i > sv.prog, jefe = typeof k === 'string';
-    return `<button class="nv${st ? ' hecho' : ''}${jefe ? ' jefe' : ''}" data-n="${k}"${lock ? ' disabled aria-label="' + nombreEtapa(k) + ' bloqueado"' : ''}>${jefe ? 'JEFE<br>' + k[1] : k}<small>${lock ? '' : jefe ? (st ? '★ K.O.' : '') : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></button>`;
+    const st = sv.stars[k] || 0, lock = !sv.dev && i > sv.prog, jefe = typeof k === 'string';
+    return `<button class="nv${st ? ' hecho' : ''}${jefe ? ' jefe' : ''}" data-n="${k}" title="${nombreEtapa(k)}"${lock ? ' disabled aria-label="' + nombreEtapa(k) + ' bloqueado"' : ''}>${jefe ? 'JEFE<br>' + k[1] : k + '<i>' + iconoNivel(k) + '</i>'}<small>${lock ? '' : jefe ? (st ? '★ K.O.' : '') : '★'.repeat(st) + '☆'.repeat(3 - st)}</small></button>`;
   }).join('');
   $('tabM').classList.toggle('on', tab === 'm'); $('tabA').classList.toggle('on', tab === 'a');
   const dHoy = hoy(); $('bCofre').style.display = sv.dia === dHoy ? 'none' : '';
@@ -2133,6 +2310,7 @@ clic('bReiniciarP', repetir);
 clic('bMenuP', alMenu); clic('bMenuF', alMenu); clic('bMenuG', alMenu);
 clic('bOtra', repetir);
 clic('bBandera', desdeBandera);
+clic('bDev', () => { sv.dev = !sv.dev; guardar(); refrescar(); });
 clic('bRepite', repetir);
 clic('bSig', () => { const i = STORY.indexOf(etapaActual()); if (i >= 0 && i < STORY.length - 1) jugarEtapa(STORY[i + 1]); });
 document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => { refrescar(); mostrar('menu'); }));

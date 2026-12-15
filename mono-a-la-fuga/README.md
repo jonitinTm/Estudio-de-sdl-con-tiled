@@ -57,3 +57,8 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - Soltar la rama siempre lanza al mono hacia arriba (y más fuerte si sueltas en buen momento): los huecos pasan del 51 % al 88 %.
 - **Bandera a mitad de nivel**: si te atrapan después de pasarla, puedes seguir desde ella sin perder lo conseguido. Se ve en la barra de progreso.
 - Probado con un bot que juega todos los niveles y otro que mide la tasa de éxito de cada tipo de tramo.
+
+## Versión 7: cazador, niveles con sentido y modo pruebas
+- **Cazador** (nuevo en el nivel 12): un explorador con salacot en un puesto de madera. Avisa con un triángulo "!" y pitidos; su láser rojo te sigue, luego parpadea y se queda fijo, y entonces dispara un tapón de corcho. Muévete cuando parpadee. Si saltas contra él lo echas del puesto (+5 monedas y turbo).
+- **Niveles diseñados**, cada uno con nombre e icono en el mapa: presentan una sola cosa nueva (primero fácil), la practican junto con lo ya aprendido, dan un respiro con la bandera a mitad, mezclan todo y terminan con un reto final. Del 13 al 20 son repasos temáticos (Selva salvaje, Emboscada, La última copa…).
+- **Modo pruebas** en el mapa de la historia: abre todos los niveles y jefes para elegir el que quieras.
