@@ -62,3 +62,11 @@ Abre `index.html` en el navegador del móvil (o con doble clic en el ordenador).
 - **Cazador** (nuevo en el nivel 12): un explorador con salacot en un puesto de madera. Avisa con un triángulo "!" y pitidos; su láser rojo te sigue, luego parpadea y se queda fijo, y entonces dispara un tapón de corcho. Muévete cuando parpadee. Si saltas contra él lo echas del puesto (+5 monedas y turbo).
 - **Niveles diseñados**, cada uno con nombre e icono en el mapa: presentan una sola cosa nueva (primero fácil), la practican junto con lo ya aprendido, dan un respiro con la bandera a mitad, mezclan todo y terminan con un reto final. Del 13 al 20 son repasos temáticos (Selva salvaje, Emboscada, La última copa…).
 - **Modo pruebas** en el mapa de la historia: abre todos los niveles y jefes para elegir el que quieras.
+
+## Versión 8: un perseguidor por mundo y el dragón final
+- **Mundo 1 (niveles 1-7):** te persigue **Gruñón**, el gorila, porque le robaste su plátano de oro.
+- **Mundo 2 (8-14):** te persigue **Manchas**, el jaguar, porque le pintaste bigote mientras dormía la siesta.
+- **Mundo 3 (15-20):** te persigue **Doña Pluma**, la lechuza, porque la despertaste tocando el tambor. Lanza piñas.
+- Al vencer a cada uno, Tico pide perdón (le devuelve el plátano, le limpia el bigote, le canta una nana) y se hacen amigos.
+- **Jefe final: Ascuas, el dragón del volcán.** Vuela arriba y lanza llamaradas por un camino (aviso naranja) y bolas de fuego. Tus amigos te ayudan: Gruñón te pasa cocos bomba, Manchas espanta el fuego y Doña Pluma te protege con plumas. Al final resulta ser un lagartito con frío.
+- En el modo infinito el perseguidor cambia con la altura y te avisa.
