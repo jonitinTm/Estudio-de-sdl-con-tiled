@@ -25,6 +25,12 @@ func _cruce_ocupado() -> bool:
 	for r in w.rocas:
 		if absf(r.x - C.W / 2.0) < 5.0 and r.y < m.y + 300.0 and r.y > m.y - 500.0:
 			return true
+	for a in w.avisos_f:
+		if absf(a.x - C.W / 2.0) < 5.0 and a.t < 0.7:
+			return true
+	for f in w.fuegos:
+		if absf(f.x - C.W / 2.0) < 5.0:
+			return true
 	var t := 0.0
 	while t < 0.62:
 		var ta := t * C.AIRK
@@ -47,6 +53,10 @@ func _cruce_ocupado() -> bool:
 				return true
 		for d in w.darts:
 			if Vector2(d.x + d.vx * t - x, d.y + d.vy * t - y).length() < C.R + 6.0 + 14.0:
+				return true
+		for b in w.bolas_f:
+			var bp := Vector2(b.x + b.vx * t, b.y + b.vy * t - 130.0 * t * t)
+			if bp.distance_to(Vector2(x, y)) < C.R + 11.0 + 14.0:
 				return true
 		for a in w.spiders:
 			if absf(a.x - x) > 60.0:
@@ -95,6 +105,16 @@ func _peligro_aqui() -> bool:
 	for h in w.hunters:
 		if h.st == 3 and absf(h.ay - m.y) < 20.0 and absf(h.ax - m.x) < 20.0:
 			return true
+	# dragón: franja naranja en mi árbol o bola de fuego que viene
+	for a in w.avisos_f:
+		if absf(a.x - m.x) < 20.0 and a.t < 0.6:
+			return true
+	for b in w.bolas_f:
+		for k in 8:
+			var tt := k * 0.1
+			var bp := Vector2(b.x + b.vx * tt, b.y + b.vy * tt - 130.0 * tt * tt)
+			if bp.distance_to(Vector2(m.x, m.y + C.CLIMB * tt)) < C.R + 11.0 + 8.0:
+				return true
 	# jefe: franja roja en mi árbol
 	for a in w.avisos_r:
 		if absf(a.x - m.x) < 20.0 and a.t < 0.6:

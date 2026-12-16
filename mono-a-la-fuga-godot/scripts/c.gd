@@ -81,9 +81,15 @@ const JEFES := {
 		"pool": ["bats", "spiders", "birds", "thorns", "cazador"],
 		"fases": [{"per": 2.1, "doble": false}, {"per": 1.9, "doble": true}, {"per": 1.8, "doble": true},
 			{"per": 1.75, "doble": true, "centro": true}, {"per": 1.7, "doble": true, "centro": true}]},
+	# el final: Ascuas, el dragón del volcán, vuela arriba. Tus tres amigos te ayudan
+	104: {"n": "Ascuas", "hp": 6, "mundo": 2, "tema": 3, "lvl": 20, "bicho": "amigos", "dragon": true, "tramos": 18,
+		"golpe": "¡Ascuas te chamuscó la cola!", "per": 1.6,
+		"pool": ["thorns", "basic", "thorns"], "fases": [{"per": 1.6}]},
 }
 ## Orden de la historia: cada jefe cierra su mundo y abre el siguiente
-const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21, 103]
+const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21, 103, 104]
+const AVISO_LLAMA := 0.9       # franja naranja antes de la llamarada
+const LLAMA_T := 0.6           # lo que dura la llamarada
 const AVISO_ROCA := 0.95      # segundos de franja roja antes de que suba la roca
 const ROCA_VY := 1150.0
 const PERS := {
@@ -94,7 +100,7 @@ const PERS := {
 const CAUSAS := {
 	"espinas": "¡Ay! Te pinchaste", "avispa": "¡Una avispa te picó!", "serpiente": "¡Una serpiente te asustó!",
 	"coco": "¡Un coco en la cabeza!", "arana": "¡Te enredaste con una araña!", "tucan": "¡Un tucán te arrolló!",
-	"roca": "¡Te dio una piedra de Gruñón!",
+	"roca": "¡Te dio una piedra de Gruñón!", "fuego": "¡Ascuas te chamuscó la cola!",
 	"murcielago": "¡Un murciélago te despistó!", "cazador": "¡Te dio un tapón del cazador!",
 }
 # flor cañón
@@ -129,6 +135,13 @@ static func es_jefe(n: int) -> bool:
 
 static func nombre_etapa(n: int) -> String:
 	return "Jefe: " + JEFES[n].n if es_jefe(n) else "Nivel %d" % n
+
+
+## El ambiente (tema) de una etapa: el del mundo, salvo el dragón (volcán)
+static func tema_de(n: int) -> int:
+	if JEFES.has(n):
+		return JEFES[n].get("tema", JEFES[n].mundo)
+	return mundo_de(n)
 
 
 static func mundo_de(nivel: int) -> int:

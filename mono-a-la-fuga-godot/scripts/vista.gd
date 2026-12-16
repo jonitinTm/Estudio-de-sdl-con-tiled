@@ -17,6 +17,11 @@ const TEMAS := [
 		"sol_rot": Vector3(-40, 25, 0), "hojas": ["#2f8a5a", "#3fa06a", "#24704e", "#5ab87a"],
 		"capas": [["#1c1626", "#1d4a3a"], ["#1a2240", "#22484a"], ["#222c50", "#30466a"]], "polen": "#e4ff5a", "flores": true,
 		"brillo": "#5ae0ff", "luna": true, "sol_e": 1.25, "amb": 0.6},
+	# el volcán de Ascuas: cielo rojo y naranja, ceniza y brasas que suben
+	{"cielo": ["#3a0e1a", "#ff7a3a", "#c0502a", "#2a0e0a"], "niebla": ["#8a3a2a", "#ffa05a"], "sol": ["#ffb070", "#ffd08a"],
+		"sol_rot": Vector3(-30, 30, 0), "hojas": ["#4a8a2a", "#6aa83a", "#3a6a24", "#8ab84a"],
+		"capas": [["#2a1210", "#3a2a1a"], ["#3a1a16", "#5a3a22"], ["#5a2a22", "#8a4a2a"]], "polen": "#ffa040", "flores": false,
+		"sol_e": 1.4, "amb": 0.6, "brasas": true},
 ]
 var HOJAS: Array = []
 var tema: Dictionary = TEMAS[0]
@@ -30,6 +35,7 @@ var jaguar: Jaguar3D
 var buho: Buho3D
 var luna: Node3D
 var perseguidor: Node3D
+var amigos := false          # contra el dragón, los tres amigos ayudan desde abajo
 var bichos: Bichos3D
 var jefe: Jefe3D
 var arriba := 0.0          # altura (m) del borde de arriba de la pantalla
@@ -174,12 +180,13 @@ func construir(w: Mundo) -> void:
 	carteles.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = w.lvl * 31 + 5
-	_tema(C.mundo_de(w.lvl))
+	_tema(C.tema_de(w.lvl))
 	var bi := C.bicho(w.lvl)
 	perseguidor = jaguar if bi == "jaguar" else (buho if bi == "buho" else gorila)
-	gorila.visible = perseguidor == gorila
-	jaguar.visible = perseguidor == jaguar
-	buho.visible = perseguidor == buho
+	amigos = C.es_jefe(w.lvl) and C.JEFES[w.lvl].get("dragon", false)
+	gorila.visible = amigos or perseguidor == gorila
+	jaguar.visible = amigos or perseguidor == jaguar
+	buho.visible = amigos or perseguidor == buho
 	bichos.construir(w)
 	jefe.construir(w)
 	for s in ["L", "R"]:
@@ -235,7 +242,9 @@ func _tema(i: int) -> void:
 	env.fog_light_color = Color(tema.niebla[0])
 	(polen.mesh.material as StandardMaterial3D).albedo_color = Color(tema.polen)
 	(polen.mesh.material as StandardMaterial3D).emission = Color(tema.polen)
-	polen.amount = 46 if i == 0 else 70
+	polen.amount = 46 if i == 0 else (110 if tema.get("brasas", false) else 70)
+	polen.initial_velocity_min = 0.8 if tema.get("brasas", false) else 0.1
+	polen.initial_velocity_max = 1.8 if tema.get("brasas", false) else 0.4
 	sol.light_energy = tema.get("sol_e", 1.5)
 	env.ambient_light_energy = tema.get("amb", 0.55)
 	luna.visible = tema.get("luna", false)
@@ -563,10 +572,22 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	var m := sim.m
 	var w := sim.w
 	mono.actualizar(m, t, dt)
-	perseguidor.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
 	var ko: bool = sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0)
-	for p in [gorila, jaguar, buho]:
-		p.jefe(sim.run.jefe and p == perseguidor, sim.gor.stun, sim.fase_jefe(), sim.gor.lanza, ko, dt)
+	if amigos:
+		# Gruñón, Manchas y Doña Pluma animan desde abajo, más pequeños
+		var xs := [C.W / 2.0 - 150.0, C.W / 2.0, C.W / 2.0 + 150.0]
+		var ps := [gorila, jaguar, buho]
+		for i in 3:
+			var p: Node3D = ps[i]
+			p.jefe(false, 0.0, 0, 0.0, false, dt)
+			p.actualizar(m.y, m, 0.0, false, dt)
+			p.position = C.p3(xs[i], m.y - 240.0 + sin(t * 3.0 + i) * 8.0, -0.6)
+			p.scale = Vector3.ONE * 0.55
+	else:
+		perseguidor.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
+		for p in [gorila, jaguar, buho]:
+			p.scale = Vector3.ONE
+			p.jefe(sim.run.jefe and p == perseguidor, sim.gor.stun, sim.fase_jefe(), sim.gor.lanza, ko, dt)
 	# monedas: giran y se esconden al cogerlas
 	var cy_px := cam_y / C.K
 	for i in monedas.size():
@@ -648,6 +669,10 @@ func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
 	var zoom_obj := 0.62 if muerto else (1.3 if sim.run.jefe else 1.0)
 	zoom = lerpf(zoom, zoom_obj, minf(1.0, dt * (3.0 if muerto else 2.0)))
 	var obj_y: float = m.y * C.K + medio_alto * (-0.2 if sim.run.jefe else 0.32) * zoom
+	if amigos:
+		# contra el dragón, Tico abajo y Ascuas arriba
+		zoom = lerpf(zoom, 0.62 if muerto else 1.35, minf(1.0, dt * 2.0))
+		obj_y = m.y * C.K + 3.0
 	if m.st == "air" and m.vy > 0.0:
 		obj_y += 0.6
 	if muerto:
@@ -730,6 +755,19 @@ func efecto(tipo: String, d: Dictionary) -> void:
 		"fuera":
 			Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 24, [Color("#c9a46a"), Color(0.8, 0.6, 0.3, 0)], 5.0, 0.6, 0.1)
 			temblor = maxf(temblor, 0.3)
+		"ayuda":
+			var col: Color = {"Gruñón": Color("#ffb05a"), "Manchas": Color("#ffd23f"), "Doña Pluma": Color("#9ad8ff")}.get(d.quien, Color.WHITE)
+			flotar("%s: %s" % [d.quien, d.txt], C.p3(C.W / 2.0, d.y + 60.0, 1.0), col, 44)
+			if d.quien == "Manchas":
+				Arte.chispas(nivel, C.p3(d.x, d.y + 150.0, 0.6), 30, [Color("#9ae8ff"), Color(0.6, 0.9, 1.0, 0)], 6.0, 0.8, 0.1)
+			else:
+				Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 14, [col, Color(col, 0.0)], 3.0, 0.6, 0.08, 0.0)
+		"plop":
+			Arte.chispas(nivel, C.p3(d.get("x", 0.0), d.get("y", 0.0), 0.5), 24, [Color("#fff6e0"), Color(0.7, 0.9, 1.0, 0)], 4.0, 0.8, 0.1, -3.0)
+		"llama":
+			Arte.chispas(nivel, C.p3(d.x, cam_y / C.K, 0.6), 20, [Color("#ffe060"), Color(1, 0.3, 0.1, 0)], 5.0, 0.6, 0.12, 4.0)
+		"bolas":
+			Arte.chispas(nivel, C.p3(d.x, d.y - 30.0, 0.8), 18, [Color("#ffb020"), Color(1, 0.3, 0.1, 0)], 4.0, 0.5, 0.1, 0.0)
 		"roca":
 			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 10, [Color("#c8c8d8"), Color(0.6, 0.6, 0.7, 0)], 3.0, 0.5, 0.1)
 			temblor = maxf(temblor, 0.2)

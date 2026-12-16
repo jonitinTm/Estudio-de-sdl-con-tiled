@@ -20,6 +20,9 @@ var warn: Array = []        # avisos de coco (durante la partida)
 var nuts: Array = []        # cocos cayendo
 var hunters: Array = []     # cazadores en su puesto
 var darts: Array = []       # tapones de corcho volando
+var avisos_f: Array = []    # dragón: franjas naranjas antes de la llamarada
+var fuegos: Array = []      # dragón: llamaradas
+var bolas_f: Array = []     # dragón: bolas de fuego
 var bombas: Array = []      # jefes: cocos bomba que Tico lanza al jefe
 var tiros: Array = []       # jefes: cocos bomba volando hacia el jefe
 var avisos_r: Array = []    # jefes: franjas rojas antes de cada roca
@@ -526,7 +529,7 @@ static func jefe(nivel: int) -> Mundo:
 	w.both(-900.0, 260.0)
 	for i in 3:
 		w.coin(C.CL, 110.0 + i * 34.0)
-	w.texto(330.0, "Coge los COCOS BOMBA\ny se los lanzas")
+	w.texto(330.0, "Coge los COCOS BOMBA\ny se los lanzas" if not J.get("dragon", false) else "¡Tus amigos te ayudan!\nCoge los COCOS BOMBA")
 	w.add_chunk("basic", J.lvl)
 	var pool: Array = J.pool
 	for i in J.get("tramos", 12):

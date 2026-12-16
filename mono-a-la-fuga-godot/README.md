@@ -101,7 +101,8 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 | `scripts/vista.gd` | La selva en 3D, cámara y efectos |
 | `scripts/mono3d.gd`, `scripts/gorila3d.gd`, `scripts/jaguar3d.gd`, `scripts/buho3d.gd` | Tico, Gruñón, Manchas y Doña Pluma |
 | `scripts/bichos3d.gd` | Flor cañón, serpientes, cocos, arañas, tucanes y cazadores en 3D |
-| `scripts/jefe3d.gd` | Pelea contra el jefe: cocos bomba, rocas, piñas y franjas rojas |
+| `scripts/jefe3d.gd` | Pelea contra el jefe: cocos bomba, rocas, piñas, franjas, fuego y burbuja |
+| `scripts/dragon3d.gd` | Ascuas, el dragón final |
 | `scripts/adornos_jefe.gd` | Mareo, enfado, proyectil en la mano y K.O. de Manchas y Doña Pluma |
 | `scripts/hud.gd` | Marcador y pantallas (menú, caída, victoria, pausa) |
 | `scripts/sonido.gd` | Sonidos y música sintetizados |
@@ -138,7 +139,6 @@ pantalla de carga en español.
 
 ## Próximos pasos
 
-- El dragón final, con la ayuda de Gruñón, Manchas y Doña Pluma.
 - Tienda de mejoras y disfraces en 3D.
 - Modo infinito por zonas.
 - Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

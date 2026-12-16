@@ -369,7 +369,7 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 				continue
 			var si: bool = abierto.call(k)
 			var hecho: bool = int(estrellas.get(str(k), 0)) > 0
-			var bj := _boton("JEFE: " + C.JEFES[k].n.to_upper() + ("  ¡K.O.!" if hecho else ""), Color("#ff8a9a") if si else Color(0.55, 0.55, 0.55), 38)
+			var bj := _boton(("JEFE FINAL: " if C.JEFES[k].get("dragon", false) else "JEFE: ") + C.JEFES[k].n.to_upper() + ("  ¡K.O.!" if hecho else ""), Color("#ff8a9a") if si else Color(0.55, 0.55, 0.55), 38)
 			bj.custom_minimum_size = Vector2(0, 86)
 			bj.disabled = not si
 			bj.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -430,7 +430,13 @@ func pantalla_victoria(nivel: int, estrellas: int, monedas: int, total: int, sig
 	var cen := CenterContainer.new()
 	cen.add_child(e)
 	caja.add_child(cen)
-	if jefe:
+	if jefe and C.JEFES[nivel].get("dragon", false):
+		# final de la historia: Ascuas solo tenía frío
+		var cuento := _centrado(_label("¡Era un dragoncito con frío!\nSolo quería calentarse.\nAhora todos sois amigos.", 36))
+		cuento.add_theme_color_override("font_color", Color("#fff6c2"))
+		caja.add_child(cuento)
+		caja.add_child(_centrado(_label("Monedas: %d" % monedas, 30)))
+	elif jefe:
 		caja.add_child(_centrado(_label("Monedas: %d" % monedas, 36)))
 		var nuevo := _centrado(_label("¡Se abre el mundo %d!" % (C.JEFES[nivel].mundo + 2), 34))
 		nuevo.add_theme_color_override("font_color", Color("#fff6c2"))
@@ -447,7 +453,7 @@ func pantalla_victoria(nivel: int, estrellas: int, monedas: int, total: int, sig
 		b.pressed.connect(func(): jugar.emit(sig))
 		caja.add_child(b)
 	else:
-		caja.add_child(_centrado(_label("¡Has terminado todos los mundos!", 40)))
+		caja.add_child(_centrado(_label("¡FIN! ¡Has salvado la selva!", 40)))
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 18)
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER

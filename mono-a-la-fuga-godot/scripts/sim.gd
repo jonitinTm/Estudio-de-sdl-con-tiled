@@ -19,14 +19,19 @@ func empezar(nivel: int) -> void:
 	w = Mundo.nuevo(nivel)
 	m = {"x": C.CL, "y": 0.0, "vx": 0.0, "vy": 0.0, "st": "cling", "side": "L", "hook": null, "L": 0.0,
 		"cd": 0.0, "inv": 0.0, "last_hook": null, "solt_t": -9.0, "face": 1.0, "sx": 1.0, "sy": 1.0, "flip": 0.0,
-		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null}
+		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null, "burbuja": false}
 	gor = {"y": -C.GAP, "roar": 0.0, "near": false, "hp": 0, "hpmax": 0, "stun": 0.0, "kb": 0.0, "lanza": 0.0}
 	run = {"lvl": nivel, "coins": 0, "t": 0.0, "max": 0.0, "cause": "", "combo": 0, "combo_t": 0.0,
 		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false,
-		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0}
+		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0, "dragon": C.es_jefe(nivel) and C.JEFES[nivel].get("dragon", false)}
 	if run.jefe:
 		gor.hp = C.JEFES[nivel].hp
 		gor.hpmax = gor.hp
+	if run.dragon:
+		# Ascuas vuela por encima; tus amigos (abajo) te ayudan cada cierto tiempo
+		run.dr = {"x": C.W / 2.0, "y": 420.0, "ph": 0.0, "carga": 0.0, "tipo": "", "apunta": C.W / 2.0, "enc": 1.0, "golpe": 0.0}
+		run.ali = {"g": 3.5, "j": 7.0, "b": 0.5}
+		gor.y = -700.0
 	inp = {"down": false, "buf": 0.0}
 	cp = null
 	_ayuda_volver()
@@ -165,6 +170,12 @@ func aterrizar(s: String) -> void:
 
 func golpe(causa: String) -> void:
 	if m.inv > 0.0 or m.st == "dead" or run.won:
+		return
+	# las plumas de Doña Pluma aguantan un golpe
+	if m.get("burbuja", false):
+		m.burbuja = false
+		m.inv = 1.0
+		ev.emit("plop", {"x": m.x, "y": m.y})
 		return
 	morir(causa)
 
@@ -516,6 +527,10 @@ func paso(dt: float) -> void:
 			return
 		if run.ko > 0.0:
 			return
+		if run.dragon:
+			# contra el dragón no te persigue nadie: abajo están tus amigos
+			gor.y = m.y - 700.0
+			gor.near = false
 
 	# Gruñón sube; si te alejas mucho pega un acelerón
 	var dist0: float = m.y - gor.y
@@ -765,6 +780,8 @@ func _esquivable(s: String, mas := 0.0) -> bool:
 ## Cocos bomba, rocas y K.O. Devuelve true si Tico ha caído.
 func _jefe(dt: float) -> bool:
 	var J: Dictionary = C.JEFES[run.lvl]
+	if run.dragon:
+		return _dragon(dt)
 	gor.stun = maxf(0.0, gor.stun - dt)
 	gor.lanza = maxf(0.0, gor.lanza - dt)
 	if gor.kb > 0.0:
@@ -857,4 +874,149 @@ func _jefe(dt: float) -> bool:
 			golpe("roca")
 			if m.st == "dead":
 				return true
+	return false
+
+
+# ================= dragón final =================
+## Ascuas vuela por encima de Tico: llamaradas por un carril (con franja naranja) y bolas de fuego.
+## Los amigos ayudan: Gruñón da cocos bomba, Manchas espanta el fuego y Doña Pluma da plumas
+## protectoras (aguantan un golpe). Devuelve true si Tico ha caído.
+func _dragon(dt: float) -> bool:
+	var d: Dictionary = run.dr
+	d.ph += dt
+	d.golpe = maxf(0.0, d.golpe - dt)
+	gor.stun = maxf(0.0, gor.stun - dt)
+	var ty: float = m.y + 360.0 - sin(d.ph * 2.0) * 12.0
+	d.y += (ty - d.y) * minf(1.0, dt * 3.0)
+	var tx: float = C.W / 2.0
+	if run.ko <= 0.0:
+		tx = d.apunta if d.carga > 0.0 else C.W / 2.0 + sin(d.ph * 0.9) * 70.0
+	d.x += (tx - d.x) * minf(1.0, dt * 2.5)
+	if run.ko > 0.0:
+		run.ko -= dt
+		m.inv = 1.0
+		d.enc = maxf(0.3, d.enc - dt * 0.45)
+		if run.ko <= 0.0:
+			run.won = true
+			ev.emit("gana", {})
+		return false
+	# cocos bomba
+	for b in w.bombas:
+		if b.got or absf(b.y - m.y) > 60.0:
+			continue
+		if Vector2(b.x - m.x, b.y - m.y).length() < C.R + 18.0:
+			b.got = true
+			w.tiros.append({"x0": m.x, "y0": m.y, "x": m.x, "y": m.y, "t": 0.0})
+			ev.emit("toma", {"x": m.x, "y": m.y})
+	for i in range(w.tiros.size() - 1, -1, -1):
+		var tr: Dictionary = w.tiros[i]
+		tr.t += dt / 0.45
+		var k := minf(1.0, tr.t)
+		tr.x = tr.x0 + (d.x - tr.x0) * k
+		tr.y = tr.y0 + (d.y - tr.y0) * k + sin(k * PI) * 60.0
+		if tr.t >= 1.0:
+			w.tiros.remove_at(i)
+			if gor.hp <= 0:
+				continue
+			gor.hp -= 1
+			gor.stun = 1.3
+			d.golpe = 0.5
+			d.carga = 0.0
+			w.avisos_f.clear()
+			ev.emit("bonk", {"x": d.x, "y": d.y, "hp": gor.hp})
+			if gor.hp <= 0:
+				run.ko = 2.6
+				w.bolas_f.clear()
+				w.fuegos.clear()
+				ev.emit("ko", {"x": d.x, "y": d.y})
+				return false
+	# ayudas de los amigos
+	var A: Dictionary = run.ali
+	A.g -= dt
+	A.j -= dt
+	A.b -= dt
+	if A.g <= 0.0:
+		A.g = 6.5
+		var bx := C.W / 2.0 + (w.r() - 0.5) * 120.0
+		var by: float = m.y + 230.0
+		w.bombas.append({"x": bx, "y": by, "got": false})
+		ev.emit("ayuda", {"quien": "Gruñón", "txt": "¡Toma, Tico!", "x": bx, "y": by})
+	if A.j <= 0.0 and (w.bolas_f.size() > 0 or w.avisos_f.size() > 0):
+		A.j = 8.0
+		w.bolas_f.clear()
+		if w.avisos_f.size() > 0:
+			w.avisos_f.clear()
+			d.carga = 0.0
+		ev.emit("ayuda", {"quien": "Manchas", "txt": "¡GRRAU! ¡Fuera fuego!", "x": m.x, "y": m.y})
+	if A.b <= 0.0:
+		A.b = 11.0
+		if not m.burbuja:
+			m.burbuja = true
+			ev.emit("ayuda", {"quien": "Doña Pluma", "txt": "¡Plumas protectoras!", "x": m.x, "y": m.y})
+	# ataques: llamarada por un carril o tres bolas de fuego
+	if gor.stun <= 0.0:
+		run.atk -= dt
+		if run.atk <= 0.0:
+			run.atk = C.JEFES[run.lvl].per
+			if w.r() < 0.55:
+				var x1 := -1.0
+				if m.st == "cling":
+					if _esquivable(m.side):
+						x1 = C.lane(m.side)
+				else:
+					x1 = [C.CL, C.W / 2.0, C.CR][int(w.r() * 3.0) % 3]
+				if x1 < 0.0:
+					run.atk = 0.4
+				else:
+					w.avisos_f.append({"x": x1, "t": C.AVISO_LLAMA, "t0": C.AVISO_LLAMA})
+					d.apunta = x1
+					d.carga = C.AVISO_LLAMA
+					d.tipo = "llama"
+					ev.emit("carga", {"tipo": "llama"})
+			else:
+				d.carga = 0.55
+				d.tipo = "bolas"
+				d.apunta = d.x
+				ev.emit("carga", {"tipo": "bolas"})
+	if d.carga > 0.0:
+		d.carga -= dt
+		if d.carga <= 0.0 and d.tipo == "bolas":
+			for k in [-1, 0, 1]:
+				var v := Vector2(m.x + k * 70.0 - d.x, m.y - d.y).normalized() * 330.0
+				w.bolas_f.append({"x": d.x, "y": d.y - 20.0, "vx": v.x, "vy": v.y, "nm": false})
+			ev.emit("bolas", {"x": d.x, "y": d.y})
+	for i in range(w.avisos_f.size() - 1, -1, -1):
+		var a: Dictionary = w.avisos_f[i]
+		a.t -= dt
+		if a.t <= 0.0:
+			w.avisos_f.remove_at(i)
+			w.fuegos.append({"x": a.x, "t": C.LLAMA_T})
+			ev.emit("llama", {"x": a.x})
+	for i in range(w.fuegos.size() - 1, -1, -1):
+		var f: Dictionary = w.fuegos[i]
+		f.t -= dt
+		if f.t <= 0.0:
+			w.fuegos.remove_at(i)
+			continue
+		if absf(m.x - f.x) < 26.0 and m.y < d.y:
+			golpe("fuego")
+			if m.st == "dead":
+				return true
+	for i in range(w.bolas_f.size() - 1, -1, -1):
+		var b: Dictionary = w.bolas_f[i]
+		b.vy -= 260.0 * dt
+		b.x += b.vx * dt
+		b.y += b.vy * dt
+		if b.x < -40.0 or b.x > C.W + 40.0 or b.y < m.y - 700.0:
+			w.bolas_f.remove_at(i)
+			continue
+		var dd := Vector2(b.x - m.x, b.y - m.y).length()
+		if dd < C.R + 11.0:
+			w.bolas_f.remove_at(i)
+			golpe("fuego")
+			if m.st == "dead":
+				return true
+		elif dd < C.R + 36.0 and not b.nm:
+			b.nm = true
+			ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡POR POCO!", "c": Color.WHITE})
 	return false

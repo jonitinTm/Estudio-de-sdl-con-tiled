@@ -85,7 +85,9 @@ func empezar(n: int) -> void:
 	hud.cerrar()
 	hud.en_juego(true, "¡Jefe!" if C.es_jefe(n) else "Nivel %d" % n)
 	var md: Dictionary = C.MUNDOS[C.mundo_de(n)]
-	if C.es_jefe(n):
+	if C.es_jefe(n) and C.JEFES[n].get("dragon", false):
+		hud.anunciar("¡JEFE FINAL: %s!" % C.JEFES[n].n.to_upper(), Color("#ff8a5a"), "Tus amigos te ayudan: ¡dale %d veces!" % C.JEFES[n].hp)
+	elif C.es_jefe(n):
 		hud.anunciar("¡JEFE: %s!" % C.JEFES[n].n.to_upper(), Color("#ff8a9a"), "Coge cocos bomba: ¡dale %d veces!" % C.JEFES[n].hp)
 	elif n == md.desde:
 		hud.anunciar(md.n.split(":")[0].to_upper(), Hud.AMARILLO, "¡Te persigue %s!" % C.PERS[md.bicho].n)
@@ -210,6 +212,18 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			son.tocar("fijado")
 		"tapon":
 			son.tocar("tapon")
+		"carga":
+			son.tocar("carga" if d.tipo == "llama" else "aviso")
+		"llama":
+			son.tocar("llama")
+			vista.temblor = maxf(vista.temblor, 0.3)
+		"bolas":
+			son.tocar("bolas")
+		"plop":
+			son.tocar("plop")
+			hud.anunciar("¡PLOP!", Color("#9ad8ff"), "La burbuja de plumas te salvó")
+		"ayuda":
+			son.tocar("ayuda")
 		"fuera":
 			son.tocar("bonk", 1.4)
 			hud.anunciar("¡FUERA, CAZADOR!", Color("#7dff8a"), "+3 monedas")
