@@ -12,6 +12,11 @@ const TEMAS := [
 	{"cielo": ["#2b1f5c", "#ff9a5a", "#d08a6a", "#3a2a40"], "niebla": ["#6f5a80", "#d98a66"], "sol": ["#ffc08a", "#ff8a5a"],
 		"sol_rot": Vector3(-22, -50, 0), "hojas": ["#2a7a5a", "#3d9a62", "#1f5f48", "#57b070"],
 		"capas": [["#2a1a12", "#1d5a3a"], ["#2a2a3a", "#2f6a50"], ["#40384f", "#5a6f7a"]], "polen": "#c8ff6a", "flores": true},
+	# mundo 3: la noche, con luna llena, luciérnagas y setas que brillan en azul
+	{"cielo": ["#070b2a", "#2c3c86", "#1c2a52", "#0a1222"], "niebla": ["#1c2a44", "#2a3460"], "sol": ["#dce4ff", "#e8ecff"],
+		"sol_rot": Vector3(-40, 25, 0), "hojas": ["#2f8a5a", "#3fa06a", "#24704e", "#5ab87a"],
+		"capas": [["#1c1626", "#1d4a3a"], ["#1a2240", "#22484a"], ["#222c50", "#30466a"]], "polen": "#e4ff5a", "flores": true,
+		"brillo": "#5ae0ff", "luna": true, "sol_e": 1.25, "amb": 0.6},
 ]
 var HOJAS: Array = []
 var tema: Dictionary = TEMAS[0]
@@ -22,6 +27,8 @@ var env: Environment
 var mono: Mono3D
 var gorila: Gorila3D
 var jaguar: Jaguar3D
+var buho: Buho3D
+var luna: Node3D
 var perseguidor: Node3D
 var bichos: Bichos3D
 var jefe: Jefe3D
@@ -53,6 +60,8 @@ func _ready() -> void:
 	add_child(gorila)
 	jaguar = Jaguar3D.new()
 	add_child(jaguar)
+	buho = Buho3D.new()
+	add_child(buho)
 	perseguidor = gorila
 	bichos = Bichos3D.new()
 	add_child(bichos)
@@ -133,6 +142,19 @@ func _entorno() -> void:
 	polen.mesh = pm
 	polen.position = Vector3(0, 0, -1)
 	cam.add_child(polen)
+	# luna llena (solo de noche): va con la cámara, muy al fondo
+	luna = Node3D.new()
+	luna.position = Vector3(3.0, 7.0, -40.0)
+	cam.add_child(luna)
+	var lm := Arte.esfera(4.0, Color("#fff6d8"), luna, Vector3.ZERO, 24)
+	lm.material_override = Arte.mat(Color("#fff6d8"), 1.0, 2.2)
+	for k in 3:
+		var cr := Arte.esfera(0.8 + k * 0.3, Color("#e6dcb8"), luna, Vector3(-1.2 + k * 1.3, 0.8 - k * 0.9, 3.5), 12)
+		cr.material_override = Arte.mat(Color("#ece2c0"), 1.0, 1.6)
+		cr.scale = Vector3(1, 1, 0.2)
+	var halo := Arte.esfera(7.0, Color(0.85, 0.9, 1.0, 0.12), luna, Vector3(0, 0, -1), 20)
+	halo.material_override = Arte.sin_luz(Color(0.85, 0.9, 1.0, 0.12))
+	luna.visible = false
 
 
 # ================= construir un nivel =================
@@ -153,9 +175,11 @@ func construir(w: Mundo) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = w.lvl * 31 + 5
 	_tema(C.mundo_de(w.lvl))
-	perseguidor = jaguar if C.bicho(w.lvl) == "jaguar" else gorila
+	var bi := C.bicho(w.lvl)
+	perseguidor = jaguar if bi == "jaguar" else (buho if bi == "buho" else gorila)
 	gorila.visible = perseguidor == gorila
 	jaguar.visible = perseguidor == jaguar
+	buho.visible = perseguidor == buho
 	bichos.construir(w)
 	jefe.construir(w)
 	for s in ["L", "R"]:
@@ -173,7 +197,7 @@ func construir(w: Mundo) -> void:
 	for se in w.setas:
 		_seta(se)
 	for a in w.wasps:
-		var n := _avispa()
+		var n := _murcielago() if a.get("k", "") == "bat" else _avispa()
 		n.scale = Vector3.ONE * 1.5
 		nivel.add_child(n)
 		avispas.append(n)
@@ -212,6 +236,9 @@ func _tema(i: int) -> void:
 	(polen.mesh.material as StandardMaterial3D).albedo_color = Color(tema.polen)
 	(polen.mesh.material as StandardMaterial3D).emission = Color(tema.polen)
 	polen.amount = 46 if i == 0 else 70
+	sol.light_energy = tema.get("sol_e", 1.5)
+	env.ambient_light_energy = tema.get("amb", 0.55)
+	luna.visible = tema.get("luna", false)
 
 
 func _x_tronco(s: String) -> float:
@@ -375,6 +402,33 @@ func _avispa() -> Node3D:
 	return n
 
 
+## Murciélago morado de ojos amarillos y alas de piel
+func _murcielago() -> Node3D:
+	var n := Node3D.new()
+	n.set_meta("bat", true)
+	var cuerpo := Arte.esfera(0.2, Color("#7a5ab8"), n, Vector3.ZERO, 12)
+	cuerpo.scale = Vector3(1, 1.05, 0.9)
+	for sx in [-1.0, 1.0]:
+		var oreja := Arte.cilindro(0.0, 0.08, 0.18, Color("#7a5ab8"), n, Vector3(sx * 0.1, 0.22, 0), 6)
+		oreja.rotation.z = -sx * 0.3
+		var ojo := Arte.esfera(0.055, Color("#ffe14a"), n, Vector3(sx * 0.075, 0.04, 0.17), 8)
+		ojo.material_override = Arte.mat(Color("#ffe14a"), 0.3, 2.0)
+		Arte.esfera(0.025, Color("#1a1020"), ojo, Vector3(0, 0, 0.04), 6)
+		var colmillo := Arte.cilindro(0.0, 0.02, 0.06, Color.WHITE, n, Vector3(sx * 0.03, -0.09, 0.17), 4)
+		colmillo.rotation.x = PI
+	var alas := []
+	for sx in [-1.0, 1.0]:
+		var piv := Node3D.new()
+		piv.position = Vector3(sx * 0.15, 0.03, 0)
+		n.add_child(piv)
+		for k in 3:
+			var p := Arte.esfera(0.17 - k * 0.025, Color("#3a2a5a"), piv, Vector3(sx * (0.12 + k * 0.15), 0.02 - k * 0.03, 0), 8)
+			p.scale = Vector3(1.2, 0.7, 0.15)
+		alas.append(piv)
+	n.set_meta("alas", alas)
+	return n
+
+
 func _bandera(c: Dictionary) -> void:
 	var n := Node3D.new()
 	n.position = C.p3(C.WALL - 6.0, c.y + 40.0, 0.75)
@@ -458,11 +512,12 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 		var bm := SphereMesh.new()
 		bm.radial_segments = 8
 		bm.rings = 4
-		var mib := _multi(bm, brillos, Color("#ff7ad9"))
+		var col_b := Color(tema.get("brillo", "#ff7ad9"))
+		var mib := _multi(bm, brillos, col_b)
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
 		mat.emission_enabled = true
-		mat.emission = Color("#ff6ad0")
+		mat.emission = col_b
 		mat.emission_energy_multiplier = 2.0
 		mib.material_override = mat
 		fondo.add_child(mib)
@@ -535,6 +590,12 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 		var a: Dictionary = w.wasps[i]
 		var n: Node3D = avispas[i]
 		n.position = C.p3(a.x, a.cy, 0.2)
+		if n.has_meta("bat"):
+			n.rotation.z = cos(a.ph) * 0.3
+			var fl := sin(t * 22.0)
+			for al in n.get_meta("alas"):
+				al.rotation.z = fl * 0.8 * (1.0 if al.position.x > 0 else -1.0)
+			continue
 		n.rotation.y = 0.0 if a.sp > 0.0 else PI
 		n.rotation.z = sin(t * 6.0 + i) * 0.12
 		for al in n.get_meta("alas"):
@@ -662,6 +723,11 @@ func efecto(tipo: String, d: Dictionary) -> void:
 			for i in 3:
 				Arte.chispas(nivel, C.p3(d.x, d.y, 0.8) + Vector3(-1.5 + i * 1.5, 0, 0), 30, [Color("#ffd23f"), Color("#ff5a6a")], 6.0, 1.2, 0.12)
 			temblor = 1.0
+		"tapon":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 10, [Color("#fff3a6"), Color(1, 1, 1, 0)], 3.0, 0.3, 0.06, 0.0)
+		"fuera":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 24, [Color("#c9a46a"), Color(0.8, 0.6, 0.3, 0)], 5.0, 0.6, 0.1)
+			temblor = maxf(temblor, 0.3)
 		"roca":
 			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 10, [Color("#c8c8d8"), Color(0.6, 0.6, 0.7, 0)], 3.0, 0.5, 0.1)
 			temblor = maxf(temblor, 0.2)

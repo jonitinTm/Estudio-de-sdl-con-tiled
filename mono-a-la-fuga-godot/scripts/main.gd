@@ -16,7 +16,7 @@ var hud: Hud
 var son: Sonido
 var bot: BotIA
 var estado := "menu"           # menu, juego, caida, victoria, pausa
-var guardado := {"estrellas": {}, "monedas": 0, "prog": 0}   # prog: índice en C.ORDEN
+var guardado := {"estrellas": {}, "monedas": 0, "prog": 0, "libre": false}   # prog: índice en C.ORDEN
 var lento := 0.0               # cámara lenta al caer
 var nivel := 1
 var args := {}
@@ -41,6 +41,10 @@ func _ready() -> void:
 	hud.repetir.connect(func(): empezar(nivel))
 	hud.menu.connect(_menu)
 	hud.pausa.connect(_pausa)
+	hud.libre.connect(func(si: bool):
+		guardado.libre = si
+		_guardar()
+		_menu())
 	sim = Sim.new()
 	sim.ev.connect(_evento)
 	if args.has("nivel"):
@@ -56,7 +60,7 @@ func _menu() -> void:
 	nivel = _siguiente()
 	sim.empezar(nivel)
 	vista.construir(sim.w)
-	hud.pantalla_menu(guardado.estrellas, int(guardado.prog), int(guardado.monedas), nivel)
+	hud.pantalla_menu(guardado.estrellas, int(guardado.prog), int(guardado.monedas), nivel, bool(guardado.get("libre", false)))
 	son.musica_on(false)
 
 
@@ -200,6 +204,15 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			son.tocar("ruge", 1.3)
 		"roca":
 			son.tocar("roca")
+		"cazador":
+			son.tocar("aviso")
+		"fijado":
+			son.tocar("fijado")
+		"tapon":
+			son.tocar("tapon")
+		"fuera":
+			son.tocar("bonk", 1.4)
+			hud.anunciar("¡FUERA, CAZADOR!", Color("#7dff8a"), "+3 monedas")
 		"bandera":
 			son.tocar("bandera")
 			hud.anunciar("¡BANDERA!", Color("#7dff8a"), "Si caes, sigues desde aquí")

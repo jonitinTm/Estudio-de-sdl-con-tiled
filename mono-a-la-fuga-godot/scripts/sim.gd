@@ -45,7 +45,7 @@ func _foto() -> Dictionary:
 	mm.last_flor = null
 	return {"m": mm, "gor": gor.duplicate(), "run": run.duplicate(), "coins": c, "wasps": w.wasps.duplicate(true),
 		"cps": w.cps.map(func(x): return x.got), "snakes": w.snakes.duplicate(true), "spiders": w.spiders.duplicate(true),
-		"birds": w.birds.duplicate(true), "zones": w.zones.duplicate(true),
+		"birds": w.birds.duplicate(true), "zones": w.zones.duplicate(true), "hunters": w.hunters.duplicate(true),
 		"flores": w.flores.map(func(f): return [f.ph, f.a, f.sq])}
 
 
@@ -71,6 +71,8 @@ func desde_bandera() -> void:
 	w.spiders = cp.spiders.duplicate(true)
 	w.birds = cp.birds.duplicate(true)
 	w.zones = cp.zones.duplicate(true)
+	w.hunters = cp.hunters.duplicate(true)
+	w.darts.clear()
 	for i in w.flores.size():
 		w.flores[i].ph = cp.flores[i][0]
 		w.flores[i].a = cp.flores[i][1]
@@ -475,23 +477,30 @@ func paso(dt: float) -> void:
 	# avispas (con la ayuda automática van más despacio)
 	var dte: float = dt * asist.f
 	for a in w.wasps:
-		if a.pausa > 0.0:
-			a.pausa -= dte
+		var bat: bool = a.get("k", "") == "bat"
+		if bat:
+			# murciélago: vuela en ocho
+			a.ph += dte * a.sp
+			a.x = (a.x0 + a.x1) / 2.0 + sin(a.ph) * (a.x1 - a.x0) / 2.0
+			a.cy = a.y + sin(a.ph * 2.0) * 30.0
 		else:
-			a.x += a.sp * dte
-		if a.x < a.x0:
-			a.x = a.x0
-			a.sp = absf(a.sp)
-			a.pausa = 1.1
-		if a.x > a.x1:
-			a.x = a.x1
-			a.sp = -absf(a.sp)
-			a.pausa = 1.1
-		a.tt += dte
-		a.cy = a.y + sin(a.tt * 3.0 + a.ph) * 10.0
+			if a.pausa > 0.0:
+				a.pausa -= dte
+			else:
+				a.x += a.sp * dte
+			if a.x < a.x0:
+				a.x = a.x0
+				a.sp = absf(a.sp)
+				a.pausa = 1.1
+			if a.x > a.x1:
+				a.x = a.x1
+				a.sp = -absf(a.sp)
+				a.pausa = 1.1
+			a.tt += dte
+			a.cy = a.y + sin(a.tt * 3.0 + a.ph) * 10.0
 		var d := Vector2(a.x - m.x, a.cy - m.y).length()
-		if d < C.R + 8.0:
-			golpe("avispa")
+		if d < C.R + (3.0 if bat else 8.0):
+			golpe("murcielago" if bat else "avispa")
 			if m.st == "dead":
 				return
 		elif d < C.R + 34.0 and not a.nm:
@@ -659,6 +668,81 @@ func _bichos(dte: float) -> bool:
 			elif d < C.R + 40.0 and not b.nm:
 				b.nm = true
 				ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡POR POCO!", "c": Color.WHITE})
+	return _cazadores(dte)
+
+
+## Cazadores: salen del arbusto, apuntan con el láser (que sigue a Tico), lo fijan parpadeando
+## y disparan un tapón de corcho en línea recta. Saltar contra el cazador lo echa del puesto.
+## Estados: 0 escondido, 1 sale, 2 apunta, 3 fijado, 5 se esconde, 6 cae, 7 ya se fue.
+func _cazadores(dte: float) -> bool:
+	for i in range(w.hunters.size() - 1, -1, -1):
+		var h: Dictionary = w.hunters[i]
+		h.t -= dte
+		h.retro = maxf(0.0, h.retro - dte)
+		if h.st > 0 and h.st < 5 and m.st != "cling" and Vector2(m.x - h.x, m.y - (h.y + 22.0)).length() < C.R + 20.0:
+			h.st = 6
+			h.t = 1.2
+			h.vy = 300.0
+			h.vx = (-1.0 if h.s == "L" else 1.0) * 120.0
+			run.coins += 3
+			ev.emit("fuera", {"x": h.x, "y": h.y + 20.0})
+			continue
+		match h.st:
+			0:
+				if m.y > h.y - 560.0 and m.y < h.y + 40.0:
+					h.st = 1
+					h.t = 0.3
+					ev.emit("cazador", {"x": h.x, "y": h.y})
+			1:
+				if h.t <= 0.0:
+					h.st = 2
+					h.t = 0.75 - h.rapido
+			2:
+				h.ax = m.x
+				h.ay = m.y
+				if h.t <= 0.0:
+					h.st = 3
+					h.t = C.CAZADOR_FIJADO - h.rapido * 0.3
+					ev.emit("fijado", {"x": h.x, "y": h.y})
+			3:
+				if h.t <= 0.0:
+					var dir := Vector2(h.ax - h.x, h.ay - (h.y + 30.0)).normalized()
+					var p := Vector2(h.x, h.y + 30.0) + dir * 26.0
+					w.darts.append({"x": p.x, "y": p.y, "vx": dir.x * C.TAPON_V, "vy": dir.y * C.TAPON_V, "rot": atan2(dir.y, dir.x), "nm": false})
+					ev.emit("tapon", {"x": p.x, "y": p.y})
+					h.tiros -= 1
+					h.retro = 0.25
+					h.st = 2 if h.tiros > 0 else 5
+					h.t = (0.6 - h.rapido) if h.tiros > 0 else 1.0
+			5:
+				if h.t <= 0.0:
+					h.st = 7
+			6:
+				h.vy -= C.G * dte
+				h.x += h.vx * dte
+				h.y += h.vy * dte
+				if h.t <= 0.0:
+					h.st = 8
+		# si Tico ya pasó de largo, se rinde
+		if (h.st == 2 or h.st == 3) and m.y > h.y + 330.0:
+			h.st = 5
+			h.t = 0.4
+	for i in range(w.darts.size() - 1, -1, -1):
+		var d: Dictionary = w.darts[i]
+		d.x += d.vx * dte
+		d.y += d.vy * dte
+		if d.x < -40.0 or d.x > C.W + 40.0 or absf(d.y - m.y) > 900.0:
+			w.darts.remove_at(i)
+			continue
+		var dd := Vector2(d.x - m.x, d.y - m.y).length()
+		if dd < C.R + 6.0:
+			w.darts.remove_at(i)
+			golpe("cazador")
+			if m.st == "dead":
+				return true
+		elif dd < C.R + 34.0 and not d.nm:
+			d.nm = true
+			ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡POR POCO!", "c": Color.WHITE})
 	return false
 
 

@@ -9,6 +9,8 @@ var aranas: Array = []        # {n, hilo, patas, a}
 var tucanes: Array = []       # {n, alas, flecha, b}
 var cocos: Array = []         # pool de cocos
 var marcas: Array = []        # pool de avisos de coco
+var cazadores: Array = []     # {n, arbusto, persona, arma, laser, mira, alerta, h}
+var tapones: Array = []       # pool de tapones de corcho
 var t := 0.0
 
 
@@ -21,6 +23,8 @@ func construir(w: Mundo) -> void:
 	tucanes.clear()
 	cocos.clear()
 	marcas.clear()
+	cazadores.clear()
+	tapones.clear()
 	for f in w.flores:
 		_flor(f)
 	for sn in w.snakes:
@@ -29,6 +33,11 @@ func construir(w: Mundo) -> void:
 		_arana(a)
 	for b in w.birds:
 		_tucan(b)
+	for h in w.hunters:
+		_cazador(h)
+	if w.hunters.size() > 0:
+		for i in 6:
+			tapones.append(_tapon())
 	if w.zones.size() > 0:
 		for i in 8:
 			cocos.append(_coco())
@@ -318,3 +327,142 @@ func actualizar(sim: Sim, dt: float, arriba: float) -> void:
 	_actualizar_cocos(sim, arriba)
 	_actualizar_aranas()
 	_actualizar_tucanes()
+	_actualizar_cazadores(sim)
+
+
+# ---------------- cazador ----------------
+func _cazador(h: Dictionary) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	var dir := 1.0 if h.s == "L" else -1.0
+	n.position = C.p3(h.x, h.y, 0.35)
+	# puesto de madera atado al tronco
+	var tabla := Arte.cilindro(0.06, 0.06, 1.5, Color("#b57a42"), n, Vector3(-dir * 0.45, 0, 0), 6)
+	tabla.rotation.z = PI / 2
+	tabla.scale = Vector3(1, 1, 5)
+	var cuerda := Arte.cilindro(0.015, 0.015, 1.5, Color("#d8c08a"), n, Vector3(-dir * 0.55, 0.6, 0), 4)
+	cuerda.rotation.z = dir * 0.9
+	# escondido: un arbusto con ojitos
+	var arbusto := Node3D.new()
+	n.add_child(arbusto)
+	for p in [Vector3(-0.28, 0.25, 0), Vector3(0.25, 0.28, 0), Vector3(0, 0.5, 0.05)]:
+		Arte.esfera(0.32, Color("#2fb04f"), arbusto, p, 10)
+	for sx in [-1.0, 1.0]:
+		var o := Arte.esfera(0.07, Color.WHITE, arbusto, Vector3(sx * 0.1 + dir * 0.03, 0.34, 0.32), 6)
+		Arte.esfera(0.035, Color("#222222"), o, Vector3(dir * 0.02, 0, 0.05), 6)
+	# el cazador: camisa caqui, bigote y salacot
+	var persona := Node3D.new()
+	n.add_child(persona)
+	var cuerpo := Arte.esfera(0.3, Color("#e6cc8a"), persona, Vector3(0, 0.35, 0), 12)
+	cuerpo.scale = Vector3(0.95, 1.15, 0.8)
+	Arte.cilindro(0.29, 0.29, 0.08, Color("#6a4424"), persona, Vector3(0, 0.2, 0), 12)
+	var cabeza := Arte.esfera(0.22, Color("#ffd8b8"), persona, Vector3(0, 0.8, 0), 12)
+	var bigote := Arte.esfera(0.12, Color("#5a3a20"), cabeza, Vector3(dir * 0.05, -0.08, 0.18), 8)
+	bigote.scale = Vector3(1.3, 0.45, 0.6)
+	for sx in [-1.0, 1.0]:
+		var o := Arte.esfera(0.05, Color.WHITE, cabeza, Vector3(sx * 0.08 + dir * 0.04, 0.03, 0.19), 6)
+		Arte.esfera(0.028, Color("#111111"), o, Vector3(0, 0, 0.04), 6)
+	var ala := Arte.cilindro(0.34, 0.34, 0.04, Color("#e6d6a6"), persona, Vector3(0, 0.98, 0), 14)
+	var copa := Arte.esfera(0.22, Color("#fff6d6"), ala, Vector3(0, 0.08, 0), 10)
+	copa.scale = Vector3(1, 0.8, 1)
+	Arte.cilindro(0.225, 0.225, 0.05, Color("#6a8a4a"), ala, Vector3(0, 0.05, 0), 12)
+	# escopeta de tapones: gira para apuntar
+	var arma := Node3D.new()
+	arma.position = Vector3(0, 0.6, 0.15)
+	persona.add_child(arma)
+	var culata := Arte.capsula(0.07, 0.3, Color("#8a5a2a"), arma, Vector3(0.02, 0, 0))
+	culata.rotation.z = PI / 2
+	var canon := Arte.cilindro(0.045, 0.045, 0.45, Color("#3a3a52"), arma, Vector3(0.3, 0, 0), 8)
+	canon.rotation.z = PI / 2
+	Arte.esfera(0.06, Color("#d8a86a"), arma, Vector3(0.54, 0, 0), 6)
+	# láser: fino y a rayas mientras apunta, gordo y parpadeando cuando ya ha fijado
+	var laser := Arte.cilindro(0.03, 0.03, 1.0, Color(1, 0.2, 0.3, 0.7), self, Vector3.ZERO, 6)
+	laser.material_override = Arte.sin_luz(Color(1, 0.2, 0.3, 0.7)).duplicate()
+	laser.visible = false
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.3
+	tm.outer_radius = 0.38
+	tm.rings = 20
+	tm.ring_segments = 6
+	var mira := Arte.malla(tm, Arte.sin_luz(Color("#ff2a40")), self)
+	mira.rotation.x = PI / 2
+	for k in 4:
+		var a := k * PI / 2
+		var palo := Arte.cilindro(0.025, 0.025, 0.25, Color("#ff2a40"), mira, Vector3(cos(a) * 0.45, 0, sin(a) * 0.45), 4)
+		palo.material_override = Arte.sin_luz(Color("#ff2a40"))
+		palo.rotation = Vector3(PI / 2, 0, 0) if k % 2 == 1 else Vector3(0, 0, PI / 2)
+	mira.visible = false
+	var alerta := Arte.letrero("!", Color("#ffd23f"), 110)
+	alerta.position = Vector3(0, 1.75, 0.2)
+	n.add_child(alerta)
+	cazadores.append({"n": n, "arbusto": arbusto, "persona": persona, "arma": arma, "laser": laser, "mira": mira, "alerta": alerta, "h": h})
+
+
+func _tapon() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var c := Arte.capsula(0.12, 0.36, Color("#e8c08a"), n)
+	c.rotation.z = PI / 2
+	var estela := Arte.capsula(0.06, 0.6, Color(1, 1, 1, 0.35), n, Vector3(-0.4, 0, 0))
+	estela.material_override = Arte.sin_luz(Color(1, 1, 1, 0.35))
+	estela.rotation.z = PI / 2
+	n.visible = false
+	return n
+
+
+func _actualizar_cazadores(sim: Sim) -> void:
+	var w := sim.w
+	for cz in cazadores:
+		var h: Dictionary = cz.h
+		var n: Node3D = cz.n
+		var dir := 1.0 if h.s == "L" else -1.0
+		n.visible = h.st != 8
+		cz.arbusto.visible = h.st == 0 or h.st == 7
+		cz.persona.visible = not cz.arbusto.visible and h.st != 8
+		var apunta: bool = h.st == 2 or h.st == 3
+		cz.laser.visible = apunta
+		cz.mira.visible = apunta
+		cz.alerta.visible = h.st >= 1 and h.st <= 3
+		if cz.alerta.visible:
+			cz.alerta.modulate = Color("#ff2a40") if h.st == 3 else Color("#ffd23f")
+			cz.alerta.scale = Vector3.ONE * (1.3 if h.st == 3 else 1.0)
+			cz.alerta.position.y = 1.75 + sin(t * 14.0) * 0.05
+		if h.st == 6:
+			n.position = C.p3(h.x, h.y, 0.35)
+			cz.persona.rotation.z += 0.15
+		if cz.persona.visible:
+			var sale := 1.0
+			if h.st == 1:
+				sale = clampf(1.0 - h.t / 0.3, 0.0, 1.0)
+			if h.st == 5:
+				sale = clampf(h.t, 0.0, 1.0)
+			cz.persona.position.y = -0.6 * (1.0 - sale)
+			var origen := C.p3(h.x, h.y + 30.0, 0.5)
+			var ang := atan2(h.ay - (h.y + 30.0), h.ax - h.x) if apunta else (-0.3 if dir > 0.0 else PI + 0.3)
+			cz.arma.rotation.z = ang
+			cz.arma.position.x = -cos(ang) * h.retro * 0.8
+			if apunta:
+				var obj := C.p3(h.ax, h.ay, 0.5)
+				var v := obj - origen
+				var lejos := origen + v.normalized() * 30.0
+				var largo := (lejos - origen).length()
+				cz.laser.position = (origen + lejos) / 2.0
+				cz.laser.scale = Vector3(1, largo, 1)
+				cz.laser.rotation = Vector3(0, 0, atan2(v.y, v.x) - PI / 2)
+				var fijo: bool = h.st == 3
+				var parpa := (1.0 if fmod(t * 14.0, 1.0) < 0.5 else 0.3) if fijo else 0.8
+				var grueso := 2.0 if fijo else 1.0
+				cz.laser.scale.x = grueso
+				cz.laser.scale.z = grueso
+				var col := Color(1, 1, 1, 0.9) if fijo and parpa > 0.5 else Color(1, 0.2, 0.3, 0.55 * parpa)
+				(cz.laser.material_override as StandardMaterial3D).albedo_color = col
+				cz.mira.position = obj + Vector3(0, 0, 0.2)
+				var rm := 0.8 if fijo else 1.0 + sin(t * 12.0) * 0.12
+				cz.mira.scale = Vector3.ONE * rm
+	for i in tapones.size():
+		var tp: Node3D = tapones[i]
+		tp.visible = i < w.darts.size()
+		if tp.visible:
+			var d: Dictionary = w.darts[i]
+			tp.position = C.p3(d.x, d.y, 0.5)
+			tp.rotation.z = d.rot

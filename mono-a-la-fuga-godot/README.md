@@ -19,7 +19,7 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 
 ## Qué hay
 
-- **15 niveles en 2 mundos.** Mundo 1, la selva (niveles 1–8), cada uno con una novedad y práctica entre medias:
+- **21 niveles en 3 mundos y un jefe.** Mundo 1, la selva (niveles 1–8), cada uno con una novedad y práctica entre medias:
 
 | Nivel | Nombre | Novedad |
 |---|---|---|
@@ -69,6 +69,21 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 - **Sonido sintetizado:** efectos y música de selva generados al arrancar, sin archivos de audio.
 - **Partida guardada:** estrellas, monedas y niveles desbloqueados.
 
+- **Mundo 3, la noche (niveles 16–21).** Selva de noche con luna llena, luciérnagas y setas que
+  brillan en azul. Persigue **Doña Pluma, la lechuza**, con su gorro de dormir.
+
+| Nivel | Nombre | Novedad |
+|---|---|---|
+| 16 | Murciélagos | murciélagos que vuelan en ocho por el paso: espera el hueco |
+| 17 | ¡Cazador! | sale de un arbusto, apunta con un láser, lo fija parpadeando y dispara tapones; saltar contra él lo echa (+3 monedas) |
+| 18 | Selva salvaje | repaso |
+| 19 | Cielo revuelto | repaso |
+| 20 | Emboscada | repaso |
+| 21 | La última copa | repaso final |
+
+- **Modo libre:** en el menú, el botón "Modo libre" abre todos los niveles y el jefe para elegir
+  el que quieras. Se guarda; se quita pulsándolo otra vez.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -77,13 +92,13 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 | `scripts/mundo.gd` | Genera cada nivel (tramos, plan del nivel y validador) |
 | `scripts/sim.gd` | La partida: física, Gruñón, avispas, monedas, banderas y ayuda. No dibuja nada |
 | `scripts/vista.gd` | La selva en 3D, cámara y efectos |
-| `scripts/mono3d.gd`, `scripts/gorila3d.gd`, `scripts/jaguar3d.gd` | Tico, Gruñón y Manchas |
-| `scripts/bichos3d.gd` | Flor cañón, serpientes, cocos, arañas y tucanes en 3D |
+| `scripts/mono3d.gd`, `scripts/gorila3d.gd`, `scripts/jaguar3d.gd`, `scripts/buho3d.gd` | Tico, Gruñón, Manchas y Doña Pluma |
+| `scripts/bichos3d.gd` | Flor cañón, serpientes, cocos, arañas, tucanes y cazadores en 3D |
 | `scripts/jefe3d.gd` | Pelea contra el jefe: cocos bomba, rocas y franjas rojas |
 | `scripts/hud.gd` | Marcador y pantallas (menú, caída, victoria, pausa) |
 | `scripts/sonido.gd` | Sonidos y música sintetizados |
 | `scripts/bot_ia.gd` | Jugador automático para pruebas |
-| `tests/bot.gd` | Prueba sin pantalla: juega los 15 niveles y el jefe |
+| `tests/bot.gd` | Prueba sin pantalla: juega los 21 niveles y el jefe |
 
 ## Pruebas
 
@@ -91,7 +106,7 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 godot --headless --path . -s tests/bot.gd
 ```
 
-Debe terminar con `RESULTADO: OK`. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel, el mundo 2 entre 54 y 93 s y el jefe Gruñón 46 s.
+Debe terminar con `RESULTADO: OK`. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel, el mundo 2 entre 54 y 93 s, el mundo 3 entre 71 y 98 s y el jefe Gruñón 46 s.
 
 Para sacar capturas jugando solo:
 
@@ -115,8 +130,7 @@ pantalla de carga en español.
 
 ## Próximos pasos
 
-- Mundo 3 de noche: murciélagos y cazador.
-- Jefe 2 (Manchas) y el dragón final.
+- Jefes 2 y 3 (Manchas y Doña Pluma) y el dragón final.
 - Tienda de mejoras y disfraces en 3D.
 - Modo infinito por zonas.
 - Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

@@ -26,10 +26,20 @@ func _cruce_ocupado() -> bool:
 		if x < C.CL or x > C.CR:
 			break
 		for a in w.wasps:
-			if absf(a.cy - y) > 80.0:
+			if absf(a.y - y) > 80.0:
+				continue
+			if a.get("k", "") == "bat":
+				var ph: float = a.ph + a.sp * t
+				var xb: float = (a.x0 + a.x1) / 2.0 + sin(ph) * (a.x1 - a.x0) / 2.0
+				var yb: float = a.y + sin(ph * 2.0) * 30.0
+				if Vector2(xb - x, yb - y).length() < C.R + 3.0 + 9.0:
+					return true
 				continue
 			var xa: float = clampf(a.x + a.sp * maxf(0.0, t - maxf(a.pausa, 0.0)), a.x0, a.x1)
 			if Vector2(xa - x, a.cy - y).length() < C.R + 8.0 + 14.0:
+				return true
+		for d in w.darts:
+			if Vector2(d.x + d.vx * t - x, d.y + d.vy * t - y).length() < C.R + 6.0 + 14.0:
 				return true
 		for a in w.spiders:
 			if absf(a.x - x) > 60.0:
@@ -66,9 +76,28 @@ func _peligro_aqui() -> bool:
 	for n in w.nuts:
 		if absf(n.x - m.x) < 25.0 and n.y > m.y and n.y - m.y < 420.0:
 			return true
+	# tapón que viene hacia mí
+	for d in w.darts:
+		var rel := Vector2(m.x - d.x, m.y - d.y)
+		if rel.length() < 260.0 and rel.dot(Vector2(d.vx, d.vy)) > 0.0:
+			var t: float = rel.dot(Vector2(d.vx, d.vy)) / (C.TAPON_V * C.TAPON_V)
+			var pt := Vector2(d.x + d.vx * t, d.y + d.vy * t)
+			if (pt - Vector2(m.x, m.y + C.CLIMB * t)).length() < 30.0:
+				return true
+	# cazador apuntando con el láser fijado y yo parado al final del tronco
+	for h in w.hunters:
+		if h.st == 3 and absf(h.ay - m.y) < 20.0 and absf(h.ax - m.x) < 20.0:
+			return true
 	# jefe: franja roja en mi árbol
 	for a in w.avisos_r:
 		if absf(a.x - m.x) < 20.0 and a.t < 0.6:
+			return true
+	return false
+
+
+func _murcielago_cerca() -> bool:
+	for a in s.w.wasps:
+		if a.get("k", "") == "bat" and a.y - s.m.y > 0.0 and a.y - s.m.y < 320.0:
 			return true
 	return false
 
@@ -98,7 +127,15 @@ func decide(dt: float) -> void:
 		s.soltar_boton()
 		var g = w.seg_at(m.side, m.y)
 		var fin: bool = g != null and m.y > g.y1 - 30.0
+		# con un murciélago cerca, salta en cuanto haya hueco y el otro árbol ya esté ahí
+		if not fin and _murcielago_cerca():
+			var g2 = w.seg_at(C.otro(m.side), m.y + 120.0)
+			if g2 != null and g2.y1 > m.y + 300.0:
+				fin = true
 		var peligro := _peligro_aqui()
+		# huir al otro árbol solo si allí hay tronco donde aterrizar
+		if peligro and not fin and w.seg_at(C.otro(m.side), m.y + 200.0) == null:
+			peligro = false
 		if fin or peligro:
 			if not peligro and _cruce_ocupado():
 				return

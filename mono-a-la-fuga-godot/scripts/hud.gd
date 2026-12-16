@@ -8,6 +8,7 @@ signal seguir
 signal repetir
 signal menu
 signal pausa(si: bool)
+signal libre(si: bool)
 
 const AMARILLO := Color("#ffd23f")
 const MARRON := Color("#3a1d0c")
@@ -310,27 +311,41 @@ func _centrado(l: Label) -> Label:
 	return l
 
 
-## prog: hasta qué etapa de C.ORDEN se puede jugar; sig: la etapa que toca
-func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int) -> void:
+## prog: hasta qué etapa de C.ORDEN se puede jugar; sig: la etapa que toca;
+## modo_libre: se puede elegir cualquier nivel
+func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, modo_libre := false) -> void:
 	en_juego(false)
 	var caja := _pantalla()
+	caja.add_theme_constant_override("separation", 14)
 	caja.add_child(_centrado(_label("MONO A LA FUGA", 54)))
-	var sub := _centrado(_label("¡Ayuda a Tico a escapar de Gruñón!", 30))
+	var sub := _centrado(_label("¡Ayuda a Tico a escapar!   Monedas: %d" % monedas, 28))
 	sub.add_theme_color_override("font_color", Color("#fff6c2"))
 	caja.add_child(sub)
-	var mon := _centrado(_label("Monedas: %d" % monedas, 30))
-	caja.add_child(mon)
+	if modo_libre:
+		prog = C.ORDEN.size() - 1
 	var abierto := func(n: int) -> bool: return C.ORDEN.find(n) <= prog
+	# los mundos van en una lista que se desliza con el dedo
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(500, 700)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	caja.add_child(scroll)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 12)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(lista)
+	var foco: Control = null
 	for mi in C.MUNDOS.size():
 		var md: Dictionary = C.MUNDOS[mi]
 		var tit := _centrado(_label(md.n, 32))
 		tit.add_theme_color_override("font_color", Color("#ffd23f") if abierto.call(md.desde) else Color(1, 1, 1, 0.5))
-		caja.add_child(tit)
+		lista.add_child(tit)
 		var rejilla := GridContainer.new()
 		rejilla.columns = 4
 		rejilla.add_theme_constant_override("h_separation", 14)
 		rejilla.add_theme_constant_override("v_separation", 10)
-		caja.add_child(rejilla)
+		rejilla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lista.add_child(rejilla)
 		for n in range(md.desde, md.hasta + 1):
 			var v := VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)
@@ -338,6 +353,7 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int) -> 
 			var b := _boton(str(n), AMARILLO if si else Color(0.55, 0.55, 0.55), 46)
 			b.custom_minimum_size = Vector2(110, 86)
 			b.disabled = not si
+			b.mouse_filter = Control.MOUSE_FILTER_PASS   # deja deslizar la lista con el dedo
 			b.pressed.connect(func(): jugar.emit(n))
 			v.add_child(b)
 			var e := Estrellas.new()
@@ -345,6 +361,8 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int) -> 
 			e.custom_minimum_size = Vector2(110, 28)
 			v.add_child(e)
 			rejilla.add_child(v)
+			if n == sig:
+				foco = v
 		# el jefe de este mundo, al final de su rejilla
 		for k in C.JEFES:
 			if C.JEFES[k].mundo != mi:
@@ -354,10 +372,20 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int) -> 
 			var bj := _boton("JEFE: " + C.JEFES[k].n.to_upper() + ("  ¡K.O.!" if hecho else ""), Color("#ff8a9a") if si else Color(0.55, 0.55, 0.55), 38)
 			bj.custom_minimum_size = Vector2(0, 86)
 			bj.disabled = not si
+			bj.mouse_filter = Control.MOUSE_FILTER_PASS
 			bj.pressed.connect(func(): jugar.emit(k))
-			caja.add_child(bj)
+			lista.add_child(bj)
+			if k == sig:
+				foco = bj
+	if foco:
+		var f := foco
+		get_tree().process_frame.connect(func(): if is_instance_valid(f): scroll.ensure_control_visible(f), CONNECT_ONE_SHOT)
+	# modo libre: abre todos los niveles para elegir el que quieras
+	var bl := _boton("Modo libre: " + ("SÍ (todos abiertos)" if modo_libre else "NO"), Color("#9fd8ff") if modo_libre else Color("#ffffff"), 30)
+	bl.pressed.connect(func(): libre.emit(not modo_libre))
+	caja.add_child(bl)
 	var b2 := _boton("¡A JUGAR! (%s)" % C.nombre_etapa(sig).to_lower(), Color("#7cf08c"), 46)
-	b2.custom_minimum_size = Vector2(0, 120)
+	b2.custom_minimum_size = Vector2(0, 110)
 	b2.pressed.connect(func(): jugar.emit(sig))
 	caja.add_child(b2)
 

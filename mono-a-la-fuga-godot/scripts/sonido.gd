@@ -37,6 +37,8 @@ func _ready() -> void:
 	_sons.toma = _tono([400.0, 150.0], 0.25, "sierra", 0.2)
 	_sons.bonk = _tono([180.0, 70.0], 0.5, "cuadrada", 0.35)
 	_sons.ko = _arpegio([523.0, 784.0, 1046.0, 784.0, 1046.0, 1318.0], 0.1, 0.18)
+	_sons.fijado = _arpegio([1800.0, 1800.0, 1800.0], 0.07, 0.08)
+	_sons.tapon = _tono([160.0, 90.0], 0.15, "cuadrada", 0.3)
 	_sons.roca = _tono([220.0, 660.0], 0.2, "cuadrada", 0.18)
 	musica = AudioStreamPlayer.new()
 	musica.stream = _cancion()

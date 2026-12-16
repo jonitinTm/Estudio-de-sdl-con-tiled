@@ -18,6 +18,8 @@ var zones: Array = []       # zonas de lluvia de cocos
 var flores: Array = []
 var warn: Array = []        # avisos de coco (durante la partida)
 var nuts: Array = []        # cocos cayendo
+var hunters: Array = []     # cazadores en su puesto
+var darts: Array = []       # tapones de corcho volando
 var bombas: Array = []      # jefes: cocos bomba que Tico lanza al jefe
 var tiros: Array = []       # jefes: cocos bomba volando hacia el jefe
 var avisos_r: Array = []    # jefes: franjas rojas antes de cada roca
@@ -130,6 +132,11 @@ func escalera(y: float, n: int, cruce: Callable, pinchos_abajo := 0.0) -> float:
 
 
 func guardia(cy: float, d: float, k := "wasps") -> void:
+	if k == "bats":
+		# murciélago: vuela en ocho por todo el paso
+		wasps.append({"k": "bat", "x": C.W / 2.0, "y": cy - 10.0, "x0": C.CL + 36.0, "x1": C.CR - 36.0, "sp": 0.6 + d * 0.015,
+			"ph": r() * 6.0, "pausa": 0.0, "tt": 0.0, "cy": cy - 10.0, "nm": false})
+		return
 	if k == "spiders":
 		spiders.append({"x": C.W / 2.0, "y0": cy, "amp": 45.0 + minf(d * 2.0, 25.0), "sp": 1.2 + d * 0.03, "ph": r() * 6.0, "y": cy, "nm": false})
 		return
@@ -258,7 +265,30 @@ func ch_wasps(y: float, d: float) -> float:
 
 # arañas que suben y bajan en mitad del paso obligado
 func ch_spiders(y: float, d: float) -> float:
-	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, _i): guardia(cy, d, "spiders"))
+	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, i): guardia(cy, d, "bats" if i % 2 == 1 and d >= 16 else "spiders"))
+
+
+# murciélagos que vuelan en ocho sobre el paso obligado
+func ch_bats(y: float, d: float) -> float:
+	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, i): guardia(cy, d, "wasps" if i % 2 == 1 and d >= 18 else "bats"))
+
+
+# un cazador en su puesto de madera: apunta con láser, parpadea y dispara tapones de corcho
+func ch_cazador(y: float, d: float) -> float:
+	var n := 1 + (1 if d >= 17 else 0)
+	var h := 300.0 + n * 440.0
+	both(y, y + h)
+	var s := "L" if r() < 0.5 else "R"
+	for i in n:
+		var hy := y + 360.0 + i * 440.0
+		hunters.append({"s": s, "x": C.WALL + 62.0 if s == "L" else C.W - C.WALL - 62.0, "y": hy, "st": 0, "t": 0.0,
+			"tiros": 2 + (1 if d >= 17 else 0), "ax": 0.0, "ay": 0.0, "rapido": minf(0.3, d * 0.012), "bip": 0.0, "retro": 0.0,
+			"vx": 0.0, "vy": 0.0})
+		for k in 3:
+			coin(C.lane(C.otro(s)), hy - 140.0 + k * 34.0)
+		coin(C.W / 2.0, hy + 10.0)
+		s = C.otro(s)
+	return h
 
 
 # pinchos abajo de cada tronco (salta desde lo más alto) y una avispa justo en ese salto

@@ -50,10 +50,18 @@ const LEVELS := [
 	{"n": "Tucanes", "nuevo": "birds", "usa": ["spiders", "wasps", "chain"]},
 	{"n": "Combo picante", "nuevo": "mix", "usa": ["birds", "snake", "boing", "nuts"]},
 	{"n": "El corazón de la selva", "nuevo": "", "usa": ["mix", "spiders", "birds", "flor", "snake"]},
+	# mundo 3: la selva de noche. Te persigue Doña Pluma, la lechuza
+	{"n": "Murciélagos", "nuevo": "bats", "usa": ["mix", "spiders", "nuts", "flor"]},
+	{"n": "¡Cazador!", "nuevo": "cazador", "usa": ["bats", "birds", "chain", "thorns"]},
+	{"n": "Selva salvaje", "nuevo": "", "usa": ["snake", "spiders", "birds", "cazador", "flor"]},
+	{"n": "Cielo revuelto", "nuevo": "", "usa": ["birds", "bats", "flor", "boing", "wasps"]},
+	{"n": "Emboscada", "nuevo": "", "usa": ["cazador", "snake", "spiders", "nuts", "mix"]},
+	{"n": "La última copa", "nuevo": "", "usa": ["cazador", "mix", "bats", "birds", "spiders", "snake", "chain", "flor"]},
 ]
 const MUNDOS := [
 	{"n": "Mundo 1: la selva", "desde": 1, "hasta": 8, "bicho": "gorila"},
 	{"n": "Mundo 2: selva profunda", "desde": 9, "hasta": 15, "bicho": "jaguar"},
+	{"n": "Mundo 3: la noche", "desde": 16, "hasta": 21, "bicho": "buho"},
 ]
 ## Jefes: van con número de etapa 101, 102... para no mover los niveles normales.
 ## Gruñón tiene 3 fases: cada golpe le enfada más y ataca más rápido.
@@ -63,17 +71,19 @@ const JEFES := {
 		"fases": [{"per": 2.3, "doble": false}, {"per": 1.9, "doble": false}, {"per": 1.9, "doble": true}]},
 }
 ## Orden de la historia: el jefe 1 cierra el mundo 1 y abre el mundo 2
-const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15]
+const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 const AVISO_ROCA := 0.95      # segundos de franja roja antes de que suba la roca
 const ROCA_VY := 1150.0
 const PERS := {
 	"gorila": {"n": "Gruñón", "pilla": "¡Gruñón te ha pillado!"},
 	"jaguar": {"n": "Manchas", "pilla": "¡Manchas te ha pillado!"},
+	"buho": {"n": "Doña Pluma", "pilla": "¡Doña Pluma te ha pillado!"},
 }
 const CAUSAS := {
 	"espinas": "¡Ay! Te pinchaste", "avispa": "¡Una avispa te picó!", "serpiente": "¡Una serpiente te asustó!",
 	"coco": "¡Un coco en la cabeza!", "arana": "¡Te enredaste con una araña!", "tucan": "¡Un tucán te arrolló!",
 	"roca": "¡Te dio una piedra de Gruñón!",
+	"murcielago": "¡Un murciélago te despistó!", "cazador": "¡Te dio un tapón del cazador!",
 }
 # flor cañón
 const AFLOR := 1.0
@@ -81,6 +91,8 @@ const TOLFLOR := 0.3
 const AVISO_COCOS := 1.3
 const AVISO_TUCANES := 1.15
 const AVISO_SERPIENTE := 1.3
+const CAZADOR_FIJADO := 0.55   # el láser parpadea fijo este tiempo antes del tapón
+const TAPON_V := 720.0
 const INTRO := {
 	"gap": "¡Agárrate a la liana!\n(mantén pulsado)",
 	"thorns": "Pinchos: ¡cambia de árbol!",
@@ -93,6 +105,8 @@ const INTRO := {
 	"spiders": "Espera a que suba la araña",
 	"birds": "Mira la flecha roja",
 	"mix": "Salta desde arriba del todo",
+	"bats": "Murciélagos: espera el hueco",
+	"cazador": "Láser: ¡cambia de árbol!\nSalta contra él para echarlo",
 }
 const FORZADO := {"gap": true, "chain": true, "boing": true, "flor": true}
 
