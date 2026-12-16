@@ -42,15 +42,58 @@ const LEVELS := [
 	{"n": "Cadena de lianas", "nuevo": "chain", "usa": ["boing", "thorns", "gap"]},
 	{"n": "Zumbidos", "nuevo": "wasps", "usa": ["thorns", "chain", "gap"]},
 	{"n": "La gran escapada", "nuevo": "", "usa": ["wasps", "chain", "boing", "thorns"]},
+	# mundo 2: la selva profunda. Te persigue Manchas, el jaguar
+	{"n": "Flor cañón", "nuevo": "flor", "usa": ["boing", "thorns", "gap"]},
+	{"n": "Serpientes", "nuevo": "snake", "usa": ["wasps", "flor", "boing"]},
+	{"n": "Lluvia de cocos", "nuevo": "nuts", "usa": ["snake", "chain", "wasps"]},
+	{"n": "Telarañas", "nuevo": "spiders", "usa": ["nuts", "thorns", "flor"]},
+	{"n": "Tucanes", "nuevo": "birds", "usa": ["spiders", "wasps", "chain"]},
+	{"n": "Combo picante", "nuevo": "mix", "usa": ["birds", "snake", "boing", "nuts"]},
+	{"n": "El corazón de la selva", "nuevo": "", "usa": ["mix", "spiders", "birds", "flor", "snake"]},
 ]
+const MUNDOS := [
+	{"n": "Mundo 1: la selva", "desde": 1, "hasta": 8, "bicho": "gorila"},
+	{"n": "Mundo 2: selva profunda", "desde": 9, "hasta": 15, "bicho": "jaguar"},
+]
+const PERS := {
+	"gorila": {"n": "Gruñón", "pilla": "¡Gruñón te ha pillado!"},
+	"jaguar": {"n": "Manchas", "pilla": "¡Manchas te ha pillado!"},
+}
+const CAUSAS := {
+	"espinas": "¡Ay! Te pinchaste", "avispa": "¡Una avispa te picó!", "serpiente": "¡Una serpiente te asustó!",
+	"coco": "¡Un coco en la cabeza!", "arana": "¡Te enredaste con una araña!", "tucan": "¡Un tucán te arrolló!",
+}
+# flor cañón
+const AFLOR := 1.0
+const TOLFLOR := 0.3
+const AVISO_COCOS := 1.3
+const AVISO_TUCANES := 1.15
+const AVISO_SERPIENTE := 1.3
 const INTRO := {
 	"gap": "¡Agárrate a la liana!\n(mantén pulsado)",
 	"thorns": "Pinchos: ¡cambia de árbol!",
 	"wasps": "Espera a la avispa y salta",
 	"chain": "Suelta y agarra la siguiente",
 	"boing": "¡La seta te lanza!",
+	"flor": "La flor te traga:\nTOCA cuando esté VERDE",
+	"snake": "Serpiente: ¡cambia de árbol!",
+	"nuts": "Cocos: ¡cambia de árbol!",
+	"spiders": "Espera a que suba la araña",
+	"birds": "Mira la flecha roja",
+	"mix": "Salta desde arriba del todo",
 }
-const FORZADO := {"gap": true, "chain": true, "boing": true}
+const FORZADO := {"gap": true, "chain": true, "boing": true, "flor": true}
+
+
+static func mundo_de(nivel: int) -> int:
+	for i in MUNDOS.size():
+		if nivel <= MUNDOS[i].hasta:
+			return i
+	return MUNDOS.size() - 1
+
+
+static func bicho(nivel: int) -> String:
+	return MUNDOS[mundo_de(nivel)].bicho
 
 static func lane(s: String) -> float:
 	return CL if s == "L" else CR

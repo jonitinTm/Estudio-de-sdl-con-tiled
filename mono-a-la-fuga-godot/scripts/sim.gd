@@ -19,7 +19,7 @@ func empezar(nivel: int) -> void:
 	w = Mundo.nuevo(nivel)
 	m = {"x": C.CL, "y": 0.0, "vx": 0.0, "vy": 0.0, "st": "cling", "side": "L", "hook": null, "L": 0.0,
 		"cd": 0.0, "inv": 0.0, "last_hook": null, "solt_t": -9.0, "face": 1.0, "sx": 1.0, "sy": 1.0, "flip": 0.0,
-		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0}
+		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null}
 	gor = {"y": -C.GAP, "roar": 0.0, "near": false}
 	run = {"lvl": nivel, "coins": 0, "t": 0.0, "max": 0.0, "cause": "", "combo": 0, "combo_t": 0.0,
 		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false}
@@ -37,8 +37,12 @@ func _foto() -> Dictionary:
 	var mm := m.duplicate()
 	mm.hook = null
 	mm.last_hook = null
+	mm.flor = null
+	mm.last_flor = null
 	return {"m": mm, "gor": gor.duplicate(), "run": run.duplicate(), "coins": c, "wasps": w.wasps.duplicate(true),
-		"cps": w.cps.map(func(x): return x.got)}
+		"cps": w.cps.map(func(x): return x.got), "snakes": w.snakes.duplicate(true), "spiders": w.spiders.duplicate(true),
+		"birds": w.birds.duplicate(true), "zones": w.zones.duplicate(true),
+		"flores": w.flores.map(func(f): return [f.ph, f.a, f.sq])}
 
 
 func desde_bandera() -> void:
@@ -55,6 +59,16 @@ func desde_bandera() -> void:
 	for i in w.coins.size():
 		w.coins[i].got = cp.coins[i]
 	w.wasps = cp.wasps.duplicate(true)
+	w.snakes = cp.snakes.duplicate(true)
+	w.spiders = cp.spiders.duplicate(true)
+	w.birds = cp.birds.duplicate(true)
+	w.zones = cp.zones.duplicate(true)
+	for i in w.flores.size():
+		w.flores[i].ph = cp.flores[i][0]
+		w.flores[i].a = cp.flores[i][1]
+		w.flores[i].sq = 0.0
+	w.warn.clear()
+	w.nuts.clear()
 	for i in w.cps.size():
 		w.cps[i].got = cp.cps[i]
 	m.inv = 1.6
@@ -249,6 +263,63 @@ func boing(se: Dictionary) -> void:
 	ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡BOING!", "c": Color("#ff7ad9")})
 
 
+# ---------- flor cañón ----------
+func tragar(f: Dictionary) -> void:
+	m.st = "flor"
+	m.flor = f
+	m.vx = 0.0
+	m.vy = 0.0
+	m.flip = 0.0
+	m.hook = null
+	m.fcd = 0.22
+	inp.buf = 0.0
+	inp.down = false
+	# la flecha arranca un poco antes del verde y va hacia él: nunca hay que esperar una vuelta entera
+	f.sq = 0.35
+	f.ph = asin(-0.5 / C.AFLOR) if Mundo.ang_flor(f) > 0.0 else PI - asin(0.5 / C.AFLOR)
+	ev.emit("traga", {"x": f.x, "y": f.y})
+
+
+func disparar_flor(f: Dictionary) -> void:
+	var err := absf(f.a - Mundo.ang_flor(f))
+	m.last_flor = f
+	m.flor = null
+	m.st = "air"
+	inp.buf = 0.0
+	f.sq = 0.4
+	if err < C.TOLFLOR:
+		var v := Mundo.tiro_flor(f)
+		m.vx = v.x
+		m.vy = v.y
+		m.face = signf(v.x) if v.x != 0.0 else 1.0
+		m.flip = 0.42
+		m.sx = 0.6
+		m.sy = 1.5
+		var perfecto := err < 0.1
+		if perfecto:
+			run.coins += 2
+		ev.emit("dispara", {"x": f.x, "y": f.y, "perfecto": perfecto})
+		ev.emit("pop", {"x": m.x, "y": m.y + 40.0, "s": "¡PERFECTO! +2" if perfecto else "¡FIUUU!", "c": Color("#ff7ad9") if perfecto else Color("#a6f26e")})
+	else:
+		# fallo amable: la flor escupe flojito y te vuelve a tragar
+		m.vx = 0.0
+		m.vy = 430.0
+		ev.emit("escupe", {"x": f.x, "y": f.y})
+		ev.emit("pop", {"x": m.x, "y": m.y + 40.0, "s": "¡PUAJ! espera el verde", "c": Color.WHITE})
+
+
+static func vaiven(ph: float) -> float:
+	var u := fposmod(ph / TAU, 1.0)
+	var sm := func(t: float) -> float: return t * t * (3.0 - 2.0 * t)
+	if u < 0.35:
+		return 1.0
+	if u < 0.5:
+		return 1.0 - 2.0 * sm.call((u - 0.35) / 0.15)
+	if u < 0.85:
+		return -1.0
+	return -1.0 + 2.0 * sm.call((u - 0.85) / 0.15)
+
+
 func vel_gorila() -> float:
 	return 125.0 + run.lvl * 3.0 + minf(20.0, run.t * 0.35)
 
@@ -277,6 +348,23 @@ func paso(dt: float) -> void:
 	var kq := minf(1.0, dt * 12.0)
 	m.sx += (1.0 - m.sx) * kq
 	m.sy += (1.0 - m.sy) * kq
+
+	if m.st == "flor":
+		var f: Dictionary = m.flor
+		m.fcd = maxf(0.0, m.fcd - dt)
+		m.x += (f.x - m.x) * minf(1.0, dt * 18.0)
+		m.y += (f.y - m.y) * minf(1.0, dt * 18.0)
+		# en la zona verde la flecha va más despacio: ~0,8 s para tocar
+		var verde := absf(f.a - Mundo.ang_flor(f)) < C.TOLFLOR
+		f.ph += dt * f.w * (0.4 if verde else 1.0)
+		f.a = C.AFLOR * sin(f.ph)
+		if inp.buf > 0.0 and m.fcd <= 0.0:
+			disparar_flor(f)
+	for f in w.flores:
+		f.sq = maxf(0.0, f.sq - dt)
+		if not is_same(f, m.flor):
+			f.ph += dt * f.w * 0.5
+			f.a = C.AFLOR * sin(f.ph)
 
 	if m.st == "cling":
 		var g = w.seg_at(m.side, m.y)
@@ -348,6 +436,12 @@ func paso(dt: float) -> void:
 				m.vx = -m.vx * 0.3
 		if m.st == "air" and inp.down:
 			agarrar()
+		if m.st == "air":
+			for f in w.flores:
+				# la flor aspira al mono que pasa por encima de su boca (si acaba de salir de ella, solo al caer)
+				if absf(m.x - f.x) < 50.0 and m.y > f.y - 300.0 and m.y < f.y + 90.0 and (not is_same(f, m.last_flor) or m.vy < 0.0):
+					tragar(f)
+					break
 		dt = dt0
 	if m.st == "dead":
 		return
@@ -397,9 +491,12 @@ func paso(dt: float) -> void:
 		elif d > 70.0:
 			a.nm = false
 
+	if _bichos(dte):
+		return
+
 	# Gruñón sube; si te alejas mucho pega un acelerón
 	var dist0: float = m.y - gor.y
-	gor.y += vel_gorila() * asist.f * (0.78 if dist0 < 140.0 else 1.0) * dt
+	gor.y += vel_gorila() * asist.f * (0.78 if dist0 < 140.0 else 1.0) * (0.7 if m.st == "flor" else 1.0) * dt
 	var lim: float = m.y - C.GAP
 	if gor.y < lim:
 		gor.y += (lim - gor.y) * minf(1.0, dt * 1.6)
@@ -441,3 +538,111 @@ func estrellas() -> int:
 	if run.muertes == 0:
 		n += 1
 	return n
+
+
+## Serpientes, cocos, arañas y tucanes. Devuelve true si Tico ha caído.
+func _bichos(dte: float) -> bool:
+	# serpientes que bajan por el tronco: al despertar se sacuden y sisean antes de bajar
+	for sn in w.snakes:
+		if not sn.on and m.y > sn.y - 520.0:
+			sn.on = true
+			sn.prep = C.AVISO_SERPIENTE
+			ev.emit("sisea", {"y": sn.y, "s": sn.s})
+		if sn.prep > 0.0:
+			sn.prep -= dte
+		elif sn.on:
+			sn.y -= sn.sp * dte * sn.baja
+			if sn.y < sn.top - 190.0:
+				sn.baja = -1.0
+			elif sn.y > sn.top:
+				sn.baja = 1.0
+		sn.t += dte
+		if absf(m.x - C.lane(sn.s)) < 18.0 and absf(m.y - sn.y) < C.R + 14.0:
+			golpe("serpiente")
+			if m.st == "dead":
+				return true
+		elif absf(m.x - C.lane(sn.s)) < 22.0 and absf(m.y - sn.y) < C.R + 60.0 and not sn.nm and m.st != "cling":
+			sn.nm = true
+			ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡UF!", "c": Color.WHITE})
+	# lluvia de cocos: avisan en tu árbol y caen
+	var en_zona := false
+	for z in w.zones:
+		if m.y < z.y0 or m.y > z.y1:
+			continue
+		en_zona = true
+		# al final de la lluvia ya no se avisa: no caen cocos sobre el tramo siguiente
+		if m.y > z.y1 - 120.0:
+			continue
+		z.t -= dte
+		if z.t <= 0.0:
+			z.t = z.per
+			var s: String
+			if m.st == "cling":
+				s = m.side if w.r() < 0.7 else C.otro(m.side)
+			else:
+				s = "L" if w.r() < 0.5 else "R"
+			var k := {"x": C.lane(s) + (w.r() - 0.5) * 10.0, "t": C.AVISO_COCOS}
+			w.warn.append(k)
+			ev.emit("aviso_coco", {"x": k.x})
+	if not en_zona:
+		w.warn.clear()
+	for i in range(w.warn.size() - 1, -1, -1):
+		var k: Dictionary = w.warn[i]
+		k.t -= dte
+		if k.t <= 0.0:
+			w.nuts.append({"x": k.x, "y": m.y + 450.0, "vy": -220.0, "rot": 0.0})
+			w.warn.remove_at(i)
+			ev.emit("coco_cae", {})
+	for i in range(w.nuts.size() - 1, -1, -1):
+		var n: Dictionary = w.nuts[i]
+		n.vy -= C.G * 0.45 * dte
+		n.y += n.vy * dte
+		n.rot += dte * 8.0
+		if Vector2(n.x - m.x, n.y - m.y).length() < C.R + 10.0:
+			w.nuts.remove_at(i)
+			golpe("coco")
+			if m.st == "dead":
+				return true
+			continue
+		if n.y < gor.y - 300.0:
+			w.nuts.remove_at(i)
+	# arañas: se paran arriba y abajo; solo cruzan el paso un momento
+	for a in w.spiders:
+		a.ph += dte * a.sp
+		a.y = a.y0 + a.amp * vaiven(a.ph)
+		var d := Vector2(a.x - m.x, a.y - m.y).length()
+		if d < C.R + 9.0:
+			golpe("arana")
+			if m.st == "dead":
+				return true
+		elif d < C.R + 32.0 and not a.nm:
+			a.nm = true
+			ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡UF!", "c": Color.WHITE})
+		elif d > 70.0:
+			a.nm = false
+	# tucanes: flecha roja de aviso y cruzan toda la selva
+	for b in w.birds:
+		if b.st == 0 and m.y > b.y - 300.0:
+			b.st = 1
+			b.t = C.AVISO_TUCANES
+			ev.emit("aviso_tucan", {"y": b.y, "dir": b.dir})
+		elif b.st == 1:
+			b.t -= dte
+			if b.t <= 0.0:
+				b.st = 2
+				b.x = -40.0 if b.dir > 0.0 else C.W + 40.0
+				ev.emit("tucan", {})
+		elif b.st == 2:
+			b.x += b.dir * b.sp * dte
+			if b.x < -80.0 or b.x > C.W + 80.0:
+				b.st = 3
+				continue
+			var d := Vector2(b.x - m.x, b.y - m.y).length()
+			if d < C.R + 14.0:
+				golpe("tucan")
+				if m.st == "dead":
+					return true
+			elif d < C.R + 40.0 and not b.nm:
+				b.nm = true
+				ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡POR POCO!", "c": Color.WHITE})
+	return false

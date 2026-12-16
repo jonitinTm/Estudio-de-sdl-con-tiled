@@ -4,13 +4,27 @@ extends Node3D
 ## Lee el estado de la simulación (Sim) y lo dibuja; no cambia nada del juego.
 
 const TRONCO_R := 0.85
-const HOJAS := [Color("#3f9a32"), Color("#57b83a"), Color("#2f7d2a"), Color("#74c947")]
+## Ambiente de cada mundo: mundo 1 de día; mundo 2, la selva profunda al atardecer
+const TEMAS := [
+	{"cielo": ["#1479a6", "#8fd3b0", "#8fcf9a", "#2d6b3a"], "niebla": ["#5fa585", "#c9b070"], "sol": ["#fff1cf", "#ffd28a"],
+		"sol_rot": Vector3(-38, -32, 0), "hojas": ["#3f9a32", "#57b83a", "#2f7d2a", "#74c947"],
+		"capas": [["#3a2414", "#1f6a26"], ["#2c3f2a", "#2a7a3a"], ["#36584a", "#468a5e"]], "polen": "#fff7a8", "flores": false},
+	{"cielo": ["#2b1f5c", "#ff9a5a", "#d08a6a", "#3a2a40"], "niebla": ["#6f5a80", "#d98a66"], "sol": ["#ffc08a", "#ff8a5a"],
+		"sol_rot": Vector3(-22, -50, 0), "hojas": ["#2a7a5a", "#3d9a62", "#1f5f48", "#57b070"],
+		"capas": [["#2a1a12", "#1d5a3a"], ["#2a2a3a", "#2f6a50"], ["#40384f", "#5a6f7a"]], "polen": "#c8ff6a", "flores": true},
+]
+var HOJAS: Array = []
+var tema: Dictionary = TEMAS[0]
 
 var cam: Camera3D
 var sol: DirectionalLight3D
 var env: Environment
 var mono: Mono3D
 var gorila: Gorila3D
+var jaguar: Jaguar3D
+var perseguidor: Node3D
+var bichos: Bichos3D
+var arriba := 0.0          # altura (m) del borde de arriba de la pantalla
 var nivel: Node3D           # todo lo del nivel actual (se borra al cambiar)
 var fondo: Node3D
 var monedas: Array = []      # MeshInstance3D por moneda (mismo índice que w.coins)
@@ -36,6 +50,11 @@ func _ready() -> void:
 	add_child(mono)
 	gorila = Gorila3D.new()
 	add_child(gorila)
+	jaguar = Jaguar3D.new()
+	add_child(jaguar)
+	perseguidor = gorila
+	bichos = Bichos3D.new()
+	add_child(bichos)
 	_malla_moneda = CylinderMesh.new()
 	_malla_moneda.top_radius = 0.25
 	_malla_moneda.bottom_radius = 0.25
@@ -102,7 +121,12 @@ func _entorno() -> void:
 	pm.height = 0.06
 	pm.radial_segments = 4
 	pm.rings = 2
-	pm.material = Arte.mat(Color("#fff7a8"), 1.0, 2.5)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color("#fff7a8")
+	pmat.emission_enabled = true
+	pmat.emission = Color("#fff7a8")
+	pmat.emission_energy_multiplier = 2.5
+	pm.material = pmat
 	polen.mesh = pm
 	polen.position = Vector3(0, 0, -1)
 	cam.add_child(polen)
@@ -125,6 +149,11 @@ func construir(w: Mundo) -> void:
 	carteles.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = w.lvl * 31 + 5
+	_tema(C.mundo_de(w.lvl))
+	perseguidor = jaguar if C.bicho(w.lvl) == "jaguar" else gorila
+	gorila.visible = perseguidor == gorila
+	jaguar.visible = perseguidor == jaguar
+	bichos.construir(w)
 	for s in ["L", "R"]:
 		for g in w.walls[s]:
 			_tronco(s, g.y0, g.y1, w, rng)
@@ -163,6 +192,22 @@ func construir(w: Mundo) -> void:
 	cam_y = 3.0
 	cam_x = 0.0
 	zoom = 1.0
+
+
+func _tema(i: int) -> void:
+	tema = TEMAS[i]
+	HOJAS = tema.hojas.map(func(c): return Color(c))
+	var sm := env.sky.sky_material as ProceduralSkyMaterial
+	sm.sky_top_color = Color(tema.cielo[0])
+	sm.sky_horizon_color = Color(tema.cielo[1])
+	sm.ground_horizon_color = Color(tema.cielo[2])
+	sm.ground_bottom_color = Color(tema.cielo[3])
+	sol.rotation_degrees = tema.sol_rot
+	sol.light_color = Color(tema.sol[0])
+	env.fog_light_color = Color(tema.niebla[0])
+	(polen.mesh.material as StandardMaterial3D).albedo_color = Color(tema.polen)
+	(polen.mesh.material as StandardMaterial3D).emission = Color(tema.polen)
+	polen.amount = 46 if i == 0 else 70
 
 
 func _x_tronco(s: String) -> float:
@@ -364,9 +409,9 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 	fondo = Node3D.new()
 	add_child(fondo)
 	var capas := [
-		{"z": -3.6, "sep": 2.2, "r": Vector2(0.3, 0.55), "tronco": Color("#3a2414"), "hoja": Color("#1f6a26"), "ancho": 9.0},
-		{"z": -10.0, "sep": 2.6, "r": Vector2(0.5, 0.9), "tronco": Color("#2c3f2a"), "hoja": Color("#2a7a3a"), "ancho": 16.0},
-		{"z": -24.0, "sep": 3.2, "r": Vector2(0.9, 1.6), "tronco": Color("#36584a"), "hoja": Color("#468a5e"), "ancho": 30.0},
+		{"z": -3.6, "sep": 2.2, "r": Vector2(0.3, 0.55), "tronco": Color(tema.capas[0][0]), "hoja": Color(tema.capas[0][1]), "ancho": 9.0},
+		{"z": -10.0, "sep": 2.6, "r": Vector2(0.5, 0.9), "tronco": Color(tema.capas[1][0]), "hoja": Color(tema.capas[1][1]), "ancho": 16.0},
+		{"z": -24.0, "sep": 3.2, "r": Vector2(0.9, 1.6), "tronco": Color(tema.capas[2][0]), "hoja": Color(tema.capas[2][1]), "ancho": 30.0},
 	]
 	for cp in capas:
 		var troncos := []
@@ -397,6 +442,26 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 		lianas_f.append(Transform3D(Basis().scaled(Vector3(0.05, rng.randf_range(4.0, 9.0), 0.05)), Vector3(x, y2, -2.2)))
 		y2 += rng.randf_range(2.0, 5.0)
 	fondo.add_child(_multi(CylinderMesh.new(), lianas_f, Color("#4f7f2a")))
+	# selva profunda: flores y setas que brillan en la penumbra
+	if tema.flores:
+		var brillos := []
+		var y4 := 0.0
+		while y4 < alto:
+			var x := rng.randf_range(3.6, 9.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+			var s := rng.randf_range(0.12, 0.3)
+			brillos.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(x, y4, rng.randf_range(-4.5, -1.5))))
+			y4 += rng.randf_range(0.6, 1.6)
+		var bm := SphereMesh.new()
+		bm.radial_segments = 8
+		bm.rings = 4
+		var mib := _multi(bm, brillos, Color("#ff7ad9"))
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.emission_enabled = true
+		mat.emission = Color("#ff6ad0")
+		mat.emission_energy_multiplier = 2.0
+		mib.material_override = mat
+		fondo.add_child(mib)
 	# rayos de sol entre las hojas
 	var rayo := QuadMesh.new()
 	rayo.size = Vector2(2.2, 30.0)
@@ -439,7 +504,7 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	var m := sim.m
 	var w := sim.w
 	mono.actualizar(m, t, dt)
-	gorila.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
+	perseguidor.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
 	# monedas: giran y se esconden al cogerlas
 	var cy_px := cam_y / C.K
 	for i in monedas.size():
@@ -495,6 +560,7 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 					avisos[k].scale = Vector3.ONE * pul * 1.6
 					k += 1
 	_camara(sim, dt, en_juego)
+	bichos.actualizar(sim, dt, arriba)
 	# al caer, la cámara se acerca: los carteles de ayuda se apartan para no tapar a Tico
 	var vis := clampf((zoom - 0.75) / 0.2, 0.0, 1.0)
 	for l in carteles:
@@ -524,13 +590,14 @@ func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
 	temblor = maxf(0.0, temblor - dt * 2.5)
 	var tb := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * temblor * 0.25
 	cam.position = Vector3(cam_x, cam_y - 1.1 * zoom, dist * zoom) + tb
+	arriba = cam_y + medio_alto * zoom
 	cam.look_at(Vector3(cam_x * 0.6, cam_y, 0) + tb, Vector3.UP)
 	# el sol y la sombra siguen a la cámara
 	sol.position = Vector3(0, cam_y, 0)
 	# al subir, la luz se hace más dorada (copa de los árboles)
 	var prog := clampf(m.y / maxf(sim.w.finish, 1.0), 0.0, 1.0)
-	env.fog_light_color = Color("#5fa585").lerp(Color("#c9b070"), prog)
-	sol.light_color = Color("#fff1cf").lerp(Color("#ffd28a"), prog)
+	env.fog_light_color = Color(tema.niebla[0]).lerp(Color(tema.niebla[1]), prog)
+	sol.light_color = Color(tema.sol[0]).lerp(Color(tema.sol[1]), prog)
 
 
 # ================= efectos =================
@@ -566,6 +633,15 @@ func efecto(tipo: String, d: Dictionary) -> void:
 			temblor = maxf(temblor, 0.6)
 		"pop":
 			flotar(d.s, C.p3(d.x, d.y, 0.8), d.c)
+		"traga":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 12, [Color("#ff8ad0"), Color(1, 0.5, 0.8, 0)], 3.0, 0.4, 0.08, 0.0)
+		"dispara":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 22, [Color("#ffd6f0"), Color("#ff5fa8")], 6.0, 0.6, 0.09)
+			temblor = maxf(temblor, 0.3 if d.perfecto else 0.15)
+		"escupe":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 8, [Color("#a6f26e"), Color(0.6, 0.9, 0.4, 0)], 2.0, 0.4, 0.07)
+		"tucan":
+			temblor = maxf(temblor, 0.15)
 
 
 func flotar(txt: String, pos: Vector3, col: Color, tam := 56) -> void:

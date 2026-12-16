@@ -264,31 +264,35 @@ func _centrado(l: Label) -> Label:
 func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> void:
 	en_juego(false)
 	var caja := _pantalla()
-	caja.add_child(_centrado(_label("MONO A LA FUGA", 58)))
+	caja.add_child(_centrado(_label("MONO A LA FUGA", 54)))
 	var sub := _centrado(_label("¡Ayuda a Tico a escapar de Gruñón!", 30))
 	sub.add_theme_color_override("font_color", Color("#fff6c2"))
 	caja.add_child(sub)
 	var mon := _centrado(_label("Monedas: %d" % monedas, 30))
 	caja.add_child(mon)
-	var rejilla := GridContainer.new()
-	rejilla.columns = 4
-	rejilla.add_theme_constant_override("h_separation", 14)
-	rejilla.add_theme_constant_override("v_separation", 18)
-	caja.add_child(rejilla)
-	for i in C.LEVELS.size():
-		var n := i + 1
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 4)
-		var b := _boton(str(n), AMARILLO if n <= desbloqueado else Color(0.55, 0.55, 0.55), 52)
-		b.custom_minimum_size = Vector2(110, 100)
-		b.disabled = n > desbloqueado
-		b.pressed.connect(func(): jugar.emit(n))
-		v.add_child(b)
-		var e := Estrellas.new()
-		e.n = estrellas.get(str(n), 0)
-		e.custom_minimum_size = Vector2(110, 32)
-		v.add_child(e)
-		rejilla.add_child(v)
+	for mi in C.MUNDOS.size():
+		var md: Dictionary = C.MUNDOS[mi]
+		var tit := _centrado(_label(md.n, 32))
+		tit.add_theme_color_override("font_color", Color("#ffd23f") if desbloqueado >= md.desde else Color(1, 1, 1, 0.5))
+		caja.add_child(tit)
+		var rejilla := GridContainer.new()
+		rejilla.columns = 4
+		rejilla.add_theme_constant_override("h_separation", 14)
+		rejilla.add_theme_constant_override("v_separation", 10)
+		caja.add_child(rejilla)
+		for n in range(md.desde, md.hasta + 1):
+			var v := VBoxContainer.new()
+			v.add_theme_constant_override("separation", 2)
+			var b := _boton(str(n), AMARILLO if n <= desbloqueado else Color(0.55, 0.55, 0.55), 46)
+			b.custom_minimum_size = Vector2(110, 86)
+			b.disabled = n > desbloqueado
+			b.pressed.connect(func(): jugar.emit(n))
+			v.add_child(b)
+			var e := Estrellas.new()
+			e.n = estrellas.get(str(n), 0)
+			e.custom_minimum_size = Vector2(110, 28)
+			v.add_child(e)
+			rejilla.add_child(v)
 	var sig := mini(desbloqueado, C.LEVELS.size())
 	var b2 := _boton("¡A JUGAR! (nivel %d)" % sig, Color("#7cf08c"), 52)
 	b2.custom_minimum_size = Vector2(0, 120)
@@ -296,10 +300,10 @@ func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> vo
 	caja.add_child(b2)
 
 
-func pantalla_caida(causa: String, hay_bandera: bool) -> void:
+func pantalla_caida(causa: String, hay_bandera: bool, nivel: int) -> void:
 	var caja := _pantalla()
-	var textos := {"gorila": "¡Gruñón te ha pillado!", "espinas": "¡Ay! Te pinchaste", "avispa": "¡Una avispa te picó!"}
-	caja.add_child(_centrado(_label(textos.get(causa, "¡Ay!"), 56)))
+	var txt: String = C.PERS[C.bicho(nivel)].pilla if causa == "gorila" else C.CAUSAS.get(causa, "¡Ay!")
+	caja.add_child(_centrado(_label(txt, 52)))
 	var b := _boton("¡OTRA VEZ!" + (" (desde la bandera)" if hay_bandera else ""), Color("#7cf08c"), 46)
 	b.custom_minimum_size = Vector2(560, 130)
 	b.pressed.connect(func(): seguir.emit())
@@ -336,7 +340,7 @@ func pantalla_victoria(nivel: int, estrellas: int, monedas: int, total: int, hay
 		b.pressed.connect(func(): jugar.emit(nivel + 1))
 		caja.add_child(b)
 	else:
-		caja.add_child(_centrado(_label("¡Has terminado el mundo 1!", 40)))
+		caja.add_child(_centrado(_label("¡Has terminado todos los mundos!", 40)))
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 18)
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER

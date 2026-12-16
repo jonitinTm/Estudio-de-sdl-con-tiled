@@ -11,6 +11,13 @@ var coins: Array = []
 var hooks: Array = []
 var setas: Array = []
 var wasps: Array = []
+var snakes: Array = []
+var spiders: Array = []
+var birds: Array = []
+var zones: Array = []       # zonas de lluvia de cocos
+var flores: Array = []
+var warn: Array = []        # avisos de coco (durante la partida)
+var nuts: Array = []        # cocos cayendo
 var chunks: Array = []      # [y, alto, tipo, midx, midy]
 var cps: Array = []         # banderas
 var texts: Array = []
@@ -118,7 +125,10 @@ func escalera(y: float, n: int, cruce: Callable, pinchos_abajo := 0.0) -> float:
 	return tp + sube + 200.0 - y
 
 
-func guardia(cy: float, d: float) -> void:
+func guardia(cy: float, d: float, k := "wasps") -> void:
+	if k == "spiders":
+		spiders.append({"x": C.W / 2.0, "y0": cy, "amp": 45.0 + minf(d * 2.0, 25.0), "sp": 1.2 + d * 0.03, "ph": r() * 6.0, "y": cy, "nm": false})
+		return
 	var sp := (47.0 + d * 3.7) * (-1.0 if r() < 0.5 else 1.0)
 	wasps.append({"x": C.CL + 34.0 + r() * (C.CR - C.CL - 68.0), "y": cy - 20.0, "x0": C.CL + 34.0, "x1": C.CR - 34.0,
 		"sp": sp, "ph": r() * 6.0, "pausa": 0.0, "tt": 0.0, "cy": cy - 20.0, "nm": false})
@@ -239,7 +249,114 @@ func ch_boing(y: float, d: float) -> float:
 
 
 func ch_wasps(y: float, d: float) -> float:
-	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, _i): guardia(cy, d))
+	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, i): guardia(cy, d, "spiders" if i % 2 == 1 and d >= 10 else "wasps"))
+
+
+# arañas que suben y bajan en mitad del paso obligado
+func ch_spiders(y: float, d: float) -> float:
+	return escalera(y, 2 + (1 if d > 12 else 0), func(cy, _s, _i): guardia(cy, d, "spiders"))
+
+
+# pinchos abajo de cada tronco (salta desde lo más alto) y una avispa justo en ese salto
+func ch_mix(y: float, d: float) -> float:
+	var cruce := func(cy: float, _s: String, i: int) -> void:
+		wasps.append({"x": C.W / 2.0, "y": cy - 10.0, "x0": C.CL + 34.0, "x1": C.CR - 34.0, "sp": (34.0 + d * 1.9) * (-1.0 if i % 2 == 1 else 1.0),
+			"ph": 0.0, "pausa": 0.0, "tt": 0.0, "cy": cy - 10.0, "nm": false})
+	return escalera(y, 2 + (1 if d > 12 else 0), cruce, 34.0)
+
+
+# serpientes que bajan un tramo de su tronco y vuelven a subir: nunca tapan los dos árboles
+func ch_snake(y: float, d: float) -> float:
+	var n := 2 + (1 if d > 8 else 0)
+	var sep := 540.0
+	var h := 260.0 + n * sep
+	both(y, y + h)
+	var s := "L" if r() < 0.5 else "R"
+	for i in n:
+		var tp := y + 380.0 + i * sep
+		snakes.append({"s": s, "y": tp, "top": tp, "baja": 1.0, "sp": 34.0 + d * 2.0, "on": false, "prep": 0.0, "t": 0.0, "nm": false})
+		coin(C.lane(C.otro(s)), tp - 200.0)
+		coin(C.lane(C.otro(s)), tp - 166.0)
+		s = C.otro(s)
+	return h
+
+
+# cocos que caen sobre el árbol en el que estás: cambia de árbol
+func ch_nuts(y: float, d: float) -> float:
+	var h := 620.0
+	both(y, y + h)
+	zones.append({"y0": y + 40.0, "y1": y + h - 60.0, "per": maxf(0.6, 1.3 - d * 0.04), "t": 0.6})
+	for i in 5:
+		coin(C.lane("L" if i % 2 == 1 else "R"), y + 100.0 + i * 100.0)
+	return h
+
+
+# tucanes que cruzan toda la selva: avisan con una flecha
+func ch_birds(y: float, d: float) -> float:
+	var n := 2 + (1 if d > 10 else 0)
+	var sep := 330.0
+	var h := 240.0 + n * sep
+	both(y, y + h)
+	for i in n:
+		birds.append({"y": y + 240.0 + i * sep, "dir": 1.0 if r() < 0.5 else -1.0, "x": -60.0, "st": 0, "t": 0.0, "sp": 450.0 + d * 8.0, "nm": false})
+		coin(C.lane("L" if i % 2 == 1 else "R"), y + 370.0 + i * sep)
+	return h
+
+
+# ---------- flor cañón ----------
+## velocidad exacta para que el disparo llegue a la siguiente flor o al árbol
+static func tiro_flor(f: Dictionary) -> Vector2:
+	var tx: float = f.sig.x if f.sig != null else f.tx
+	var ty: float = f.sig.y if f.sig != null else f.ty
+	var t := 0.5
+	return Vector2((tx - f.x) / t, (ty - f.y + C.G / 2.0 * t * t) / t)
+
+
+static func ang_flor(f: Dictionary) -> float:
+	var v := tiro_flor(f)
+	return atan2(v.x, v.y)
+
+
+# un claro enorme sin lianas: la flor te traga y te dispara. Toca cuando la flecha se ponga verde
+func ch_flor(y: float, d: float) -> float:
+	var n := 3 if d >= 12 else (2 if d >= 5 else 1)
+	var s := "L" if r() < 0.5 else "R"
+	both(y, y + 60.0)
+	var T := y + 420.0
+	add_wall(s, y, T)
+	for i in 4:
+		coin(C.lane(s), y + 160.0 + i * 40.0)
+	var fx := C.W / 2.0
+	var fy := T + 150.0
+	var dir := 1.0 if s == "L" else -1.0
+	var prev = null
+	var nuevas := []
+	for i in n:
+		var f := {"x": fx, "y": fy, "ph": r() * 6.0, "w": 1.3 + minf(d, 18.0) * 0.025, "a": 0.0, "sq": 0.0, "sig": null, "tx": 0.0, "ty": 0.0}
+		if prev != null:
+			prev.sig = f
+		flores.append(f)
+		nuevas.append(f)
+		prev = f
+		if i < n - 1:
+			fx = C.W / 2.0 + dir * 72.0
+			fy += 300.0
+			dir = -dir
+	# la última flor dispara al árbol contrario a donde está
+	var ts := "L" if prev.x > C.W / 2.0 + 1.0 else ("R" if prev.x < C.W / 2.0 - 1.0 else C.otro(s))
+	var tp: float = prev.y + 220.0
+	prev.tx = C.lane(ts)
+	prev.ty = prev.y + 300.0
+	# monedas que dibujan cada disparo bueno: enseñan hacia dónde apuntar
+	for f in nuevas:
+		var v := tiro_flor(f)
+		var tt: float = ((f.sig.x if f.sig != null else f.tx) - f.x) / v.x
+		for k in range(1, 5):
+			var t := tt * k / 5.0
+			coin(f.x + v.x * t, f.y + v.y * t - C.G / 2.0 * t * t)
+	mid = {"x": nuevas[0].x, "y": nuevas[0].y + 120.0}
+	both(tp, tp + 320.0)
+	return tp + 320.0 - y
 
 
 # ---------- plan del nivel (con el validador de composición) ----------
@@ -270,6 +387,12 @@ static func plan(l: int) -> Array:
 			return false
 		if variado and t != nuevo and (n >= 5 or n + 1 > maxi(3, ceili(total * 0.6 * 0.25))):
 			return false
+		if t == "flor":
+			if n >= (2 if l <= 12 else 3):
+				return false
+			var i := h.rfind("flor")
+			if i >= 0 and h.size() - i < 3:
+				return false
 		return true
 	var mezcla := func(a: Array) -> Array:
 		var b := []
@@ -286,7 +409,7 @@ static func plan(l: int) -> Array:
 		if out[-1][0] != "basic":
 			out.append(["basic", d, false])
 	var peligro := func(d: int, con_nuevo: bool) -> void:
-		if estado.seguidos >= 3:
+		if estado.seguidos >= (4 if l >= 8 else 3):
 			tranquilo.call(d)
 			estado.seguidos = 0
 			return
@@ -305,7 +428,7 @@ static func plan(l: int) -> Array:
 			return
 		if t == "":
 			for c in usa:
-				if c != out[-1][0]:
+				if c != out[-1][0] and c != "flor":
 					t = c
 					break
 			if t == "":
@@ -322,7 +445,7 @@ static func plan(l: int) -> Array:
 	var prac := (mezcla.call(usa) as Array).filter(func(t): return t != nuevo)
 	var tf := ""
 	for t in prac:
-		if vale.call(t):
+		if t != "flor" and vale.call(t):
 			tf = t
 			break
 	if tf == "":

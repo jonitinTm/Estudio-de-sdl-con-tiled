@@ -71,7 +71,11 @@ func empezar(n: int) -> void:
 	lento = 0.0
 	hud.cerrar()
 	hud.en_juego(true, "Nivel %d" % n)
-	hud.anunciar("NIVEL %d" % n, Hud.AMARILLO, C.LEVELS[n - 1].n)
+	var md: Dictionary = C.MUNDOS[C.mundo_de(n)]
+	if n == md.desde:
+		hud.anunciar(md.n.split(":")[0].to_upper(), Hud.AMARILLO, "¡Te persigue %s!" % C.PERS[md.bicho].n)
+	else:
+		hud.anunciar("NIVEL %d" % n, Hud.AMARILLO, C.LEVELS[n - 1].n)
 	son.musica_on(true)
 
 
@@ -154,6 +158,20 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			son.tocar("ruge")
 		"pop":
 			son.tocar("pop", 1.2)
+		"traga":
+			son.tocar("traga")
+		"dispara":
+			son.tocar("dispara", 1.2 if d.perfecto else 1.0)
+		"escupe":
+			son.tocar("escupe")
+		"sisea":
+			son.tocar("sisea")
+		"aviso_coco", "aviso_tucan":
+			son.tocar("aviso")
+		"coco_cae":
+			son.tocar("coco")
+		"tucan":
+			son.tocar("tucan")
 		"bandera":
 			son.tocar("bandera")
 			hud.anunciar("¡BANDERA!", Color("#7dff8a"), "Si caes, sigues desde aquí")
@@ -168,7 +186,7 @@ func _evento(tipo: String, d: Dictionary) -> void:
 					if bot:
 						_seguir()
 					else:
-						hud.pantalla_caida(causa, sim.cp != null))
+						hud.pantalla_caida(causa, sim.cp != null, nivel))
 		"gana":
 			son.tocar("gana")
 			estado = "victoria"

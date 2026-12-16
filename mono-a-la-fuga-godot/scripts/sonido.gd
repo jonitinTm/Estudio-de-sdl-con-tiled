@@ -27,6 +27,13 @@ func _ready() -> void:
 	_sons.gana = _arpegio([523.0, 659.0, 784.0, 1046.0, 1318.0], 0.11, 0.18)
 	_sons.pop = _tono([880.0, 1320.0], 0.12, "cuadrada", 0.1)
 	_sons.boton = _tono([600.0, 900.0], 0.06, "triangulo", 0.3)
+	_sons.traga = _tono([300.0, 150.0], 0.15, "seno", 0.5)
+	_sons.dispara = _tono([260.0, 1160.0], 0.25, "sierra", 0.2)
+	_sons.escupe = _tono([160.0, 100.0], 0.2, "cuadrada", 0.18)
+	_sons.sisea = _tono([2400.0, 1500.0], 0.35, "ruido", 0.12, true)
+	_sons.aviso = _arpegio([900.0, 900.0], 0.08, 0.12)
+	_sons.coco = _tono([330.0, 210.0], 0.1, "triangulo", 0.3)
+	_sons.tucan = _tono([1400.0, 500.0], 0.25, "sierra", 0.15)
 	musica = AudioStreamPlayer.new()
 	musica.stream = _cancion()
 	musica.volume_db = -9.0
