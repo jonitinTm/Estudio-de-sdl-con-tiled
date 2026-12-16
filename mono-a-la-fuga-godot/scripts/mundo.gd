@@ -18,6 +18,10 @@ var zones: Array = []       # zonas de lluvia de cocos
 var flores: Array = []
 var warn: Array = []        # avisos de coco (durante la partida)
 var nuts: Array = []        # cocos cayendo
+var bombas: Array = []      # jefes: cocos bomba que Tico lanza al jefe
+var tiros: Array = []       # jefes: cocos bomba volando hacia el jefe
+var avisos_r: Array = []    # jefes: franjas rojas antes de cada roca
+var rocas: Array = []       # jefes: rocas que suben por un carril
 var chunks: Array = []      # [y, alto, tipo, midx, midy]
 var cps: Array = []         # banderas
 var texts: Array = []
@@ -471,7 +475,7 @@ static func plan(l: int) -> Array:
 
 func add_chunk(type: String, d: float) -> void:
 	var y := top
-	if not seen.has(type) and C.INTRO.has(type) and C.LEVELS[lvl - 1].nuevo == type:
+	if not seen.has(type) and C.INTRO.has(type) and lvl <= C.LEVELS.size() and C.LEVELS[lvl - 1].nuevo == type:
 		texto(y + 40.0, C.INTRO[type])
 	tuto = lvl == 1 and type == "gap" and not seen.has("gap")
 	seen[type] = true
@@ -482,7 +486,40 @@ func add_chunk(type: String, d: float) -> void:
 	top += h
 
 
+## Pelea contra un jefe: tramos de lo aprendido en su mundo, con un coco bomba en cada tramo.
+## Al final, un tronco largo con cocos bomba en los dos árboles: nadie se queda sin tirar.
+static func jefe(nivel: int) -> Mundo:
+	var J: Dictionary = C.JEFES[nivel]
+	var w := Mundo.new()
+	w.lvl = nivel
+	w.rng.seed = nivel * 7919 + 513
+	w.both(-900.0, 260.0)
+	for i in 3:
+		w.coin(C.CL, 110.0 + i * 34.0)
+	w.texto(330.0, "Coge los COCOS BOMBA\ny se los lanzas")
+	w.add_chunk("basic", J.lvl)
+	var pool: Array = J.pool
+	for i in 12:
+		for t in [pool[int(w.r() * pool.size()) % pool.size()], "basic"]:
+			w.add_chunk(t, J.lvl)
+			# el coco bomba va en el tronco de los descansos, donde empiezan las monedas: se coge trepando
+			if t == "basic":
+				var c: Array = w.chunks[-1]
+				var s: String = "L" if c[3] > C.W / 2.0 else "R"
+				w.bombas.append({"x": C.lane(s), "y": c[0] + 20.0, "got": false})
+	var y0 := w.top
+	w.both(y0, y0 + 1100.0)
+	for k in 3:
+		for s in ["L", "R"]:
+			w.bombas.append({"x": C.lane(s), "y": y0 + 140.0 + k * 200.0, "got": false})
+	w.finish = y0 + 900.0
+	w.top += 1100.0
+	return w
+
+
 static func nuevo(nivel: int) -> Mundo:
+	if C.es_jefe(nivel):
+		return jefe(nivel)
 	var w := Mundo.new()
 	w.lvl = nivel
 	w.rng.seed = nivel * 7919 + 13

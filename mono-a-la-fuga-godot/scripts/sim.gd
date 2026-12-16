@@ -20,9 +20,13 @@ func empezar(nivel: int) -> void:
 	m = {"x": C.CL, "y": 0.0, "vx": 0.0, "vy": 0.0, "st": "cling", "side": "L", "hook": null, "L": 0.0,
 		"cd": 0.0, "inv": 0.0, "last_hook": null, "solt_t": -9.0, "face": 1.0, "sx": 1.0, "sy": 1.0, "flip": 0.0,
 		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null}
-	gor = {"y": -C.GAP, "roar": 0.0, "near": false}
+	gor = {"y": -C.GAP, "roar": 0.0, "near": false, "hp": 0, "hpmax": 0, "stun": 0.0, "kb": 0.0, "lanza": 0.0}
 	run = {"lvl": nivel, "coins": 0, "t": 0.0, "max": 0.0, "cause": "", "combo": 0, "combo_t": 0.0,
-		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false}
+		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false,
+		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0}
+	if run.jefe:
+		gor.hp = C.JEFES[nivel].hp
+		gor.hpmax = gor.hp
 	inp = {"down": false, "buf": 0.0}
 	cp = null
 	_ayuda_volver()
@@ -47,9 +51,13 @@ func _foto() -> Dictionary:
 
 func desde_bandera() -> void:
 	if cp == null:
+		# contra un jefe se sigue con los golpes ya dados: no hay que repetir todo el combate
 		var muertes: int = run.muertes
+		var hp: int = gor.hp
 		empezar(run.lvl)
 		run.muertes = muertes
+		if run.jefe:
+			gor.hp = hp
 		return
 	m = cp.m.duplicate()
 	gor = cp.gor.duplicate()
@@ -321,7 +329,8 @@ static func vaiven(ph: float) -> float:
 
 
 func vel_gorila() -> float:
-	return 125.0 + run.lvl * 3.0 + minf(20.0, run.t * 0.35)
+	var lv: int = C.JEFES[run.lvl].lvl if run.jefe else run.lvl
+	return 125.0 + lv * 3.0 + minf(20.0, run.t * 0.35)
 
 
 # ---------- un paso de simulación ----------
@@ -493,12 +502,17 @@ func paso(dt: float) -> void:
 
 	if _bichos(dte):
 		return
+	if run.jefe:
+		if _jefe(dt):
+			return
+		if run.ko > 0.0:
+			return
 
 	# Gruñón sube; si te alejas mucho pega un acelerón
 	var dist0: float = m.y - gor.y
 	gor.y += vel_gorila() * asist.f * (0.78 if dist0 < 140.0 else 1.0) * (0.7 if m.st == "flor" else 1.0) * dt
 	var lim: float = m.y - C.GAP
-	if gor.y < lim:
+	if gor.y < lim and gor.stun <= 0.0:
 		gor.y += (lim - gor.y) * minf(1.0, dt * 1.6)
 	var dist: float = m.y - gor.y
 	if dist < 150.0 and not gor.near:
@@ -645,4 +659,112 @@ func _bichos(dte: float) -> bool:
 			elif d < C.R + 40.0 and not b.nm:
 				b.nm = true
 				ev.emit("pop", {"x": m.x, "y": m.y + 30.0, "s": "¡POR POCO!", "c": Color.WHITE})
+	return false
+
+
+# ================= jefes =================
+func fase_jefe() -> int:
+	return clampi(gor.hpmax - gor.hp, 0, 2)
+
+
+## ¿Puede Tico esquivar una roca en su carril? El otro árbol tiene que estar libre.
+func _esquivable(s: String, mas := 0.0) -> bool:
+	var otro := C.otro(s)
+	for dy in [120.0, 170.0, 220.0, 270.0, 320.0 + mas]:
+		if w.seg_at(otro, m.y + dy) == null or w.thorn_at(otro, m.y + dy):
+			return false
+	return true
+
+
+## Cocos bomba, rocas y K.O. Devuelve true si Tico ha caído.
+func _jefe(dt: float) -> bool:
+	var J: Dictionary = C.JEFES[run.lvl]
+	gor.stun = maxf(0.0, gor.stun - dt)
+	gor.lanza = maxf(0.0, gor.lanza - dt)
+	if gor.kb > 0.0:
+		var k := minf(gor.kb, 1100.0 * dt)
+		gor.y -= k
+		gor.kb -= k
+	# K.O.: el jefe cae y ganas
+	if run.ko > 0.0:
+		run.ko -= dt
+		gor.y -= 240.0 * dt
+		m.inv = 1.0
+		if run.ko <= 0.0:
+			run.won = true
+			ev.emit("gana", {})
+		return false
+	# cocos bomba: Tico los coge al pasar y los lanza solo
+	for b in w.bombas:
+		if b.got or absf(b.y - m.y) > 60.0:
+			continue
+		if Vector2(b.x - m.x, b.y - m.y).length() < C.R + 18.0:
+			b.got = true
+			w.tiros.append({"x0": m.x, "y0": m.y, "x": m.x, "y": m.y, "t": 0.0})
+			m.sx = 1.3
+			m.sy = 0.75
+			ev.emit("toma", {"x": m.x, "y": m.y})
+	for i in range(w.tiros.size() - 1, -1, -1):
+		var tr: Dictionary = w.tiros[i]
+		tr.t += dt / 0.5
+		var k := minf(1.0, tr.t)
+		var tx := C.W / 2.0
+		var ty: float = gor.y - 85.0
+		tr.x = tr.x0 + (tx - tr.x0) * k
+		tr.y = tr.y0 + (ty - tr.y0) * k + sin(k * PI) * 140.0
+		if tr.t >= 1.0:
+			w.tiros.remove_at(i)
+			if gor.hp <= 0:
+				continue
+			gor.hp -= 1
+			gor.stun = 1.8
+			gor.kb = 260.0
+			gor.roar = 1.0
+			w.avisos_r.clear()
+			ev.emit("bonk", {"x": tx, "y": ty, "hp": gor.hp})
+			if gor.hp <= 0:
+				run.ko = 2.2
+				w.rocas.clear()
+				ev.emit("ko", {"x": tx, "y": ty})
+				return false
+			run.atk = maxf(run.atk, 1.2)
+	# ataque: con el aviso rojo, una roca sube por un carril
+	if gor.stun <= 0.0 and m.st != "dead":
+		run.atk -= dt
+		if run.atk <= 0.0:
+			var F: Dictionary = J.fases[fase_jefe()]
+			var s1 := ""
+			if m.st == "cling":
+				s1 = m.side if _esquivable(m.side) else ""
+			if s1 == "":
+				run.atk = 0.4
+			else:
+				run.atk = F.per
+				w.avisos_r.append({"x": C.lane(s1), "t": C.AVISO_ROCA, "t0": C.AVISO_ROCA})
+				# la segunda roca va al otro árbol: solo si al volver al primero no hay pinchos
+				if F.doble and _esquivable(C.otro(s1), 250.0):
+					var t2 := C.AVISO_ROCA + 1.0
+					w.avisos_r.append({"x": C.lane(C.otro(s1)), "t": t2, "t0": t2})
+				gor.roar = 0.5
+				gor.lanza = 0.6
+				ev.emit("aviso_roca", {})
+	for i in range(w.avisos_r.size() - 1, -1, -1):
+		var a: Dictionary = w.avisos_r[i]
+		a.t -= dt
+		if a.t <= 0.0:
+			w.avisos_r.remove_at(i)
+			w.rocas.append({"x": a.x, "y": gor.y + 20.0, "vy": C.ROCA_VY, "rot": 0.0})
+			gor.lanza = 0.35
+			ev.emit("roca", {"x": a.x, "y": gor.y + 20.0})
+	for i in range(w.rocas.size() - 1, -1, -1):
+		var r: Dictionary = w.rocas[i]
+		r.y += r.vy * dt
+		r.rot += dt * 10.0
+		if r.y > m.y + 900.0:
+			w.rocas.remove_at(i)
+			continue
+		if absf(r.x - m.x) < 22.0 and absf(r.y - m.y) < 26.0:
+			golpe("roca")
+			if m.st == "dead":
+				return true
 	return false

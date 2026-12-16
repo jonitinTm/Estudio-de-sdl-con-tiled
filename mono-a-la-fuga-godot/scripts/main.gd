@@ -16,7 +16,7 @@ var hud: Hud
 var son: Sonido
 var bot: BotIA
 var estado := "menu"           # menu, juego, caida, victoria, pausa
-var guardado := {"estrellas": {}, "monedas": 0, "hasta": 1}
+var guardado := {"estrellas": {}, "monedas": 0, "prog": 0}   # prog: índice en C.ORDEN
 var lento := 0.0               # cámara lenta al caer
 var nivel := 1
 var args := {}
@@ -52,12 +52,21 @@ func _ready() -> void:
 func _menu() -> void:
 	son.tocar("boton")
 	estado = "menu"
-	# de fondo se ve el nivel siguiente, con Tico esperando
-	nivel = mini(int(guardado.hasta), C.LEVELS.size())
+	# de fondo se ve la etapa siguiente, con Tico esperando
+	nivel = _siguiente()
 	sim.empezar(nivel)
 	vista.construir(sim.w)
-	hud.pantalla_menu(guardado.estrellas, int(guardado.hasta), int(guardado.monedas))
+	hud.pantalla_menu(guardado.estrellas, int(guardado.prog), int(guardado.monedas), nivel)
 	son.musica_on(false)
+
+
+## La primera etapa abierta que aún no se ha ganado (o la última abierta)
+func _siguiente() -> int:
+	var prog := mini(int(guardado.prog), C.ORDEN.size() - 1)
+	for i in prog + 1:
+		if int(guardado.estrellas.get(str(C.ORDEN[i]), 0)) == 0:
+			return C.ORDEN[i]
+	return C.ORDEN[prog]
 
 
 func empezar(n: int) -> void:
@@ -70,9 +79,11 @@ func empezar(n: int) -> void:
 	estado = "juego"
 	lento = 0.0
 	hud.cerrar()
-	hud.en_juego(true, "Nivel %d" % n)
+	hud.en_juego(true, "¡Jefe!" if C.es_jefe(n) else "Nivel %d" % n)
 	var md: Dictionary = C.MUNDOS[C.mundo_de(n)]
-	if n == md.desde:
+	if C.es_jefe(n):
+		hud.anunciar("¡JEFE: %s!" % C.JEFES[n].n.to_upper(), Color("#ff8a9a"), "Coge cocos bomba: ¡dale %d veces!" % C.JEFES[n].hp)
+	elif n == md.desde:
 		hud.anunciar(md.n.split(":")[0].to_upper(), Hud.AMARILLO, "¡Te persigue %s!" % C.PERS[md.bicho].n)
 	else:
 		hud.anunciar("NIVEL %d" % n, Hud.AMARILLO, C.LEVELS[n - 1].n)
@@ -172,6 +183,23 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			son.tocar("coco")
 		"tucan":
 			son.tocar("tucan")
+		"toma":
+			son.tocar("toma")
+		"bonk":
+			son.tocar("bonk")
+			lento = 0.25
+			if d.hp > 0:
+				var txt := "¡Le quedan %d!" % d.hp if d.hp > 1 else "¡Solo uno más!"
+				hud.anunciar(["¡ZAS!", "¡BONK!", "¡TOING!"][d.hp % 3], Color("#ff9a2a"), txt + ("  ¡Se enfada!" if d.hp == 1 else ""))
+		"ko":
+			son.tocar("ko")
+			lento = 0.6
+			hud.anunciar("¡K.O.!", Hud.AMARILLO)
+		"aviso_roca":
+			son.tocar("aviso")
+			son.tocar("ruge", 1.3)
+		"roca":
+			son.tocar("roca")
 		"bandera":
 			son.tocar("bandera")
 			hud.anunciar("¡BANDERA!", Color("#7dff8a"), "Si caes, sigues desde aquí")
@@ -186,20 +214,24 @@ func _evento(tipo: String, d: Dictionary) -> void:
 					if bot:
 						_seguir()
 					else:
-						hud.pantalla_caida(causa, sim.cp != null, nivel))
+						var vida: int = sim.gor.hp if sim.run.jefe and sim.gor.hp < sim.gor.hpmax else -1
+						hud.pantalla_caida(causa, sim.cp != null, nivel, vida))
 		"gana":
 			son.tocar("gana")
 			estado = "victoria"
-			var est := sim.estrellas()
+			var est := 3 if sim.run.jefe else sim.estrellas()
 			var k := str(nivel)
 			guardado.estrellas[k] = maxi(int(guardado.estrellas.get(k, 0)), est)
 			guardado.monedas = int(guardado.monedas) + int(sim.run.coins)
-			guardado.hasta = maxi(int(guardado.hasta), mini(nivel + 1, C.LEVELS.size()))
+			var i := C.ORDEN.find(nivel)
+			var sig: int = C.ORDEN[i + 1] if i + 1 < C.ORDEN.size() else 0
+			guardado.prog = maxi(int(guardado.prog), mini(i + 1, C.ORDEN.size() - 1))
 			_guardar()
-			hud.anunciar("¡META!", Hud.AMARILLO)
+			if not sim.run.jefe:
+				hud.anunciar("¡META!", Hud.AMARILLO)
 			get_tree().create_timer(1.4).timeout.connect(func():
 				if estado == "victoria":
-					hud.pantalla_victoria(nivel, est, int(sim.run.coins), sim.w.total, nivel < C.LEVELS.size()))
+					hud.pantalla_victoria(nivel, est, int(sim.run.coins), sim.w.total, sig))
 
 
 # ---------- guardado ----------
@@ -211,6 +243,10 @@ func _cargar() -> void:
 	if d is Dictionary:
 		for k in d:
 			guardado[k] = d[k]
+	# partidas guardadas antes de los jefes: "hasta" era el último nivel abierto
+	if not guardado.has("prog") or (guardado.has("hasta") and int(guardado.prog) == 0):
+		guardado.prog = maxi(0, C.ORDEN.find(int(guardado.get("hasta", 1))))
+	guardado.erase("hasta")
 
 
 func _guardar() -> void:

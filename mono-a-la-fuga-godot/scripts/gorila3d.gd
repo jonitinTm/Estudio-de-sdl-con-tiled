@@ -12,6 +12,9 @@ var brazo_i: Node3D
 var brazo_d: Node3D
 var boca: MeshInstance3D
 var luz: OmniLight3D
+var estrellas: Node3D       # jefe: estrellitas de mareo
+var roca_mano: MeshInstance3D
+var vapor: CPUParticles3D   # jefe: humo de enfado por las orejas
 var _t := 0.0
 
 
@@ -57,6 +60,39 @@ func _ready() -> void:
 	luz.omni_range = 6.0
 	luz.position = Vector3(0, 1.4, 2.0)
 	add_child(luz)
+	estrellas = Node3D.new()
+	estrellas.position = Vector3(0, 0.95, 0)
+	cabeza.add_child(estrellas)
+	for i in 4:
+		var e := Arte.esfera(0.13, Color("#ffd23f"), estrellas, Vector3(cos(i * TAU / 4.0) * 0.8, 0, sin(i * TAU / 4.0) * 0.8), 8)
+		e.material_override = Arte.mat(Color("#ffd23f"), 0.3, 3.0)
+	estrellas.visible = false
+	roca_mano = Arte.esfera(0.42, Color("#9a9ab0"), brazo_d, Vector3(0, 2.3, 0.1), 10)
+	roca_mano.visible = false
+	vapor = CPUParticles3D.new()
+	vapor.amount = 16
+	vapor.lifetime = 0.8
+	vapor.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	vapor.emission_sphere_radius = 0.1
+	vapor.direction = Vector3.UP
+	vapor.spread = 25.0
+	vapor.initial_velocity_min = 1.5
+	vapor.initial_velocity_max = 2.5
+	vapor.gravity = Vector3.ZERO
+	var vm := SphereMesh.new()
+	vm.radius = 0.12
+	vm.height = 0.24
+	vm.radial_segments = 6
+	vm.rings = 3
+	vm.material = Arte.sin_luz(Color(1, 1, 1, 0.6))
+	vapor.mesh = vm
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.6))
+	curva.add_point(Vector2(1, 1.6))
+	vapor.scale_amount_curve = curva
+	vapor.position = Vector3(0, 0.5, 0)
+	vapor.emitting = false
+	cabeza.add_child(vapor)
 
 
 func _brazo(sx: float) -> Node3D:
@@ -95,3 +131,30 @@ func actualizar(y_px: float, mono: Dictionary, rugir: float, comiendo: bool, dt:
 	if rugir > 0.0:
 		cabeza.position.x = sin(_t * 60.0) * 0.05 * rugir
 	luz.light_energy = 0.3 + cerca * 1.2 + rugir * 1.0
+
+
+## Jefe: mareo tras un golpe, fase de enfado (0..2), brazo de lanzar y K.O.
+func jefe(activo: bool, mareo: float, fase: int, lanza: float, ko: bool, dt: float) -> void:
+	estrellas.visible = activo and (mareo > 0.0 or ko)
+	roca_mano.visible = activo and lanza > 0.0 and not ko
+	vapor.emitting = activo and fase >= 1 and not ko and mareo <= 0.0
+	if not activo:
+		rotation = Vector3.ZERO
+		return
+	if estrellas.visible:
+		estrellas.rotation.y += dt * 6.0
+		cabeza.rotation.z = sin(_t * 9.0) * 0.25
+		cuerpo.rotation.z = sin(_t * 5.0) * 0.12
+	else:
+		cabeza.rotation.z = 0.0
+	if roca_mano.visible:
+		# brazo derecho arriba con la roca, listo para tirar
+		brazo_d.rotation.z = -0.15 + sin(_t * 20.0) * 0.06
+		brazo_d.rotation.x = -0.7
+	if ko:
+		rotation.z += dt * 5.0
+		boca.scale = Vector3(1.0, 0.5, 0.4)
+	else:
+		rotation.z = 0.0
+	# cuanto más enfadado, más brillan sus ojos
+	luz.light_energy += fase * 0.8

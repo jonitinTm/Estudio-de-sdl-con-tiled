@@ -24,6 +24,7 @@ var gorila: Gorila3D
 var jaguar: Jaguar3D
 var perseguidor: Node3D
 var bichos: Bichos3D
+var jefe: Jefe3D
 var arriba := 0.0          # altura (m) del borde de arriba de la pantalla
 var nivel: Node3D           # todo lo del nivel actual (se borra al cambiar)
 var fondo: Node3D
@@ -55,6 +56,8 @@ func _ready() -> void:
 	perseguidor = gorila
 	bichos = Bichos3D.new()
 	add_child(bichos)
+	jefe = Jefe3D.new()
+	add_child(jefe)
 	_malla_moneda = CylinderMesh.new()
 	_malla_moneda.top_radius = 0.25
 	_malla_moneda.bottom_radius = 0.25
@@ -154,6 +157,7 @@ func construir(w: Mundo) -> void:
 	gorila.visible = perseguidor == gorila
 	jaguar.visible = perseguidor == jaguar
 	bichos.construir(w)
+	jefe.construir(w)
 	for s in ["L", "R"]:
 		for g in w.walls[s]:
 			_tronco(s, g.y0, g.y1, w, rng)
@@ -505,6 +509,7 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	var w := sim.w
 	mono.actualizar(m, t, dt)
 	perseguidor.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
+	gorila.jefe(sim.run.jefe, sim.gor.stun, sim.fase_jefe() if sim.run.jefe else 0, sim.gor.lanza, sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0), dt)
 	# monedas: giran y se esconden al cogerlas
 	var cy_px := cam_y / C.K
 	for i in monedas.size():
@@ -561,6 +566,7 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 					k += 1
 	_camara(sim, dt, en_juego)
 	bichos.actualizar(sim, dt, arriba)
+	jefe.actualizar(sim, dt, cam_y, arriba)
 	# al caer, la cámara se acerca: los carteles de ayuda se apartan para no tapar a Tico
 	var vis := clampf((zoom - 0.75) / 0.2, 0.0, 1.0)
 	for l in carteles:
@@ -575,9 +581,10 @@ func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
 	var dist := 8.6
 	var medio_alto := dist * tan(deg_to_rad(cam.fov / 2.0)) / aspecto
 	var muerto: bool = m.st == "dead"
-	var zoom_obj := 0.62 if muerto else 1.0
+	# contra un jefe la cámara se aleja y baja: se ve al jefe y sus rocas
+	var zoom_obj := 0.62 if muerto else (1.3 if sim.run.jefe else 1.0)
 	zoom = lerpf(zoom, zoom_obj, minf(1.0, dt * (3.0 if muerto else 2.0)))
-	var obj_y: float = m.y * C.K + medio_alto * 0.32 * zoom
+	var obj_y: float = m.y * C.K + medio_alto * (-0.2 if sim.run.jefe else 0.32) * zoom
 	if m.st == "air" and m.vy > 0.0:
 		obj_y += 0.6
 	if muerto:
@@ -642,6 +649,22 @@ func efecto(tipo: String, d: Dictionary) -> void:
 			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 8, [Color("#a6f26e"), Color(0.6, 0.9, 0.4, 0)], 2.0, 0.4, 0.07)
 		"tucan":
 			temblor = maxf(temblor, 0.15)
+		"toma":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 16, [Color("#ffb020"), Color(1, 0.4, 0.1, 0)], 4.0, 0.5, 0.08)
+			flotar("¡TOMA!", C.p3(d.x, d.y + 40.0, 0.9), Color("#ff9a2a"), 64)
+		"bonk":
+			var p := C.p3(d.x, d.y, 0.8)
+			Arte.chispas(nivel, p, 36, [Color("#ffd23f"), Color(1, 0.6, 0.1, 0)], 7.0, 0.8, 0.12)
+			Arte.chispas(nivel, p, 18, [Color("#ff5a20"), Color(0.6, 0.2, 0.1, 0)], 5.0, 0.7, 0.14)
+			flotar(["¡ZAS!", "¡BONK!", "¡TOING!"][d.hp % 3], p + Vector3(0, 1.0, 0.4), Color("#ff9a2a"), 90)
+			temblor = 0.8
+		"ko":
+			for i in 3:
+				Arte.chispas(nivel, C.p3(d.x, d.y, 0.8) + Vector3(-1.5 + i * 1.5, 0, 0), 30, [Color("#ffd23f"), Color("#ff5a6a")], 6.0, 1.2, 0.12)
+			temblor = 1.0
+		"roca":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.4), 10, [Color("#c8c8d8"), Color(0.6, 0.6, 0.7, 0)], 3.0, 0.5, 0.1)
+			temblor = maxf(temblor, 0.2)
 
 
 func flotar(txt: String, pos: Vector3, col: Color, tam := 56) -> void:

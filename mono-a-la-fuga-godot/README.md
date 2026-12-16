@@ -32,6 +32,16 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 | 7 | Zumbidos | avispas |
 | 8 | La gran escapada | repaso |
 
+- **Jefe 1: Gruñón (entre los mundos 1 y 2).** Gruñón trepa debajo de Tico y le lanza rocas
+  hacia arriba. Antes de cada roca sale una franja roja con "!" en el carril: hay que cambiar de
+  árbol. Tico coge los **cocos bomba** de los troncos al trepar y se los lanza solo. Con 3 golpes,
+  Gruñón cae K.O. y se abre el mundo 2.
+  - Tres fases: con cada golpe se enfada más (le sale humo de la cabeza), tira más rápido y, en la
+    última, tira dos rocas seguidas, una a cada árbol.
+  - Solo ataca cuando el otro árbol está libre de pinchos: siempre se puede esquivar.
+  - Si caes, sigues con los golpes que ya le has dado.
+  - Al recibir un golpe se marea (estrellitas) y deja de atacar un momento.
+
 - **Mundo 2, selva profunda (niveles 9–15).** Selva al atardecer: cielo morado y naranja, flores
   que brillan y luciérnagas. Persigue **Manchas, el jaguar**.
 
@@ -69,10 +79,11 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 | `scripts/vista.gd` | La selva en 3D, cámara y efectos |
 | `scripts/mono3d.gd`, `scripts/gorila3d.gd`, `scripts/jaguar3d.gd` | Tico, Gruñón y Manchas |
 | `scripts/bichos3d.gd` | Flor cañón, serpientes, cocos, arañas y tucanes en 3D |
+| `scripts/jefe3d.gd` | Pelea contra el jefe: cocos bomba, rocas y franjas rojas |
 | `scripts/hud.gd` | Marcador y pantallas (menú, caída, victoria, pausa) |
 | `scripts/sonido.gd` | Sonidos y música sintetizados |
 | `scripts/bot_ia.gd` | Jugador automático para pruebas |
-| `tests/bot.gd` | Prueba sin pantalla: juega los 15 niveles |
+| `tests/bot.gd` | Prueba sin pantalla: juega los 15 niveles y el jefe |
 
 ## Pruebas
 
@@ -80,7 +91,7 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 godot --headless --path . -s tests/bot.gd
 ```
 
-Debe terminar con `RESULTADO: OK`. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel y el mundo 2 entre 54 y 93 s.
+Debe terminar con `RESULTADO: OK`. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel, el mundo 2 entre 54 y 93 s y el jefe Gruñón 46 s.
 
 Para sacar capturas jugando solo:
 
@@ -105,7 +116,7 @@ pantalla de carga en español.
 ## Próximos pasos
 
 - Mundo 3 de noche: murciélagos y cazador.
-- Jefes en 3D (Gruñón con fases) y el dragón final.
+- Jefe 2 (Manchas) y el dragón final.
 - Tienda de mejoras y disfraces en 3D.
 - Modo infinito por zonas.
 - Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

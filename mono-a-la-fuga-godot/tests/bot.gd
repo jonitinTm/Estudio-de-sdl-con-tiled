@@ -5,7 +5,7 @@ extends SceneTree
 func _init() -> void:
 	var dt := 1.0 / 120.0
 	var total_ok := true
-	for nivel in range(1, C.LEVELS.size() + 1):
+	for nivel in C.ORDEN:
 		var s := Sim.new()
 		s.empezar(nivel)
 		var bot := BotIA.new(s)
@@ -28,6 +28,10 @@ func _init() -> void:
 		var tipos := {}
 		for c in s.w.chunks:
 			tipos[c[2]] = tipos.get(c[2], 0) + 1
+		if s.run.jefe:
+			print("jefe %d  gana=%s  muertes=%d  t=%.0fs  vida=%d  bombas=%d/%d  causas=%s" % [nivel, gano, muertes, s.run.t, s.gor.hp, s.w.bombas.filter(func(b): return b.got).size(), s.w.bombas.size(), causas])
+			total_ok = total_ok and gano and s.gor.hp <= 0
+			continue
 		print("nivel %d  gana=%s  muertes=%d  t=%.0fs  monedas=%d/%d  banderas=%d  tramos=%s  causas=%s" % [nivel, gano, muertes, s.run.t, s.run.coins, s.w.total, s.w.cps.size(), tipos, causas])
 		total_ok = total_ok and gano
 	print("RESULTADO: ", "OK" if total_ok else "FALLA")

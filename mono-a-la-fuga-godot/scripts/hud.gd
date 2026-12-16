@@ -23,6 +23,9 @@ var subcartel: Label
 var capa: Control            # pantalla encima del juego (menú, caída, victoria)
 var tema: Theme
 var btn_pausa: Button
+var jefe_fila: HBoxContainer
+var lbl_jefe: Label
+var corazones: Corazones
 
 
 # ---------- piezas dibujadas ----------
@@ -52,6 +55,29 @@ class Estrellas extends Control:
 			var borde := pts.duplicate()
 			borde.append(pts[0])
 			draw_polyline(borde, MARRON if i < n else Color(1, 1, 1, 0.4), 3.0, true)
+
+
+## Vida del jefe: un corazón por golpe que le falta
+class Corazones extends Control:
+	var n := 3
+	var total := 3
+	func _draw() -> void:
+		var r := size.y * 0.27
+		var paso := size.x / maxf(total, 1)
+		for i in total:
+			var c := Vector2(paso * (i + 0.5), size.y * 0.42)
+			var col := Color("#ff3b5b") if i < n else Color("#4a3f52")
+			var pts := PackedVector2Array([c + Vector2(-r * 1.95, 0), c + Vector2(0, r * 2.3), c + Vector2(r * 1.95, 0)])
+			draw_circle(c + Vector2(-r, 0), r * 1.05, MARRON)
+			draw_circle(c + Vector2(r, 0), r * 1.05, MARRON)
+			draw_circle(c + Vector2(-r, 0), r, col)
+			draw_circle(c + Vector2(r, 0), r, col)
+			draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(-2, 0), pts[1] + Vector2(0, 3), pts[2] + Vector2(2, 0)]), MARRON)
+			draw_circle(c + Vector2(-r, 0), r, col)
+			draw_circle(c + Vector2(r, 0), r, col)
+			draw_colored_polygon(pts, col)
+			if i < n:
+				draw_circle(c + Vector2(-r * 1.2, -r * 0.3), r * 0.3, Color(1, 1, 1, 0.6))
 
 
 class Barra extends Control:
@@ -125,6 +151,19 @@ func _ready() -> void:
 	barra.custom_minimum_size = Vector2(0, 40)
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(barra)
+	jefe_fila = HBoxContainer.new()
+	jefe_fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	jefe_fila.add_theme_constant_override("separation", 16)
+	jefe_fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(jefe_fila)
+	lbl_jefe = _label("", 40)
+	lbl_jefe.add_theme_color_override("font_color", Color("#ff9aa5"))
+	jefe_fila.add_child(lbl_jefe)
+	corazones = Corazones.new()
+	corazones.custom_minimum_size = Vector2(190, 60)
+	corazones.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jefe_fila.add_child(corazones)
+	jefe_fila.visible = false
 	cartel = _label("", 84)
 	cartel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	cartel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -205,6 +244,16 @@ func actualizar(sim: Sim) -> void:
 	barra.gor = clampf(sim.gor.y / fin, 0.0, 1.0)
 	barra.banderas = sim.w.cps.map(func(c): return [c.y / fin, c.got])
 	barra.queue_redraw()
+	jefe_fila.visible = sim.run.jefe
+	if sim.run.jefe:
+		lbl_jefe.text = C.JEFES[sim.run.lvl].n
+		if corazones.n != sim.gor.hp or corazones.total != sim.gor.hpmax:
+			corazones.n = maxi(0, sim.gor.hp)
+			corazones.total = sim.gor.hpmax
+			corazones.queue_redraw()
+			corazones.pivot_offset = corazones.size / 2.0
+			corazones.scale = Vector2(1.4, 1.4)
+			create_tween().tween_property(corazones, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK)
 
 
 func anunciar(txt: String, col := AMARILLO, sub := "") -> void:
@@ -261,7 +310,8 @@ func _centrado(l: Label) -> Label:
 	return l
 
 
-func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> void:
+## prog: hasta qué etapa de C.ORDEN se puede jugar; sig: la etapa que toca
+func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int) -> void:
 	en_juego(false)
 	var caja := _pantalla()
 	caja.add_child(_centrado(_label("MONO A LA FUGA", 54)))
@@ -270,10 +320,11 @@ func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> vo
 	caja.add_child(sub)
 	var mon := _centrado(_label("Monedas: %d" % monedas, 30))
 	caja.add_child(mon)
+	var abierto := func(n: int) -> bool: return C.ORDEN.find(n) <= prog
 	for mi in C.MUNDOS.size():
 		var md: Dictionary = C.MUNDOS[mi]
 		var tit := _centrado(_label(md.n, 32))
-		tit.add_theme_color_override("font_color", Color("#ffd23f") if desbloqueado >= md.desde else Color(1, 1, 1, 0.5))
+		tit.add_theme_color_override("font_color", Color("#ffd23f") if abierto.call(md.desde) else Color(1, 1, 1, 0.5))
 		caja.add_child(tit)
 		var rejilla := GridContainer.new()
 		rejilla.columns = 4
@@ -283,9 +334,10 @@ func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> vo
 		for n in range(md.desde, md.hasta + 1):
 			var v := VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)
-			var b := _boton(str(n), AMARILLO if n <= desbloqueado else Color(0.55, 0.55, 0.55), 46)
+			var si: bool = abierto.call(n)
+			var b := _boton(str(n), AMARILLO if si else Color(0.55, 0.55, 0.55), 46)
 			b.custom_minimum_size = Vector2(110, 86)
-			b.disabled = n > desbloqueado
+			b.disabled = not si
 			b.pressed.connect(func(): jugar.emit(n))
 			v.add_child(b)
 			var e := Estrellas.new()
@@ -293,18 +345,34 @@ func pantalla_menu(estrellas: Dictionary, desbloqueado: int, monedas: int) -> vo
 			e.custom_minimum_size = Vector2(110, 28)
 			v.add_child(e)
 			rejilla.add_child(v)
-	var sig := mini(desbloqueado, C.LEVELS.size())
-	var b2 := _boton("¡A JUGAR! (nivel %d)" % sig, Color("#7cf08c"), 52)
+		# el jefe de este mundo, al final de su rejilla
+		for k in C.JEFES:
+			if C.JEFES[k].mundo != mi:
+				continue
+			var si: bool = abierto.call(k)
+			var hecho: bool = int(estrellas.get(str(k), 0)) > 0
+			var bj := _boton("JEFE: " + C.JEFES[k].n.to_upper() + ("  ¡K.O.!" if hecho else ""), Color("#ff8a9a") if si else Color(0.55, 0.55, 0.55), 38)
+			bj.custom_minimum_size = Vector2(0, 86)
+			bj.disabled = not si
+			bj.pressed.connect(func(): jugar.emit(k))
+			caja.add_child(bj)
+	var b2 := _boton("¡A JUGAR! (%s)" % C.nombre_etapa(sig).to_lower(), Color("#7cf08c"), 46)
 	b2.custom_minimum_size = Vector2(0, 120)
 	b2.pressed.connect(func(): jugar.emit(sig))
 	caja.add_child(b2)
 
 
-func pantalla_caida(causa: String, hay_bandera: bool, nivel: int) -> void:
+## vida: contra un jefe ya golpeado, los golpes que le quedan (-1 si no)
+func pantalla_caida(causa: String, hay_bandera: bool, nivel: int, vida := -1) -> void:
 	var caja := _pantalla()
 	var txt: String = C.PERS[C.bicho(nivel)].pilla if causa == "gorila" else C.CAUSAS.get(causa, "¡Ay!")
 	caja.add_child(_centrado(_label(txt, 52)))
-	var b := _boton("¡OTRA VEZ!" + (" (desde la bandera)" if hay_bandera else ""), Color("#7cf08c"), 46)
+	if vida > 0:
+		hay_bandera = true
+	var lema := " (desde la bandera)" if hay_bandera else ""
+	if vida > 0:
+		lema = " (le quedan %d)" % vida
+	var b := _boton("¡OTRA VEZ!" + lema, Color("#7cf08c"), 46)
 	b.custom_minimum_size = Vector2(560, 130)
 	b.pressed.connect(func(): seguir.emit())
 	caja.add_child(b)
@@ -321,23 +389,32 @@ func pantalla_caida(causa: String, hay_bandera: bool, nivel: int) -> void:
 	fila.add_child(b3)
 
 
-func pantalla_victoria(nivel: int, estrellas: int, monedas: int, total: int, hay_mas: bool) -> void:
+## sig: la etapa siguiente (0 si no hay más)
+func pantalla_victoria(nivel: int, estrellas: int, monedas: int, total: int, sig: int) -> void:
 	var caja := _pantalla()
-	caja.add_child(_centrado(_label("¡ESCAPASTE!", 80)))
+	var jefe := C.es_jefe(nivel)
+	caja.add_child(_centrado(_label("¡%s K.O.!" % C.JEFES[nivel].n.to_upper() if jefe else "¡ESCAPASTE!", 72 if jefe else 80)))
 	var e := Estrellas.new()
 	e.n = estrellas
 	e.custom_minimum_size = Vector2(420, 120)
 	var cen := CenterContainer.new()
 	cen.add_child(e)
 	caja.add_child(cen)
-	caja.add_child(_centrado(_label("Monedas: %d / %d" % [monedas, total], 36)))
-	var pistas := _centrado(_label("Estrellas: escapar, 70% de monedas y no caerse", 24))
-	pistas.add_theme_color_override("font_color", Color("#fff6c2"))
-	caja.add_child(pistas)
-	if hay_mas:
-		var b := _boton("¡SIGUIENTE NIVEL!", Color("#7cf08c"), 48)
+	if jefe:
+		caja.add_child(_centrado(_label("Monedas: %d" % monedas, 36)))
+		var nuevo := _centrado(_label("¡Se abre el mundo %d!" % (C.JEFES[nivel].mundo + 2), 34))
+		nuevo.add_theme_color_override("font_color", Color("#fff6c2"))
+		if C.JEFES[nivel].mundo + 1 < C.MUNDOS.size():
+			caja.add_child(nuevo)
+	else:
+		caja.add_child(_centrado(_label("Monedas: %d / %d" % [monedas, total], 36)))
+		var pistas := _centrado(_label("Estrellas: escapar, 70% de monedas y no caerse", 24))
+		pistas.add_theme_color_override("font_color", Color("#fff6c2"))
+		caja.add_child(pistas)
+	if sig > 0:
+		var b := _boton("¡A POR EL JEFE!" if C.es_jefe(sig) else "¡SIGUIENTE NIVEL!", Color("#ff8a9a") if C.es_jefe(sig) else Color("#7cf08c"), 48)
 		b.custom_minimum_size = Vector2(560, 130)
-		b.pressed.connect(func(): jugar.emit(nivel + 1))
+		b.pressed.connect(func(): jugar.emit(sig))
 		caja.add_child(b)
 	else:
 		caja.add_child(_centrado(_label("¡Has terminado todos los mundos!", 40)))

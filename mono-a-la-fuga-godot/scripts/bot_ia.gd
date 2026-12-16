@@ -66,6 +66,10 @@ func _peligro_aqui() -> bool:
 	for n in w.nuts:
 		if absf(n.x - m.x) < 25.0 and n.y > m.y and n.y - m.y < 420.0:
 			return true
+	# jefe: franja roja en mi árbol
+	for a in w.avisos_r:
+		if absf(a.x - m.x) < 20.0 and a.t < 0.6:
+			return true
 	return false
 
 
@@ -76,6 +80,9 @@ func _destino_seguro() -> bool:
 	# Tico aterriza unos 200 px más arriba de donde salta
 	for dy in [170.0, 200.0, 230.0]:
 		if w.thorn_at(otro, m.y + dy):
+			return false
+	for a in w.avisos_r:
+		if absf(a.x - C.lane(otro)) < 20.0 and a.t < 0.75:
 			return false
 	var y: float = m.y + 200.0
 	for sn in w.snakes:

@@ -55,6 +55,17 @@ const MUNDOS := [
 	{"n": "Mundo 1: la selva", "desde": 1, "hasta": 8, "bicho": "gorila"},
 	{"n": "Mundo 2: selva profunda", "desde": 9, "hasta": 15, "bicho": "jaguar"},
 ]
+## Jefes: van con número de etapa 101, 102... para no mover los niveles normales.
+## Gruñón tiene 3 fases: cada golpe le enfada más y ataca más rápido.
+const JEFES := {
+	101: {"n": "Gruñón", "hp": 3, "mundo": 0, "lvl": 7, "bicho": "gorila",
+		"pool": ["thorns", "wasps", "boing", "thorns", "wasps"],
+		"fases": [{"per": 2.3, "doble": false}, {"per": 1.9, "doble": false}, {"per": 1.9, "doble": true}]},
+}
+## Orden de la historia: el jefe 1 cierra el mundo 1 y abre el mundo 2
+const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15]
+const AVISO_ROCA := 0.95      # segundos de franja roja antes de que suba la roca
+const ROCA_VY := 1150.0
 const PERS := {
 	"gorila": {"n": "Gruñón", "pilla": "¡Gruñón te ha pillado!"},
 	"jaguar": {"n": "Manchas", "pilla": "¡Manchas te ha pillado!"},
@@ -62,6 +73,7 @@ const PERS := {
 const CAUSAS := {
 	"espinas": "¡Ay! Te pinchaste", "avispa": "¡Una avispa te picó!", "serpiente": "¡Una serpiente te asustó!",
 	"coco": "¡Un coco en la cabeza!", "arana": "¡Te enredaste con una araña!", "tucan": "¡Un tucán te arrolló!",
+	"roca": "¡Te dio una piedra de Gruñón!",
 }
 # flor cañón
 const AFLOR := 1.0
@@ -85,7 +97,17 @@ const INTRO := {
 const FORZADO := {"gap": true, "chain": true, "boing": true, "flor": true}
 
 
+static func es_jefe(n: int) -> bool:
+	return JEFES.has(n)
+
+
+static func nombre_etapa(n: int) -> String:
+	return "Jefe: " + JEFES[n].n if es_jefe(n) else "Nivel %d" % n
+
+
 static func mundo_de(nivel: int) -> int:
+	if JEFES.has(nivel):
+		return JEFES[nivel].mundo
 	for i in MUNDOS.size():
 		if nivel <= MUNDOS[i].hasta:
 			return i
