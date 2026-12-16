@@ -118,3 +118,27 @@ ni siquiera con todas las mejoras de salto.
 - **Tienda de mejoras**: icono, nivel (2/5) y efecto exacto de cada mejora ("alcance 140 ➜ 154"),
   cuánto falta para comprarla y cuatro mejoras nuevas: Regalos largos, Plátano turbo, Bolsa grande
   y Burbuja de salida.
+
+## v12 — Auditoría de justicia
+
+Se jugaron todos los niveles y jefes con dos jugadores automáticos: uno cuidadoso y otro "niño",
+que mira poco hacia delante y salta sin pensar. En cada muerte se volvió 0,75, 1,5 y 2,25 s atrás y
+se probaron 40 jugadas al azar. Si ninguna se salvaba, la muerte se marcó como **trampa**.
+
+| Ronda | Partidas ganadas | Muertes | Trampas |
+|---|---|---|---|
+| 1 (cuidadoso) | 69/72 | 108 | serpientes que tapaban los dos troncos |
+| 2 (niño) | 37/48 | 391 | 19 |
+| 3 (niño, tras arreglos) | 37/48 | 341 | 4 casos sueltos |
+
+Arreglos:
+- **Serpientes**: ya no bajan sin fin. Cada una patrulla un tramo de su tronco y va más despacio.
+  Antes, dos serpientes podían tapar los dos troncos a la vez.
+- **Pinchos**: hay más hueco entre zonas. Con el salto mejorado al máximo podías caer dentro de la
+  siguiente.
+- **Cámara en iPad**: en pantallas anchas ahora se ve más de lo que viene por arriba (antes ~325 px).
+- **Murciélagos**: tienen un vuelo más plano, una caja de golpe más pequeña y van algo más lentos.
+- **Tramo mixto**: los pinchos de abajo son más cortos.
+- **Gorila / perseguidor**: la prisa máxima es menor y frena más cuando ya está pegado.
+- **Avispa de la cadena de lianas**: va más lenta.
+- **Pájaros**: avisan un 40 % antes, están más separados y van un poco más lentos.
