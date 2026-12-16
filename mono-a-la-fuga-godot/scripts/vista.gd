@@ -19,6 +19,7 @@ var setas: Array = []
 var lianas: Array = []       # {nodo, anillo, h}
 var banderas: Array = []
 var avisos: Array = []       # anillos rojos de la ayuda automática
+var carteles: Array = []
 var polen: CPUParticles3D
 var cam_y := 0.0
 var cam_x := 0.0
@@ -121,6 +122,7 @@ func construir(w: Mundo) -> void:
 	lianas.clear()
 	banderas.clear()
 	avisos.clear()
+	carteles.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = w.lvl * 31 + 5
 	for s in ["L", "R"]:
@@ -150,6 +152,7 @@ func construir(w: Mundo) -> void:
 		l.pixel_size = 0.0085
 		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		nivel.add_child(l)
+		carteles.append(l)
 	_meta(w.finish)
 	for i in 6:
 		var an := _anillo(0.42, Color(1, 0.2, 0.2, 0.75))
@@ -492,6 +495,11 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 					avisos[k].scale = Vector3.ONE * pul * 1.6
 					k += 1
 	_camara(sim, dt, en_juego)
+	# al caer, la cámara se acerca: los carteles de ayuda se apartan para no tapar a Tico
+	var vis := clampf((zoom - 0.75) / 0.2, 0.0, 1.0)
+	for l in carteles:
+		l.modulate.a = vis
+		l.outline_modulate.a = vis
 
 
 func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
