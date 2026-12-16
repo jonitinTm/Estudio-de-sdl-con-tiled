@@ -165,3 +165,93 @@ Análisis: los niveles altos duraban hasta 2,5 minutos solo trepando, siempre co
   perseguidor ruge y los bordes de la pantalla laten. El final de cada nivel ahora es un clímax.
 - **Niveles más cortos**: el 20 pasa de 32 a 25 tramos (unos 107 s del jugador automático en vez de
   ~160). Hay menos repetición y la misma variedad.
+
+## v14 — Parámetros de diversión (especificación externa aplicada)
+
+Se pidió a un revisor externo (ChatGPT) una especificación medible de diversión para niños de
+6-10 años. Este apartado recoge todo lo que se ha aplicado de ella.
+
+**Ajustes centralizados**
+- Todos los números de equilibrio están en `GAME_BALANCE`, al principio del script: avisos,
+  asistencia, reglas de generación, economía, rachas y turbo.
+
+**Jugadores automáticos con perfiles**
+- Se mide con tres perfiles, que tienen reacción, anticipación, paciencia y despistes distintos:
+  cuidadoso, intermedio e impulsivo.
+- Cada tramo y cada nivel se juega 10-24 veces por perfil.
+
+**Serpientes**
+- Al despertar se paran 1,3 s, tiemblan y muestran una "!" roja.
+- Una franja roja marca la zona que patrullan.
+- Son más lentas y están más separadas.
+- Supervivencia del impulsivo: 17 % → 79 %.
+
+**Avispas, arañas y murciélagos**
+- Son más lentos, y las avispas se paran 1,1 s en los extremos de su patrulla.
+- Las arañas se quedan quietas arriba y abajo.
+- Sus cajas de golpe son más pequeñas, más o menos el 80 % de su tamaño.
+- Las avispas que vigilan las lianas solo salen en niveles altos.
+
+**Tiempos de aviso**
+- Cocos: 1,3 s.
+- Tucanes: 1,15 s.
+- Cazador: fija la mira 0,55 s antes de disparar, y antes de eso se ve el láser.
+
+**Validador de niveles**
+- Nunca hay 3 tramos iguales seguidos.
+- Como mucho 3 tramos del mismo tipo en cualquier ventana de 10.
+- Como mucho 5 por nivel y el 25 % del nivel.
+- Flores: como mucho 2-3 por nivel y nunca seguidas.
+- El reto final usa algo ya practicado.
+
+**Banderas de control**
+- Cada nivel tiene 1, 2 o 3 banderas según su duración estimada.
+- Con 1 bandera va a mitad del nivel; con 3, al 30, 60 y 85 %.
+
+**Ayuda automática**
+- Si mueres 2 veces seguidas en el mismo tramo, el peligro se marca con anillos rojos.
+- A las 3 muertes los peligros van un 10 % más lentos.
+- A las 4, un 20 % más lentos.
+- A las 5 te da una burbuja de ánimo.
+
+**Tutoriales sin texto**
+- Pictogramas animados (toca, mantén, suelta, espera, toca en verde...) con textos de 2-4 palabras.
+
+**Economía**
+- La primera compra llega hacia el nivel 2. Después, una cada 2 niveles más o menos.
+- Hay premios que no se compran:
+  - un sombrero por cada jefe
+  - el disfraz de dragón
+  - el disfraz de plátano por encontrar los 60 plátanos secretos
+- El primer plátano secreto de cada nivel da un premio extra.
+
+**Jefes**
+- Si mueres después de haberle dado al jefe, sigues desde donde ibas: "💪 Seguir (le quedan N)".
+
+**Rachas**
+- Saltos encadenados: RÁPIDO con 2, VELOZ con 4 e IMPARABLE con 6.
+- Combo de monedas: 2,5 s entre moneda y moneda.
+- Si faltas un día, la racha diaria baja 2 en vez de volver a 1.
+
+**Efectos y sonido**
+- Temblores de pantalla más cortos y destellos de pantalla más suaves.
+- Botón "Efectos suaves".
+- El sonido tiene 3 modos: música y efectos, solo efectos, y nada.
+
+**Datos de prueba**
+- En el modo pruebas, el botón "📊 Datos de prueba" guarda en el iPad intentos, muertes con su
+  causa, tiempos y ayudas.
+- Ver `PRUEBAS_CON_NINOS.md`.
+
+**Arreglos encontrados al medir**
+- Mantener pulsado en la cadena de lianas volvía a agarrar la liana de abajo y el mono se quedaba
+  en bucle.
+- La ventana verde de la flor era demasiado corta en niveles altos. Ahora la mira va más lenta
+  mientras está en verde.
+
+**Pendiente**
+- Pruebas con niños de verdad.
+- Un "Tico fantasma" que haga una demostración.
+- Más disfraces y gorros.
+- Más variedad de música.
+- Revisar con niños la duración y las fases de los jefes.

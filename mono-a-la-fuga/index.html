@@ -61,6 +61,7 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 #pausaBtn::before,#pausaBtn::after{content:"";position:absolute;top:13px;width:6px;height:20px;border-radius:2px;background:#fff}
 #pausaBtn::before{left:15px}#pausaBtn::after{right:15px}
 #sonido{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;font-size:15px;width:auto;min-height:40px;padding:6px 14px}
+#efectos{position:fixed;top:calc(58px + env(safe-area-inset-top));right:12px;font-size:15px;width:auto;min-height:40px;padding:6px 14px}
 .btn.rosa{background-color:#ff8ad6;animation:lat 1.2s infinite}
 @keyframes lat{50%{transform:scale(1.06)}}
 .tabs{display:flex;gap:6px;background:rgba(20,30,70,.5);padding:5px;border-radius:16px}
@@ -92,6 +93,7 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 
 <div class="pant on" id="menu">
   <button class="btn s" id="sonido">Sonido: sí</button>
+  <button class="btn s" id="efectos">Efectos: normales</button>
   <h1>Mono<br>a la fuga</h1>
   <p class="sub">Tico hizo una trastada y ahora le persiguen. Salta de árbol en árbol, cuélgate con la cola y no mires abajo.</p>
   <span class="monedas"><span class="mon"></span><span class="nMon">0</span></span>
@@ -108,7 +110,16 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
   <div id="niv"></div>
   <button class="btn s" id="bVerHistoria">Ver el cómic inicial</button>
   <button class="btn s" id="bDev">🔧 Modo pruebas: no</button>
+  <button class="btn s" id="bDatos" style="display:none">📊 Datos de prueba</button>
   <button class="btn s" data-volver>Volver</button>
+</div>
+
+<div class="pant" id="pDatos">
+  <h2>Datos de prueba</h2>
+  <div id="datosT" style="max-height:55vh;overflow:auto;background:rgba(255,255,255,.9);color:#1d2a5a;border-radius:14px;padding:8px;font:13px/1.35 Nunito,sans-serif;text-align:left;width:min(92vw,520px)"></div>
+  <button class="btn s" id="bDatosCopiar">Copiar datos</button>
+  <button class="btn s" id="bDatosBorrar">Borrar datos</button>
+  <button class="btn s" id="bDatosVolver">Volver</button>
 </div>
 
 <div class="pant" id="pTienda">
@@ -158,6 +169,16 @@ h2{font-size:clamp(32px,9vw,46px);line-height:1;margin:0;color:var(--platano);-w
 /* ================= Base ================= */
 const $ = id => document.getElementById(id);
 const cv = $('c'); let cx = cv.getContext('2d');
+// ===== Equilibrio del juego: todos los parámetros de diversión en un sitio =====
+// (objetivos medidos con jugadores automáticos por perfil: ver README, v14)
+const GAME_BALANCE = {
+  avisos: { cocos: 1.3, tucanes: 1.15, serpiente: 1.3, cazadorFijado: .55 },     // segundos de aviso antes del peligro
+  asistencia: { resaltar: 2, lento10: 3, lento20: 4, burbuja: 5, recupera: .1 }, // muertes seguidas en el mismo tramo
+  generacion: { maxEnDiez: 3, maxPorNivel: 5, maxCuota: .25, sepFlores: 3, segPorBandera: 30 },
+  economia: { precio: 7, platanoSecreto: 15, primerDescubrimiento: 10 },
+  rachas: { ventanaMonedas: 2.5, rapido: 2, veloz: 4, imparable: 6 },
+  turbo: { duracion: 1.7 },
+};
 const W = 360, WALL = 34, R = 13, CL = WALL + R, CR = W - WALL - R;
 const G = 1500, JX = 470, JY = 1.2, CLIMB = 255, NIV = 20, AIRK = 1.08, SWINGK = 1.15;
 let H = 640, S = 1, OX = 0, DPR = 1, SAT = 0;
@@ -197,7 +218,8 @@ const UPS = [
   { id: 'bolsa',   i: '💰', n: 'Bolsa grande',     d: 'De vez en cuando una moneda vale doble',      max: 3, base: 60,  ef: l => l ? '1 de cada ' + [0, 10, 6, 4][l] : 'nada' },
   { id: 'burbuja', i: '🫧', n: 'Burbuja de salida', d: 'Empiezas cada partida dentro de una burbuja', max: 1, base: 220, ef: l => l ? 'sí' : 'no' },
 ];
-const coste = u => Math.round(u.base * Math.pow(1.9, sv.up[u.id]));
+const PRECIO = GAME_BALANCE.economia.precio; // equilibrio: primera mejora hacia el nivel 2 y luego una cada ~2 niveles
+const coste = u => Math.round(u.base * PRECIO * Math.pow(1.9, sv.up[u.id]) / 5) * 5;
 function stats() {
   const u = sv.up;
   return { tail: 112 + 14 * u.tail, jump: 650 * (1 + .05 * u.jump), magnet: u.magnet ? 40 + 26 * u.magnet : 0, shield: u.shield, gap: 250 + 35 * u.start };
@@ -234,7 +256,9 @@ function coin(w, x, y) { w.coins.push({ x, y, got: false, p: (x * 7 + y * 13) % 
 function hook(w, x, y, l) { w.hooks.push({ x, y, l: !!l }); }
 const lane = s => s === 'L' ? CL : CR;
 const otro = s => s === 'L' ? 'R' : 'L';
-const texto = (w, y, s) => w.texts.push({ y, s });
+const texto = (w, y, s, ic) => w.texts.push({ y, s, ic });
+// pictograma de cada mecánica nueva: se entiende sin leer
+const PICTO = { gap: 'hold', chain: 'soltar', boing: 'sube', flor: 'tapverde', thorns: 'cambia', nuts: 'cambia', snake: 'cambia', cazador: 'cambia', wasps: 'espera', spiders: 'espera', bats: 'espera', birds: 'espera', mix: 'tope' };
 // azar de la partida (cocos, fuego...) con su propia semilla guardada en el mundo
 function azar(w) { let a = w.rs = (w.rs + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
@@ -281,9 +305,9 @@ function escalera(w, y, n, r, o = {}) {
 
 // el bicho que vigila un cruce obligado (en niveles altos se van alternando)
 function guardia(w, k, cy, d, r) {
-  if (k === 'wasps') w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: cy - 20, x0: CL + 34, x1: CR - 34, sp: (62 + d * 5) * (r() < .5 ? -1 : 1), ph: r() * 6 });
-  else if (k === 'spiders') w.spiders.push({ x: W / 2, y0: cy, amp: 45 + Math.min(d * 2, 25), sp: 1.6 + d * .04, ph: r() * 6, y: cy });
-  else w.wasps.push({ k: 'bat', x: W / 2, y: cy - 10, x0: CL + 36, x1: CR - 36, sp: 1.05 + d * .025, ph: r() * 6 });
+  if (k === 'wasps') w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: cy - 20, x0: CL + 34, x1: CR - 34, sp: (47 + d * 3.7) * (r() < .5 ? -1 : 1), ph: r() * 6 });
+  else if (k === 'spiders') w.spiders.push({ x: W / 2, y0: cy, amp: 45 + Math.min(d * 2, 25), sp: 1.2 + d * .03, ph: r() * 6, y: cy });
+  else w.wasps.push({ k: 'bat', x: W / 2, y: cy - 10, x0: CL + 36, x1: CR - 36, sp: .7 + d * .017, ph: r() * 6 });
 }
 const CH = {
   // descanso: dos árboles enteros, monedas en el camino
@@ -316,14 +340,14 @@ const CH = {
     const hx = W / 2 - dir * 10, hy = T + LIANA.y;
     hook(w, hx, hy, true); w.hooks.at(-1).ty = T + HUECO;
     // más adelante, un bicho vigila la salida de la liana: suelta cuando no esté
-    if (d >= 6) w.wasps.push(d >= 12 ? { k: 'bat', x: W / 2, y: hy + 150, x0: CL + 36, x1: CR - 36, sp: 1.05 + d * .025, ph: r() * 6 } : { x: CL + 34 + r() * 190, y: hy + 150, x0: CL + 34, x1: CR - 34, sp: (60 + d * 4) * (r() < .5 ? -1 : 1), ph: r() * 6 });
+    if (d >= 12) w.wasps.push(d >= 15 ? { k: 'bat', x: W / 2, y: hy + 150, x0: CL + 36, x1: CR - 36, sp: .8 + d * .02, ph: r() * 6 } : { x: CL + 34 + r() * 190, y: hy + 150, x0: CL + 34, x1: CR - 34, sp: (40 + d * 2.4) * (r() < .5 ? -1 : 1), ph: r() * 6 });
     for (let a = -50; a <= 70; a += 30) { const t = a * Math.PI / 180; coin(w, hx - dir * Math.sin(t) * 90, hy - Math.cos(t) * 90); }
     w.mid = { x: hx, y: hy - 100 };
     both(w, T + HUECO, T + HUECO + 320);
     if (w.tuto) {
-      texto(w, T - 150, 'Salta y MANTÉN pulsado');
+      texto(w, T - 150, 'Salta y MANTÉN pulsado', 'hold');
       texto(w, T - 184, 'para agarrar la liana');
-      texto(w, T + HUECO + 60, '¡SUELTA para salir disparado!');
+      texto(w, T + HUECO + 60, '¡SUELTA para salir disparado!', 'soltar');
     }
     return HUECO + 320 + (T - y);
   },
@@ -339,7 +363,7 @@ const CH = {
       if (i < n - 1) {
         coin(w, hx + dir * LIANA.dx * .5, hy + LIANA.dy * .5 + 20);
         // de dificultad alta: una avispa cruza entre liana y liana
-        if (d >= 11 && i === 0) w.wasps.push({ x: CL + 34 + r() * 190, y: hy + LIANA.dy * .5 + 10, x0: CL + 34, x1: CR - 34, sp: (45 + d * 2) * (r() < .5 ? -1 : 1), ph: r() * 6 });
+        if (d >= 18 && i === 0) w.wasps.push({ x: CL + 34 + r() * 190, y: hy + LIANA.dy * .5 + 10, x0: CL + 34, x1: CR - 34, sp: (30 + d * 1.2) * (r() < .5 ? -1 : 1), ph: r() * 6 });
         hx += dir * LIANA.dx; hy += LIANA.dy; dir = -dir;
       }
     }
@@ -373,7 +397,7 @@ const CH = {
     for (let i = 0; i < 4; i++) coin(w, lane(s), y + 160 + i * 40);
     let fx = W / 2, fy = T + 150, dir = s === 'L' ? 1 : -1, prev = null;
     for (let i = 0; i < n; i++) {
-      const f = { x: fx, y: fy, ph: r() * 6, w: 1.5 + Math.min(d, 18) * .05, a: 0, sq: 0 };
+      const f = { x: fx, y: fy, ph: r() * 6, w: 1.3 + Math.min(d, 18) * .025, a: 0, sq: 0 };
       if (prev) prev.sig = f; w.flores.push(f); prev = f;
       if (i < n - 1) { fx = W / 2 + dir * 72; fy += 300; dir = -dir; }
     }
@@ -391,7 +415,7 @@ const CH = {
   },
   // avispas que patrullan justo donde hay que cruzar
   wasps(w, y, d, r) {
-    return escalera(w, y, 2 + (d > 7 ? 1 : 0) + (d > 14 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 10 ? 'spiders' : 'wasps', cy, d, r) });
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 10 ? 'spiders' : 'wasps', cy, d, r) });
   },
   // cocos que caen sobre el árbol en el que estás: cambia de árbol
   nuts(w, y, d, r) {
@@ -403,14 +427,14 @@ const CH = {
   // serpientes que bajan por un tronco: hay que pasarse al otro
   snake(w, y, d, r) {
     // cada serpiente baja un tramo de su tronco y vuelve a subir: nunca tapan los dos árboles a la vez
-    const n = 2 + (d > 8 ? 1 : 0), sep = 430, h = 260 + n * sep; both(w, y, y + h);
+    const n = 2 + (d > 8 ? 1 : 0), sep = 540, h = 260 + n * sep; both(w, y, y + h);
     let s = r() < .5 ? 'L' : 'R';
-    for (let i = 0; i < n; i++) { const top = y + 380 + i * sep; w.snakes.push({ s, y: top, top, baja: 1, sp: 42 + d * 2.5, on: false }); coin(w, lane(otro(s)), top - 200); coin(w, lane(otro(s)), top - 166); s = otro(s); }
+    for (let i = 0; i < n; i++) { const top = y + 380 + i * sep; w.snakes.push({ s, y: top, top, baja: 1, sp: 34 + d * 2, on: false }); coin(w, lane(otro(s)), top - 200); coin(w, lane(otro(s)), top - 166); s = otro(s); }
     return h;
   },
   // arañas que suben y bajan en mitad del paso obligado
   spiders(w, y, d, r) {
-    return escalera(w, y, 2 + (d > 9 ? 1 : 0) + (d > 15 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 10 ? 'bats' : 'spiders', cy, d, r) });
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 10 ? 'bats' : 'spiders', cy, d, r) });
   },
   // tucanes que cruzan toda la selva: avisan con una flecha
   birds(w, y, d, r) {
@@ -420,7 +444,7 @@ const CH = {
   },
   // murciélagos que vuelan en ocho sobre el paso obligado
   bats(w, y, d, r) {
-    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 10 ? 'wasps' : 'bats', cy, d, r) });
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { cruce: (w, cy, s, i) => guardia(w, i % 2 && d >= 17 ? 'wasps' : 'bats', cy, d, r) });
   },
   cazador(w, y, d, r) {
     // un cazador en su puesto de madera: apunta con láser, parpadea y dispara tapones
@@ -436,7 +460,7 @@ const CH = {
   },
   // pinchos abajo de cada tronco (salta desde lo más alto) y una avispa justo en ese salto
   mix(w, y, d, r) {
-    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { pinchosAbajo: 34, cruce: (w, cy, s, i) => w.wasps.push({ x: W / 2, y: cy - 10, x0: CL + 34, x1: CR - 34, sp: (45 + d * 2.5) * (i % 2 ? -1 : 1), ph: 0 }) });
+    return escalera(w, y, 2 + (d > 12 ? 1 : 0), r, { pinchosAbajo: 34, cruce: (w, cy, s, i) => w.wasps.push({ x: W / 2, y: cy - 10, x0: CL + 34, x1: CR - 34, sp: (34 + d * 1.9) * (i % 2 ? -1 : 1), ph: 0 }) });
   },
 };
 // posición de la liana respecto al final del tronco (ajustada probando la física)
@@ -451,43 +475,46 @@ function tiroFlor(f) {
 const angFlor = f => { const [vx, vy] = tiroFlor(f); return Math.atan2(vx, vy); };
 const AFLOR = 1.0, TOLFLOR = .3;
 const INTRO = {
-  gap: 'Claro sin árboles: ¡cruza con la liana!',
-  thorns: 'Espinas: cambia de árbol',
-  wasps: 'El tronco se acaba: cruza cuando pase la avispa',
-  chain: 'Lianas seguidas: suelta y agarra la siguiente',
-  nuts: 'Caen cocos: cambia de árbol',
-  mix: 'Pinchos abajo: salta desde arriba del todo',
-  snake: 'Serpientes: ¡bajan por el tronco!',
-  spiders: 'Arañas en el paso: cruza cuando suban',
-  birds: 'Tucanes: mira la flecha roja',
-  bats: 'Murciélagos en el paso: espera el hueco',
-  boing: 'Árbol muy alto: ¡solo la seta te sube!',
-  cazador: 'Cazador: ¡muévete cuando parpadee el láser!',
-  flor: 'Flor cañón: ¡TOCA cuando la flecha esté VERDE!',
+  gap: '¡Agárrate a la liana!',
+  thorns: 'Pinchos: cambia de árbol',
+  wasps: 'Espera a la avispa y salta',
+  chain: 'Suelta y agarra la siguiente',
+  nuts: 'Cocos: cambia de árbol',
+  mix: 'Salta desde arriba del todo',
+  snake: 'Serpiente: cambia de árbol',
+  spiders: 'Espera a que suba la araña',
+  birds: 'Mira la flecha roja',
+  bats: 'Espera el hueco y salta',
+  boing: '¡La seta te lanza!',
+  cazador: 'Láser: ¡cambia de árbol!',
+  flor: 'TOCA cuando esté VERDE',
 };
 
 // Cada nivel enseña UNA cosa nueva, la practica con lo ya aprendido, da un respiro con bandera
 // y termina con un reto final. Del 13 en adelante son repasos con nombre propio.
 const LEVELS = [
-  { n: 'Primeros saltos', nuevo: 'gap', usa: ['basic', 'gap'] },
-  { n: '¡BOING!', nuevo: 'boing', usa: ['gap'] },
-  { n: 'Pinchos', nuevo: 'thorns', usa: ['gap', 'boing', 'flor'] },
-  { n: 'Cadena de lianas', nuevo: 'chain', usa: ['thorns', 'gap'] },
-  { n: 'Zumbidos', nuevo: 'wasps', usa: ['thorns', 'chain'] },
+  // mundo 1: aprender a moverse. Solo 2 cosas nuevas en los 5 primeros niveles, con práctica entre medias
+  { n: 'Primeros saltos', nuevo: 'gap', usa: ['gap'] },
+  { n: 'Lianas por todas partes', nuevo: null, usa: ['gap'] },
+  { n: 'Pinchos', nuevo: 'thorns', usa: ['gap'] },
+  { n: 'Pinchos y lianas', nuevo: null, usa: ['thorns', 'gap'] },
+  { n: 'Gran repaso', nuevo: null, usa: ['thorns', 'gap'] },
+  { n: '¡BOING!', nuevo: 'boing', usa: ['gap', 'thorns'] },
+  { n: 'Flor cañón', nuevo: 'flor', usa: ['boing', 'thorns', 'gap'] },
+  // mundo 2: bichos
+  { n: 'Cadena de lianas', nuevo: 'chain', usa: ['flor', 'thorns', 'boing'] },
+  { n: 'Zumbidos', nuevo: 'wasps', usa: ['thorns', 'chain', 'gap'] },
   { n: 'Serpientes', nuevo: 'snake', usa: ['wasps', 'flor', 'boing'] },
   { n: 'Lluvia de cocos', nuevo: 'nuts', usa: ['snake', 'chain', 'wasps'] },
   { n: 'Telarañas', nuevo: 'spiders', usa: ['nuts', 'thorns', 'flor'] },
   { n: 'Tucanes', nuevo: 'birds', usa: ['spiders', 'wasps', 'chain'] },
-  { n: 'Combo picante', nuevo: 'mix', usa: ['birds', 'snake', 'boing'] },
+  { n: 'Combo picante', nuevo: 'mix', usa: ['birds', 'snake', 'boing', 'nuts'] },
+  // mundo 3: la noche
   { n: 'Murciélagos', nuevo: 'bats', usa: ['mix', 'spiders', 'nuts', 'flor'] },
-  { n: '¡Cazador!', nuevo: 'cazador', usa: ['bats', 'birds', 'chain'] },
-  { n: 'Selva salvaje', nuevo: null, usa: ['snake', 'spiders', 'birds', 'cazador'] },
-  { n: 'Todo a la vez', nuevo: null, usa: ['mix', 'bats', 'cazador', 'flor', 'wasps'] },
-  { n: 'Cazadores nocturnos', nuevo: null, usa: ['cazador', 'bats', 'spiders'] },
-  { n: 'Bosque de pinchos', nuevo: null, usa: ['thorns', 'mix', 'snake', 'chain'] },
-  { n: 'Cielo revuelto', nuevo: null, usa: ['birds', 'bats', 'flor', 'boing'] },
-  { n: 'Emboscada', nuevo: null, usa: ['cazador', 'snake', 'spiders', 'nuts'] },
-  { n: 'Sin respiro', nuevo: null, usa: ['mix', 'cazador', 'birds', 'chain', 'bats'] },
+  { n: '¡Cazador!', nuevo: 'cazador', usa: ['bats', 'birds', 'chain', 'thorns'] },
+  { n: 'Selva salvaje', nuevo: null, usa: ['snake', 'spiders', 'birds', 'cazador', 'flor'] },
+  { n: 'Cielo revuelto', nuevo: null, usa: ['birds', 'bats', 'flor', 'boing', 'wasps'] },
+  { n: 'Emboscada', nuevo: null, usa: ['cazador', 'snake', 'spiders', 'nuts', 'mix'] },
   { n: 'La última copa', nuevo: null, usa: ['cazador', 'mix', 'bats', 'birds', 'spiders', 'snake', 'chain', 'flor'] },
 ];
 const INTROLVL = {}; LEVELS.forEach((L, i) => { if (L.nuevo && i > 0) INTROLVL[i + 1] = L.nuevo; });
@@ -500,30 +527,63 @@ function poolNivel(l) {
   return pool;
 }
 // Plan de un nivel: lista de [tramo, dificultad, ¿bandera?]
+// Reglas de composición (validador): nunca dos tramos iguales seguidos, máx. 3 de un tipo en 10 peligros,
+// máx. 5 por nivel y máx. 25 % del nivel; flores cañón: máx. 2 (3 en niveles largos) y separadas;
+// el reto final usa algo ya practicado; banderas cada ~30 s.
+const BAL = {
+  ...GAME_BALANCE.generacion, maxFlores: l => l <= 12 ? 2 : 3,
+  tramos: l => 9 + Math.round(l * .65), segPorTramo: 4.3,
+};
 function plan(l) {
   const L = LEVELS[l - 1] || LEVELS[LEVELS.length - 1], r = rng(l * 977 + 3);
-  const usa = L.usa.length ? L.usa : [L.nuevo], nuevo = L.nuevo, pick = a => a[Math.floor(r() * a.length)];
-  const facil = Math.max(1, l - 3), out = [['basic', facil]];
-  const total = 10 + Math.round(l * .75), mitad = Math.round(total * .5);
+  const nuevo = L.nuevo, usa = L.usa.length ? L.usa : [nuevo];
+  const facil = Math.max(1, l - 3), total = BAL.tramos(l), out = [['basic', facil]];
+  const variado = usa.length + (nuevo ? 1 : 0) >= 4; // en niveles de aprendizaje se permite repetir lo que se enseña
+  const peligros = () => out.filter(o => o[0] !== 'basic').map(o => o[0]);
+  const vale = t => {
+    const h = peligros(), n = h.filter(x => x === t).length;
+    const u1 = out[out.length - 1][0], u2 = out.length > 1 && out[out.length - 2][0];
+    if (u1 === t && (usa.length > 1 || u2 === t)) return false; // máx. 2 iguales seguidos (y 1 si hay donde elegir)
+    if (variado && h.slice(-10).filter(x => x === t).length >= BAL.maxEnDiez) return false;
+    // lo que se enseña en el nivel queda fuera de los topes por nivel (excepción de aprendizaje)
+    if (variado && t !== nuevo && (n >= BAL.maxPorNivel || n + 1 > Math.max(3, Math.ceil(total * .6 * BAL.maxCuota)))) return false;
+    if (t === 'flor') { if (n >= BAL.maxFlores(l)) return false; const i = h.lastIndexOf('flor'); if (i >= 0 && h.length - i < BAL.sepFlores) return false; }
+    return true;
+  };
+  const mezcla = a => a.map(x => [r(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   // 1) presentación: lo nuevo, fácil y con respiro
-  if (nuevo) { out.push([nuevo, facil], ['basic', facil], [nuevo, Math.max(1, l - 1)]); }
-  // 2) práctica con lo aprendido, cada 3 peligros un respiro
+  if (nuevo) out.push([nuevo, facil], ['basic', facil], [nuevo, Math.max(1, l - 1)]);
+  // 2) práctica: cada 3-4 peligros un respiro
   let seguidos = 0;
-  const tranquilo = (d, cp) => { const u = out[out.length - 1]; if (u && u[0] === 'basic') { if (cp) u[2] = true; } else out.push(['basic', d, cp]); };
+  const tranquilo = d => { if (out[out.length - 1][0] !== 'basic') out.push(['basic', d]); };
   const peligro = (d, conNuevo) => {
     if (seguidos >= (l >= 8 ? 4 : 3)) { tranquilo(d); seguidos = 0; return; }
-    let t = conNuevo && nuevo && r() < .45 ? nuevo : pick(usa);
-    if (out.length && out[out.length - 1][0] === t && usa.length > 1) t = pick(usa.filter(x => x !== t));
+    const cand = [...(conNuevo && nuevo && r() < .45 ? [nuevo] : []), ...mezcla(usa)];
+    let t = cand.find(vale);
+    if (!t && out[out.length - 1][0] !== 'basic') { tranquilo(d); seguidos = 0; return; }
+    // sin opciones ni tras un respiro: el menos usado que no repita el anterior (nunca se queda atascado)
+    if (!t) { const h = peligros(), u1 = out[out.length - 1][0]; if (u1 !== 'basic' && out.length > 1 && out[out.length - 2][0] === u1) { tranquilo(d); seguidos = 0; return; }
+      const cuenta = x => h.filter(y => y === x).length, ventana = x => h.slice(-10).filter(y => y === x).length;
+      const flojo = [...new Set([...(nuevo ? [nuevo] : []), ...usa])].filter(x => x !== u1 && (x !== 'flor' || (cuenta('flor') < BAL.maxFlores(l) && (h.length - h.lastIndexOf('flor') >= BAL.sepFlores || !h.includes('flor')))));
+      t = flojo.sort((p, q) => (ventana(p) >= BAL.maxEnDiez) - (ventana(q) >= BAL.maxEnDiez) || cuenta(p) - cuenta(q))[0] || usa.find(x => x !== 'flor') || usa[0]; }
     out.push([t, d]); seguidos++;
   };
-  while (out.length < mitad) peligro(l - 1, false);
-  // 3) bandera: un tramo tranquilo para respirar
-  tranquilo(l, true); seguidos = 0;
-  // 4) práctica dura: lo nuevo mezclado con lo de antes
+  while (out.length < total * .5) peligro(l - 1, false);
+  tranquilo(l); seguidos = 0;
   while (out.length < total - 2) peligro(l, true);
-  // 5) reto final antes de la meta
+  // 3) reto final con algo ya practicado (no con lo recién aprendido)
   tranquilo(l);
-  out.push([nuevo || pick(usa), l + 2]);
+  const prac = mezcla(usa.filter(t => t !== nuevo)), ven = x => peligros().slice(-9).filter(y => y === x).length;
+  const fin = [...prac.filter(x => x !== 'flor' || vale(x)), nuevo].filter(Boolean);
+  const tf = prac.find(vale) || fin.find(x => ven(x) < BAL.maxEnDiez) || fin.sort((p, q) => ven(p) - ven(q))[0];
+  out.push([tf, tf === nuevo ? l - 1 : l + 1]); // lo recién aprendido nunca sale en modo difícil
+  // 4) banderas: cada ~30 s de recorrido (1 en niveles cortos, hasta 3 en los largos)
+  const seg = out.length * BAL.segPorTramo, nb = seg < 45 ? 1 : seg < 75 ? 2 : 3, fr = [[.5], [.35, .7], [.3, .6, .85]][nb - 1];
+  for (const f of fr) {
+    let i = Math.round(f * out.length), j = [0, -1, 1, -2, 2].map(k => i + k).find(k => out[k] && out[k][0] === 'basic' && !out[k][2] && k > 1);
+    if (j == null) { out.splice(i, 0, ['basic', l]); j = i; }
+    out[j][2] = true;
+  }
   return out;
 }
 // Modo infinito: la selva va por zonas con nombre; cada zona usa sus propios peligros,
@@ -560,8 +620,8 @@ function regalo(w, sig) {
 }
 function addChunk(w, type, d, sig) {
   const y = w.top;
-  if (w.mode === 'lvl' && !w.seen[type] && INTRO[type] && (INTROLVL[w.lvl] === type || type === 'flor')) texto(w, y + 40, INTRO[type]);
-  if (w.mode === 'inf' && !w.seen[type] && INTRO[type] && type !== 'basic') texto(w, y + 40, INTRO[type]);
+  if (w.mode === 'lvl' && !w.seen[type] && INTRO[type] && (INTROLVL[w.lvl] === type || type === 'flor')) texto(w, y + 40, INTRO[type], PICTO[type]);
+  if (w.mode === 'inf' && !w.seen[type] && INTRO[type] && type !== 'basic') texto(w, y + 40, INTRO[type], PICTO[type]);
   w.tuto = w.mode === 'lvl' && w.lvl === 1 && type === 'gap' && !w.seen.gap;
   if (w.mode === 'lvl' && type === 'cazador' && !w.seen.cazador && INTROLVL[w.lvl] === 'cazador') texto(w, y + 8, 'Salta contra él para echarlo');
   w.seen[type] = true; w.mid = null;
@@ -582,15 +642,15 @@ function nuevoMundo(mode, lvl, dragon) {
   both(w, -900, 260);
   for (let i = 0; i < 3; i++) coin(w, CL, 110 + i * 34);
   if (mode === 'lvl') {
-    if (lvl === 1) texto(w, 170, 'TOCA para saltar al otro árbol');
-    let cpY = null; const P = plan(lvl);
-    P.forEach(([t, d, cp], i) => { if (cp) cpY = w.top; addChunk(w, t, d, P[i + 1] && P[i + 1][0]); });
+    if (lvl === 1) texto(w, 170, 'TOCA para saltar al otro árbol', 'tap');
+    const cps = []; const P = plan(lvl);
+    P.forEach(([t, d, cp], i) => { if (cp) cps.push(w.top); addChunk(w, t, d, P[i + 1] && P[i + 1][0]); });
     // las letras M-O-N-O van en mitad de los saltos de tramos repartidos por el nivel
     const nc = w.chunks.length;
     for (let k = 0; k < 4; k++) { const c = w.chunks[Math.min(nc - 1, Math.floor((k + .6) * nc / 4))]; w.letters.push({ x: c[3], y: c[4] + 6, i: k, got: false }); }
-    w.cp = { y: (cpY ?? w.chunks[Math.floor(nc / 2)][0]) + 30, got: false };
+    w.cps = (cps.length ? cps : [w.chunks[Math.floor(nc / 2)][0]]).map(y => ({ y: y + 30, got: false }));
     // 3 plátanos secretos, en descansos repartidos: fuera del camino de monedas, hay que saltar antes de tiempo
-    const desc = w.chunks.map((c, i) => [c, i]).filter(([c, i]) => c[2] === 'basic' && i > 0); w.oros = [];
+    let desc = w.chunks.map((c, i) => [c, i]).filter(([c, i]) => c[2] === 'basic' && i > 0); if (desc.length < 3) desc = w.chunks.map((c, i) => [c, i]).filter(([c]) => c[2] === 'basic'); w.oros = [];
     for (const [k, fr] of [[0, .2], [1, .55], [2, .9]]) {
       if (!desc.length) break;
       let best = 0; desc.forEach(([c, i], j) => { if (Math.abs(i / nc - fr) < Math.abs(desc[best][1] / nc - fr)) best = j; });
@@ -636,7 +696,7 @@ let escena = 'menu', mundo, mono, gor, cam = 0, run, ST, shake = 0, tiempo = 0;
 let slow = 0, flash = 0, flashC = '255,255,255', zoom = 1.05, kick = 0, hudBump = 0, banner = null;
 const parts = [], flot = [];
 const inp = { down: false, buf: 0, n: 0 };
-const TURBO_T = 1.7; // antes 3.2: el turbo se saltaba medio nivel
+const TURBO_T = GAME_BALANCE.turbo.duracion; // antes 3.2: el turbo se saltaba medio nivel
 
 // Velocidad global del juego: todo va más rápido y en infinito acelera con la altura
 function velJuego() {
@@ -658,10 +718,51 @@ function empezar(mode, lvl) {
   slow = 0; flash = 0; banner = null; zoom = 1.05;
   escena = 'play'; mostrar(null); $('pausaBtn').style.display = 'block';
   musica.next = 0;
+  ayudaAlVolver(); dato('empieza');
   if (jefe) { iniciarJefe(jefe); bannerOn('¡JEFE: ' + JEFES[jefe].n.toUpperCase() + '!', '#ff7a8a'); }
   else { bannerOn(mode === 'lvl' ? 'NIVEL ' + lvl : '¡CORRE!', '#ffd23f'); if (mode === 'lvl') banner.sub = nombreNivel(lvl); }
 }
 
+// Ayuda automática (no se anuncia, no quita premios): muertes seguidas en el mismo tramo
+// 2 → se resaltan sus peligros · 3 → peligros 10 % más lentos · 4 → 20 % y avisos más largos · 5 → burbuja al volver
+// Al pasar 2 tramos sin morir, se va quitando poco a poco.
+const asist = { key: null, tramo: -1, n: 0, f: 1, ult: -1, off: false };
+const tramoDe = y => mundo.chunks.findIndex(c => y >= c[0] && y < c[0] + c[1]);
+function ayudaMuerte() {
+  if (asist.off || run.mode !== 'lvl') return;
+  const i = tramoDe(mono.y);
+  if (asist.key === run.lvl && Math.abs(asist.tramo - i) <= 0) asist.n++; else { asist.key = run.lvl; asist.tramo = i; asist.n = 1; }
+  const f0 = asist.f; const A = GAME_BALANCE.asistencia; asist.f = Math.min(asist.f, asist.n >= A.lento20 ? .8 : asist.n >= A.lento10 ? .9 : 1); asist.ult = i; if (asist.f < f0) dato('ayuda');
+}
+function ayudaPaso() {
+  if (run.mode !== 'lvl' || asist.key !== run.lvl) return;
+  const i = tramoDe(mono.y);
+  if (i > asist.ult) { asist.ult = i; if (i > asist.tramo + 1) { asist.f = Math.min(1, asist.f + GAME_BALANCE.asistencia.recupera); if (asist.f >= 1) asist.n = 0; } }
+}
+const ayudaF = () => run && run.mode === 'lvl' && asist.key === run.lvl ? asist.f : 1;
+function ayudaAlVolver() {
+  if (run.mode !== 'lvl' || asist.key !== run.lvl) { if (run.mode === 'lvl' && asist.key !== run.lvl) { asist.key = null; asist.f = 1; asist.n = 0; } return; }
+  asist.ult = tramoDe(mono.y);
+  if (asist.n >= GAME_BALANCE.asistencia.burbuja && !mono.bubble) { mono.bubble = 1; pop(mono.x, mono.y + 50, '¡Burbuja de ánimo!', '#bfefff', 18); }
+}
+// Datos de prueba (solo en este dispositivo): para medir con niños reales
+const DK = 'mono-a-la-fuga-datos';
+let datos = {}; try { datos = JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) {}
+const guardarDatos = () => { try { localStorage.setItem(DK, JSON.stringify(datos)); } catch (e) {} };
+function dato(ev, extra) {
+  if (!run || run.mode === 'inf') return;
+  const k = run.mode === 'boss' ? run.jefe : 'N' + run.lvl, d = datos[k] = datos[k] || { intentos: 0, muertes: 0, ganadas: 0, primera: null, seg: 0, segHastaGanar: null, ayudas: 0, causas: {} };
+  if (ev === 'empieza') d.intentos++;
+  else if (ev === 'muere') { d.muertes++; d.causas[extra] = (d.causas[extra] || 0) + 1; d.seg += run.t - (run.tSeg || 0); if (d.primera == null) d.primera = false; d.racha = (d.racha || 0) + 1; d.peorRacha = Math.max(d.peorRacha || 0, d.racha); }
+  else if (ev === 'gana') { d.ganadas++; d.seg += run.t - (run.tSeg || 0); if (d.primera == null) d.primera = true; if (d.segHastaGanar == null) d.segHastaGanar = Math.round(d.seg); d.racha = 0; }
+  else if (ev === 'ayuda') d.ayudas++;
+  guardarDatos();
+}
+function pintarDatos() {
+  const filas = Object.entries(datos).sort((a, b) => (parseInt(a[0].slice(1)) || 99) - (parseInt(b[0].slice(1)) || 99));
+  $('datosT').innerHTML = filas.length ? '<table style="width:100%;border-collapse:collapse"><tr><th>Etapa</th><th>Int.</th><th>Muertes</th><th>Ganó</th><th>1ª vez</th><th>Seg. hasta ganar</th><th>Peor racha</th><th>Ayudas</th></tr>' +
+    filas.map(([k, d]) => `<tr style="border-top:1px solid #ccd"><td>${k}</td><td>${d.intentos}</td><td>${d.muertes}</td><td>${d.ganadas}</td><td>${d.primera == null ? '-' : d.primera ? 'sí' : 'no'}</td><td>${d.segHastaGanar ?? '-'}</td><td>${d.peorRacha || 0}</td><td>${d.ayudas}</td></tr><tr><td></td><td colspan="7" style="font-size:11px;color:#556">${Object.entries(d.causas).sort((a, b) => b[1] - a[1]).map(([c, n]) => c + ' ×' + n).join(' · ')}</td></tr>`).join('') + '</table>' : 'Aún no hay datos. Juega niveles con el modo pruebas activado.';
+}
 function velGorila() {
   // en historia aprieta más cuanto más tardas (no puedes dormirte)
   const prisa = Math.min(20, run.t * .35);
@@ -687,9 +788,10 @@ function saltar() {
   polvo(m.x - m.face * 10, m.y, -m.face);
   m.st = 'air'; m.side = null; inp.buf = 0; m.sx = .72; m.sy = 1.32;
   run.chain = run.t - (run.landT ?? -9) < .3 ? (run.chain || 0) + 1 : 1;
-  if (run.chain >= 3) {
-    const c = run.chain; cargar(.035); if (c >= 5) { run.coins++; }
-    pop(m.x, m.y + 34, c >= 8 ? '¡IMPARABLE x' + c + '!' : c >= 5 ? '¡VELOZ x' + c + '! +1' : '¡RÁPIDO x' + c + '!', c >= 8 ? '#ff7ad9' : c >= 5 ? '#7fd8ff' : '#7cf08c', 17 + Math.min(c, 10));
+  const RB = GAME_BALANCE.rachas;
+  if (run.chain >= RB.rapido) {
+    const c = run.chain; cargar(.035); if (c >= RB.veloz) { run.coins++; }
+    pop(m.x, m.y + 34, c >= RB.imparable ? '¡IMPARABLE x' + c + '!' : c >= RB.veloz ? '¡VELOZ x' + c + '! +1' : '¡RÁPIDO x' + c + '!', c >= RB.imparable ? '#ff7ad9' : c >= RB.veloz ? '#7fd8ff' : '#7cf08c', 17 + Math.min(c, 10));
     kick = Math.max(kick, .02 + Math.min(c, 10) * .004);
   }
   snd(480 + Math.min(run.chain || 1, 12) * 45, .09, 'square', .04, 300);
@@ -719,6 +821,7 @@ function golpe(causa) {
 }
 function morir(causa) {
   const m = mono;
+  ayudaMuerte(); { const i = tramoDe(m.y); dato('muere', causa + '@' + (i >= 0 ? mundo.chunks[i][2] : '?')); }
   m.st = 'dead'; m.dt = 0; run.cause = causa; run.muerteT = 0; shake = .5; vib([80, 40, 200]);
   slow = 1.5; flash = .8; flashC = '255,60,70'; kick = .35;
   m.dvx = (Math.random() < .5 ? -1 : 1) * 120; m.dvy = 420; m.drot = 0;
@@ -734,6 +837,8 @@ function agarrar() {
   const m = mono; let best = null, bd = Infinity;
   for (const h of mundo.hooks) {
     if (h === m.lastHook && m.cd > 0) continue;
+    // en una cadena nunca se vuelve a la liana de abajo (si mantienes pulsado no te quedas yendo y viniendo)
+    if (m.lastHook && m.lastHook.l && h.l && h !== m.lastHook && h.y < m.lastHook.y - 20 && run.t - (m.soltT ?? -9) < 1.5) continue;
     const d = Math.hypot(h.x - m.x, h.y - m.y);
     if (d < alcance(h) && d < bd) { bd = d; best = h; }
   }
@@ -761,7 +866,7 @@ function apuntar(m, h) {
 }
 function soltar() {
   const m = mono;
-  m.lastHook = m.hook; m.hook = null; m.st = 'air'; m.cd = .3;
+  m.lastHook = m.hook; m.hook = null; m.st = 'air'; m.cd = .3; m.soltT = run.t;
   if (m.vy > 0) { const sp = Math.hypot(m.vx, m.vy); if (sp < 520) { m.vx *= 520 / sp; m.vy *= 520 / sp; } }
   // soltar siempre lanza hacia arriba (amable para niños); soltar en buen momento lanza más
   const dir = Math.abs(m.vx) > 120 ? Math.sign(m.vx) : (m.x < W / 2 ? 1 : -1); // parado: hacia el árbol con más sitio
@@ -818,8 +923,14 @@ function boing(se) {
   snd(200, .3, 'sine', .08, 600); cargar(.05); kick = Math.max(kick, .05);
 }
 function aplastar(x, y, col, txt) { chispas(x, y, 16, col, 260, .6, 4); anillo(x, y, col, 34); pop(x, y + 20, txt, '#ffd23f'); snd(200, .15, 'square', .05, -100); run.coins += 2; }
+// vaivén con paradas: quieto arriba (35 %), baja (15 %), quieto abajo (35 %), sube (15 %)
+function vaiven(ph) {
+  const u = ((ph / (2 * Math.PI)) % 1 + 1) % 1, sm = t => t * t * (3 - 2 * t);
+  return u < .35 ? 1 : u < .5 ? 1 - 2 * sm((u - .35) / .15) : u < .85 ? -1 : -1 + 2 * sm((u - .85) / .15);
+}
 function enemigos(dt, T) {
   const m = mono, w = mundo;
+  dt *= ayudaF(); // con ayuda, los peligros van más despacio (y sus avisos duran más)
   // letras M-O-N-O
   for (const l of w.letters) {
     if (l.got || Math.abs(l.y - m.y) > 60) continue;
@@ -833,9 +944,10 @@ function enemigos(dt, T) {
   if (w.oros) for (const o of w.oros) {
     if (o.got || Math.abs(o.y - m.y) > 60) continue;
     if (Math.hypot(o.x - m.x, o.y - m.y) < R + 20) {
-      o.got = true; run.oro = (run.oro || 0) | 1 << o.i; run.coins += 15;
+      const nuevoOro = !((sv.oro || {})[run.lvl] >> o.i & 1);
+      o.got = true; run.oro = (run.oro || 0) | 1 << o.i; run.coins += GAME_BALANCE.economia.platanoSecreto + (nuevoOro ? GAME_BALANCE.economia.primerDescubrimiento : 0);
       const n = [0, 1, 2].filter(i => run.oro >> i & 1).length;
-      bannerOn('¡PLÁTANO SECRETO ' + n + '/3!', '#ffd23f'); pop(m.x, m.y + 40, '+15', '#ffd23f', 24);
+      bannerOn('¡PLÁTANO SECRETO ' + n + '/3!', '#ffd23f'); pop(m.x, m.y + 40, nuevoOro ? '¡NUEVO! +25' : '+15', '#ffd23f', 24);
       anillo(o.x, o.y, '#fff36a', 70); chispas(o.x, o.y, 30, '#ffd23f', 320, .9, 5, 'ci'); chispas(o.x, o.y, 12, '#fff', 200, .6, 4);
       flash = .4; flashC = '255,240,140'; slow = Math.max(slow, .1); kick = Math.max(kick, .1); vib(40);
       snd(784, .1, 'square', .05); setTimeout(() => snd(988, .1, 'square', .05), 90); setTimeout(() => snd(1319, .3, 'square', .05, 200), 180);
@@ -844,10 +956,12 @@ function enemigos(dt, T) {
   // serpientes que bajan por el tronco
   for (let i = w.snakes.length - 1; i >= 0; i--) {
     const sn = w.snakes[i];
-    if (!sn.on && m.y > sn.y - 520) sn.on = true;
-    if (sn.on) { sn.y -= sn.sp * dt * (sn.baja ?? 1); if (sn.top != null) { if (sn.y < sn.top - 230) sn.baja = -1; else if (sn.y > sn.top) sn.baja = 1; } }
+    // aviso: al despertar se sacude y sisea un momento antes de empezar a bajar
+    if (!sn.on && m.y > sn.y - 520) { sn.on = true; sn.prep = GAME_BALANCE.avisos.serpiente; snd(2400, .35, 'sawtooth', .015, -900); }
+    if (sn.prep > 0) sn.prep -= dt;
+    else if (sn.on) { sn.y -= sn.sp * dt * (sn.baja ?? 1); if (sn.top != null) { if (sn.y < sn.top - 190) sn.baja = -1; else if (sn.y > sn.top) sn.baja = 1; } }
     sn.t = (sn.t || 0) + dt;
-    if (Math.abs(m.x - lane(sn.s)) < 20 && Math.abs(m.y - sn.y) < R + 20) {
+    if (Math.abs(m.x - lane(sn.s)) < 18 && Math.abs(m.y - sn.y) < R + 14) {
       if (T) { aplastar(lane(sn.s), sn.y, '#4fd06a', '¡FUERA!'); w.snakes.splice(i, 1); continue; }
       golpe('serpiente');
     } else if (Math.abs(m.x - lane(sn.s)) < 22 && Math.abs(m.y - sn.y) < R + 60 && !sn.nm && m.st !== 'cling') { sn.nm = 1; pop(m.x, m.y + 30, '¡UF!', '#fff', 18); cargar(.08); }
@@ -855,9 +969,9 @@ function enemigos(dt, T) {
   // arañas colgando que suben y bajan
   for (let i = w.spiders.length - 1; i >= 0; i--) {
     const a = w.spiders[i];
-    a.ph += dt * a.sp; a.y = a.y0 + Math.sin(a.ph) * a.amp;
+    a.ph += dt * a.sp; a.y = a.y0 + a.amp * vaiven(a.ph); // se para arriba y abajo: solo cruza el paso un momento
     const d = Math.hypot(a.x - m.x, a.y - m.y);
-    if (d < R + 12) {
+    if (d < R + 9) {
       if (T) { aplastar(a.x, a.y, '#a070ff', '¡ZAS!'); w.spiders.splice(i, 1); continue; }
       golpe('arana');
     } else if (d < R + 32 && !a.nm) { a.nm = 1; pop(m.x, m.y + 30, '¡UF!', '#fff', 18); cargar(.08); }
@@ -866,7 +980,7 @@ function enemigos(dt, T) {
   // tucanes que cruzan con aviso
   for (let i = w.birds.length - 1; i >= 0; i--) {
     const b = w.birds[i];
-    if (b.st === 0 && m.y > b.y - 300) { b.st = 1; b.t = 1; snd(900, .08, 'square', .03); }
+    if (b.st === 0 && m.y > b.y - 300) { b.st = 1; b.t = GAME_BALANCE.avisos.tucanes; snd(900, .08, 'square', .03); }
     else if (b.st === 1) { b.t -= dt; if (b.t <= 0) { b.st = 2; b.x = b.dir > 0 ? -40 : W + 40; snd(1400, .25, 'sawtooth', .03, -900); } }
     else if (b.st === 2) {
       b.x += b.dir * b.sp * dt;
@@ -897,11 +1011,11 @@ function cazadores(dt, T) {
     else if (h.st === 2) { // apunta: el láser te sigue
       h.ax = m.x; h.ay = m.y; h.bip -= dt;
       if (h.bip <= 0) { h.bip = .22; snd(1200, .04, 'square', .025); }
-      if (h.t <= 0) { h.st = 3; h.t = .38 - h.rapido * .3; h.bip = 0; }
+      if (h.t <= 0) { h.st = 3; h.t = GAME_BALANCE.avisos.cazadorFijado - h.rapido * .3; h.bip = 0; }
     } else if (h.st === 3) { // fijado: parpadea y ya no se mueve
       h.bip -= dt; if (h.bip <= 0) { h.bip = .07; snd(1800, .03, 'square', .03); }
       if (h.t <= 0) {
-        const dx = h.ax - h.x, dy = h.ay - (h.y + 30), d = Math.hypot(dx, dy) || 1, v = 820;
+        const dx = h.ax - h.x, dy = h.ay - (h.y + 30), d = Math.hypot(dx, dy) || 1, v = 720;
         const bx = h.x + dx / d * 26, by = h.y + 30 + dy / d * 26;
         w.darts.push({ x: bx, y: by, vx: dx / d * v, vy: dy / d * v, rot: Math.atan2(dy, dx) });
         chispas(bx, by, 10, '#fff3a6', 200, .3, 4, 'ci'); anillo(bx, by, '#fff', 16);
@@ -957,7 +1071,8 @@ function paso(dt) {
   } else if (m.st === 'flor') {
     const f = m.flor; m.fcd = Math.max(0, (m.fcd || 0) - dt);
     m.x += (f.x - m.x) * Math.min(1, dt * 18); m.y += (f.y - m.y) * Math.min(1, dt * 18);
-    f.ph += dt * f.w; f.a = AFLOR * Math.sin(f.ph);
+    // en la zona verde la flecha va más despacio: ~0,8 s para tocar (los niños necesitan tiempo para decidir)
+    const verde = Math.abs(f.a - angFlor(f)) < TOLFLOR; f.ph += dt * f.w * (verde ? .4 : 1); f.a = AFLOR * Math.sin(f.ph);
     if (inp.buf > 0 && m.fcd <= 0) dispararFlor(f);
   } else if (m.st === 'cling') {
     const g = segAt(w, m.side, m.y);
@@ -1012,7 +1127,7 @@ function paso(dt) {
     let dx = m.x - c.x, dy = m.y - c.y, d = Math.hypot(dx, dy);
     if (iman && d < iman && d > 1) { const k = Math.min(1, 620 * dt / d); c.x += dx * k; c.y += dy * k; d = Math.hypot(m.x - c.x, m.y - c.y); }
     if (d < R + 12) {
-      c.got = true; run.coins += m.x2 > 0 ? 2 : 1; if (sv.up.bolsa && (run.nMon = (run.nMon || 0) + 1) % [0, 10, 6, 4][sv.up.bolsa] === 0) { run.coins++; pop(c.x, c.y + 14, '¡DOBLE!', '#ffd23f', 15); } run.combo++; if (m.x2 > 0) pop(c.x, c.y + 14, '+2', '#7fd8ff', 15); run.comboT = 1.3; run.bestCombo = Math.max(run.bestCombo, run.combo);
+      c.got = true; run.coins += m.x2 > 0 ? 2 : 1; if (sv.up.bolsa && (run.nMon = (run.nMon || 0) + 1) % [0, 10, 6, 4][sv.up.bolsa] === 0) { run.coins++; pop(c.x, c.y + 14, '¡DOBLE!', '#ffd23f', 15); } run.combo++; if (m.x2 > 0) pop(c.x, c.y + 14, '+2', '#7fd8ff', 15); run.comboT = GAME_BALANCE.rachas.ventanaMonedas; run.bestCombo = Math.max(run.bestCombo, run.combo);
       snd(880 + Math.min(run.combo, 16) * 55, .07, 'square', .035);
       chispas(c.x, c.y, 5, '#fff3a6', 140, .35, 3);
       parts.push({ x: c.x, y: c.y, vx: 0, vy: 0, life: .5, max: .5, c: '', s: 0, k: 'fly', g: 0 });
@@ -1040,14 +1155,15 @@ function paso(dt) {
       else { pop(m.x, m.y + 36, '¡COHETE!', '#ffd23f', 22); turbo(); }
     }
   }
+  const dtE = dt * ayudaF(); // ayuda automática: bichos más lentos
   // avispas
   for (let i = w.wasps.length - 1; i >= 0; i--) {
     const a = w.wasps[i];
     let ay;
-    if (a.k === 'bat') { a.ph += dt * a.sp; a.x = (a.x0 + a.x1) / 2 + Math.sin(a.ph) * (a.x1 - a.x0) / 2; ay = a.y + Math.sin(a.ph * 2) * 30; }
-    else { a.x += a.sp * dt; if (a.x < a.x0) { a.x = a.x0; a.sp = Math.abs(a.sp); } if (a.x > a.x1) { a.x = a.x1; a.sp = -Math.abs(a.sp); } a.tt = (a.tt || 0) + dt; ay = a.y + Math.sin(a.tt * 3 + a.ph) * 10; }
+    if (a.k === 'bat') { a.ph += dtE * a.sp; a.x = (a.x0 + a.x1) / 2 + Math.sin(a.ph) * (a.x1 - a.x0) / 2; ay = a.y + Math.sin(a.ph * 2) * 30; }
+    else { if (a.pausa > 0) a.pausa -= dtE; else a.x += a.sp * dtE; if (a.x < a.x0) { a.x = a.x0; a.sp = Math.abs(a.sp); a.pausa = 1.1; } if (a.x > a.x1) { a.x = a.x1; a.sp = -Math.abs(a.sp); a.pausa = 1.1; } a.tt = (a.tt || 0) + dtE; ay = a.y + Math.sin(a.tt * 3 + a.ph) * 10; }
     a.cy = ay; const d = Math.hypot(a.x - m.x, ay - m.y);
-    if (d < R + (a.k === 'bat' ? 7 : 11)) {
+    if (d < R + (a.k === 'bat' ? 5 : 8)) {
       if (T) { chispas(a.x, ay, 16, '#ffc61a', 260, .6, 4); anillo(a.x, ay, '#ffc61a', 34); pop(a.x, ay + 20, '¡ZAS!', '#ffd23f'); w.wasps.splice(i, 1); snd(200, .15, 'square', .05, -100); continue; }
       golpe(a.k === 'bat' ? 'murcielago' : 'avispa');
     } else if (d < R + 34 && !a.nm && m.st !== 'dead') { a.nm = 1; pop(m.x, m.y + 30, '¡UF!', '#fff', 18); cargar(.08); }
@@ -1056,19 +1172,19 @@ function paso(dt) {
   // cocos
   for (const z of w.zones) {
     if (m.y < z.y0 || m.y > z.y1 || T) continue;
-    z.t -= dt;
+    z.t -= dtE;
     if (z.t <= 0) {
       z.t = z.per;
       const s = m.st === 'cling' ? (azar(w) < .7 ? m.side : otro(m.side)) : (azar(w) < .5 ? 'L' : 'R');
-      w.warn.push({ x: lane(s) + (azar(w) - .5) * 10, t: .7 });
+      w.warn.push({ x: lane(s) + (azar(w) - .5) * 10, t: GAME_BALANCE.avisos.cocos });
     }
   }
   for (let i = w.warn.length - 1; i >= 0; i--) {
-    const k = w.warn[i]; k.t -= dt;
+    const k = w.warn[i]; k.t -= dtE;
     if (k.t <= 0) { w.nuts.push({ x: k.x, y: cam + 30, vy: -220, rot: 0 }); w.warn.splice(i, 1); snd(330, .1, 'triangle', .03, -120); }
   }
   for (let i = w.nuts.length - 1; i >= 0; i--) {
-    const n = w.nuts[i]; n.vy -= G * .45 * dt; n.y += n.vy * dt; n.rot += dt * 8;
+    const n = w.nuts[i]; n.vy -= G * .45 * dtE; n.y += n.vy * dtE; n.rot += dtE * 8;
     if (Math.hypot(n.x - m.x, n.y - m.y) < R + 10) {
       if (T) { chispas(n.x, n.y, 14, '#7a4a22', 240, .6, 5); pop(n.x, n.y + 20, '¡CRAC!', '#ffd23f'); }
       else golpe('coco');
@@ -1082,7 +1198,7 @@ function paso(dt) {
   else {
   const quieto = gor.freeze || gor.stun > 0 || run.ko > 0;
   // muy cerca va un poco más lento (resopla): da tiempo a esperar a la avispa sin que sea imposible
-  if (!quieto) gor.y += velGorila() * (m.y - gor.y < 140 ? .78 : 1) * (m.st === 'flor' ? .7 : 1) * dt;
+  if (!quieto) gor.y += velGorila() * ayudaF() * (m.y - gor.y < 140 ? .78 : 1) * (m.st === 'flor' ? .7 : 1) * dt;
   const lim = m.y - ST.gap;
   if (gor.y < lim && !quieto) { const k = Math.min(1, dt * 1.6); gor.y += (lim - gor.y) * k; if (Math.random() < dt * 20) parts.push({ x: W / 2 + (Math.random() - .5) * 240, y: gor.y + 20, vx: (Math.random() - .5) * 120, vy: -60, life: .6, max: .6, c: '#7a3c1c', s: 5, k: 'sq', g: 600 }); }
   const dist = m.y - gor.y;
@@ -1101,7 +1217,7 @@ function paso(dt) {
   if (run.mode === 'boss') { pasoJefe(dt, T); if (escena !== 'play') return; }
   if (m.st === 'dead') return;
 
-  run.max = Math.max(run.max, m.y);
+  run.max = Math.max(run.max, m.y); ayudaPaso();
   if (run.mode === 'inf') { const b = bicho(); if (run.bicho && run.bicho !== b) bannerOn('¡Ahora te persigue ' + PERS[b].n + '!', '#ffd23f'); run.bicho = b; }
   if (run.mode === 'inf' && run.max / 10 >= run.nextMil) { bannerOn(run.nextMil + ' m · ¡MÁS RÁPIDO!', '#7cf08c'); run.nextMil += 100; snd(784, .3, 'square', .05, 400); }
   if (run.mode === 'lvl' && m.y >= w.finish) ganar();
@@ -1111,10 +1227,10 @@ function paso(dt) {
     gor.roar = 1.2; shake = Math.max(shake, .35); flash = .3; flashC = '255,150,230'; vib(40);
     snd(392, .12, 'square', .05); setTimeout(() => snd(523, .12, 'square', .05), 110); setTimeout(() => snd(784, .3, 'square', .05, 300), 220);
   }
-  if (run.mode === 'lvl' && w.cp && !w.cp.got && m.y >= w.cp.y && m.st === 'cling') {
-    w.cp.got = true; run.cp = foto();
-    bannerOn('¡BANDERA!', '#7dff8a'); pop(W / 2, w.cp.y + 40, 'Si caes, sigues desde aquí', '#fff', 15);
-    chispas(m.side === 'L' ? WALL + 10 : W - WALL - 10, w.cp.y + 30, 18, '#7dff8a', 220, .7, 5);
+  if (run.mode === 'lvl' && w.cps) for (const c of w.cps) if (!c.got && m.y >= c.y && m.st === 'cling') {
+    c.got = true; run.nCp = (run.nCp || 0) + 1; run.cp = foto();
+    bannerOn('¡BANDERA!', '#7dff8a'); pop(W / 2, c.y + 40, 'Si caes, sigues desde aquí', '#fff', 15);
+    chispas(m.side === 'L' ? WALL + 10 : W - WALL - 10, c.y + 30, 18, '#7dff8a', 220, .7, 5);
     snd(660, .1, 'square', .05); setTimeout(() => snd(990, .18, 'square', .05), 110);
   }
   if (run.mode === 'inf' || run.mode === 'boss') { extender(w, m.y); run.pod = (run.pod || 0) - dt; if (run.pod <= 0) { run.pod = 1; podar(w, gor.y); } }
@@ -1130,7 +1246,7 @@ function nota(f, t, d, type, vol) {
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
 }
 function musicaTick() {
-  if (!ac || sv.mute || escena !== 'play' || !mono || mono.st === 'dead') return;
+  if (!ac || sv.mute || sv.sinMusica || escena !== 'play' || !mono || mono.st === 'dead') return;
   const pk = peligro(), T = mono.turbo > 0;
   const SP = run && run.sprint && run.mode === 'lvl', bpm = 150 + pk * 40 + (T ? 30 : 0) + (SP ? 25 : 0) + (velJuego() - 1.3) * 60, paso8 = 60 / bpm / 2;
   if (musica.next < ac.currentTime - .1) musica.next = ac.currentTime + .05;
@@ -1445,14 +1561,16 @@ function foto() {
   const o = structuredClone({ mundo, mono, gor, run: rr }); mundo.r = r; o.r = r; return o;
 }
 function desdeBandera() {
+  // jefes: se sigue con los golpes ya dados (no hay que repetir todo el combate)
+  if (run && run.mode === 'boss') { const hp = gor.hp, k = run.jefe; empezar('boss', k); gor.hp = hp; bannerOn('¡A por él! Le quedan ' + hp, '#ffd23f'); return; }
   const cp = run && run.cp; if (!cp) return repetir();
   const c = structuredClone({ mundo: cp.mundo, mono: cp.mono, gor: cp.gor, run: cp.run });
   mundo = c.mundo; mundo.r = cp.r; mono = c.mono; gor = c.gor; run = c.run;
-  run.cp = cp; run.cpBanked = run.coins; run.muerteT = 0;
+  run.cp = cp; run.cpBanked = run.coins; run.muerteT = 0; run.tSeg = run.t;
   mono.inv = 1.6; mono.st = 'cling'; gor.y = mono.y - ST.gap - 80; gor.eat = 0;
   cam = mono.y + clamp(H * .58, Math.min(440, H - 130), H); parts.length = 0; flot.length = 0; inp.down = false; inp.buf = 0;
   slow = 0; flash = 0; zoom = 1.05; escena = 'play'; mostrar(null); $('pausaBtn').style.display = 'block';
-  musica.next = 0; bannerOn('¡SIGUE!', '#7dff8a');
+  musica.next = 0; bannerOn('¡SIGUE!', '#7dff8a'); ayudaAlVolver();
 }
 function finPartida() {
   escena = 'over'; $('pausaBtn').style.display = 'none';
@@ -1475,11 +1593,13 @@ function finPartida() {
     $('finD').innerHTML = `¡Te faltaban solo <b>${falta} m</b>!<br>Monedas <b>+${run.coins}</b> · Mejor racha <b>x${run.bestCombo}</b>`;
   }
   $('finS').textContent = causas[run.cause] || '';
-  const cpOk = run.mode === 'lvl' && run.cp; $('bBandera').style.display = cpOk ? '' : 'none'; $('bOtra').textContent = cpOk ? 'Desde el principio' : '¡Otra vez!'; $('bOtra').style.fontSize = cpOk ? '20px' : '30px';
+  const jefeOk = run.mode === 'boss' && gor.hp < gor.hpMax, cpOk = (run.mode === 'lvl' && run.cp) || jefeOk; $('bBandera').style.display = cpOk ? '' : 'none';
+  $('bBandera').textContent = jefeOk ? '💪 Seguir (le quedan ' + gor.hp + ')' : '🚩 Desde la bandera'; $('bOtra').textContent = cpOk ? 'Desde el principio' : '¡Otra vez!'; $('bOtra').style.fontSize = cpOk ? '20px' : '30px';
   guardar(); refrescar(); mostrar('pFin');
 }
 function etapaActual() { return run.mode === 'boss' ? run.jefe : run.lvl; }
 function ganar() {
+  dato('gana');
   escena = 'win'; $('pausaBtn').style.display = 'none';
   const key = etapaActual(), jefe = run.mode === 'boss';
   const pct = mundo.total ? run.coins / mundo.total : 1;
@@ -1490,7 +1610,9 @@ function ganar() {
   sv.stars[key] = Math.max(sv.stars[key] || 0, est);
   sv.prog = Math.max(sv.prog, Math.min(STORY.length - 1, STORY.indexOf(key) + 1));
   if (!jefe) sv.unl = Math.max(sv.unl, Math.min(NIV, run.lvl + 1));
+  const premios = revisarPremios();
   guardar(); refrescar();
+  if (premios.length) setTimeout(() => bannerOn('¡Desbloqueado: ' + premios.join(', ') + '!', '#ff7ad9'), 900);
   $('ganaT').textContent = jefe ? '¡' + JEFES[key].n + ' K.O.!' : '¡Escapaste!';
   $('bSig').style.display = STORY.indexOf(key) < STORY.length - 1 ? '' : 'none';
   $('bSig').textContent = STORY.indexOf(key) < STORY.length - 1 ? 'Siguiente: ' + nombreEtapa(STORY[STORY.indexOf(key) + 1]) : '';
@@ -1777,6 +1899,16 @@ function murcielago(a, y) {
   brillo(-3, -5, 4, 2, .4);
   cx.restore();
 }
+// ayuda: tras 2 muertes en el mismo tramo, sus peligros se marcan con un anillo que late
+function resaltar(w) {
+  if (!run || run.mode !== 'lvl' || asist.key !== run.lvl || asist.n < GAME_BALANCE.asistencia.resaltar) return;
+  const c = w.chunks[asist.tramo]; if (!c) return;
+  const en = y => y >= c[0] - 40 && y <= c[0] + c[1] + 40, k = .5 + .5 * Math.sin(tiempo * 7);
+  const pts = [...w.wasps.map(a => [a.x, a.cy ?? a.y]), ...w.spiders.map(a => [a.x, a.y]), ...w.snakes.map(a => [lane(a.s), a.y]), ...w.birds.filter(b => b.st > 0).map(b => [b.st === 2 ? b.x : (b.dir > 0 ? 30 : W - 30), b.y]), ...w.hunters.map(h => [h.x, h.y + 22])];
+  cx.lineWidth = 3;
+  for (const [x, y] of pts) if (en(y)) { const yy = sy(y); cx.strokeStyle = `rgba(255,60,80,${.35 + .45 * k})`; cx.beginPath(); O(x, yy, 26 + 6 * k); cx.stroke(); }
+  for (const s of ['L', 'R']) for (const t of w.thorns[s]) if (en(t[0])) { cx.fillStyle = `rgba(255,60,80,${.12 + .15 * k})`; rr(lane(s) - 18, sy(t[1]), 36, t[1] - t[0], 12); cx.fill(); }
+}
 function oros(w) {
   if (!w.oros) return;
   for (const o of w.oros) {
@@ -1836,7 +1968,10 @@ function flores(w) {
 function serpientes(w) {
   for (const sn of w.snakes) {
     const y = sy(sn.y); if (y < -80 || y > H + 80) continue;
-    const x = lane(sn.s), dir = sn.s === 'L' ? 1 : -1, t = tiempo * 8;
+    const dir = sn.s === 'L' ? 1 : -1, t = tiempo * 8, x = lane(sn.s) + (sn.prep > 0 ? Math.sin(tiempo * 50) * 2.5 : 0);
+    // franja roja en el tronco: la zona por la que patrulla
+    if (sn.on && sn.top != null) { const y0 = sy(sn.top + 20), y1 = sy(sn.top - 210); cx.fillStyle = `rgba(255,70,90,${.13 + .07 * Math.sin(tiempo * 5)})`; rr(lane(sn.s) - 16, y0, 32, y1 - y0, 14); cx.fill(); }
+    if (sn.prep > 0) { cx.font = '26px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#7a0010'; cx.strokeText('!', x + dir * 22, y + 2); cx.fillStyle = '#ff3b5b'; cx.fillText('!', x + dir * 22, y + 2); }
     for (let k = 6; k >= 1; k--) bola(x + Math.sin(t - k * .9) * 6 * dir - dir * 2, y - k * 7, 7.5 - k * .5, '#b6f27a', '#3fb04a', '#16602a');
     for (let k = 1; k <= 6; k += 2) { cx.fillStyle = 'rgba(255,230,90,.8)'; cx.beginPath(); O(x + Math.sin(t - k * .9) * 6 * dir - dir * 2, y - k * 7, 2); cx.fill(); }
     bola(x, y + 4, 9.5, '#b6f27a', '#3fb04a', '#16602a');
@@ -2029,6 +2164,23 @@ function cocos(w) {
   }
 }
 
+// pictogramas animados (mano que toca, mantiene, suelta...): enseñan sin texto
+function picto(k, x, y) {
+  const t = tiempo % 1.6, ph = t / 1.6;
+  cx.save(); cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillStyle = 'rgba(255,255,255,.92)'; cx.beginPath(); O(x, y, 30); cx.fill();
+  cx.strokeStyle = '#1d2a5a'; cx.lineWidth = 3; cx.beginPath(); O(x, y, 30); cx.stroke();
+  const mano = (dx, dy, e = '👆', sz = 30) => { cx.font = sz + 'px sans-serif'; cx.fillText(e, x + dx, y + dy); };
+  const onda = (r, a) => { cx.strokeStyle = `rgba(255,140,40,${a})`; cx.lineWidth = 3; cx.beginPath(); O(x, y - 8, r); cx.stroke(); };
+  if (k === 'tap' || k === 'tapverde') { const baja = ph < .2; if (baja) onda(8 + ph * 60, 1 - ph * 4); if (k === 'tapverde') { cx.fillStyle = '#7dff8a'; cx.beginPath(); O(x, y - 10, 7); cx.fill(); } mano(0, baja ? 6 : 0); }
+  else if (k === 'hold') { const a = Math.min(1, ph * 1.4); cx.fillStyle = 'rgba(255,140,40,.35)'; cx.beginPath(); cx.moveTo(x, y - 8); cx.arc(x, y - 8, 22, -Math.PI / 2, -Math.PI / 2 + a * 6.28); cx.fill(); mano(0, 6); }
+  else if (k === 'soltar') { const arriba = ph > .5; mano(0, arriba ? -6 : 6, arriba ? '🖐️' : '👆'); if (arriba) { cx.strokeStyle = '#3fd06a'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x + 18, y + 8); cx.lineTo(x + 18, y - 14); cx.lineTo(x + 12, y - 8); cx.moveTo(x + 18, y - 14); cx.lineTo(x + 24, y - 8); cx.stroke(); } }
+  else if (k === 'espera') { mano(0, 0, ph < .6 ? '⏳' : '👆', 28); }
+  else if (k === 'cambia') { const d = Math.sin(tiempo * 4) * 9; mano(d, 0, '↔️', 26); }
+  else if (k === 'sube') { mano(0, -Math.abs(Math.sin(tiempo * 5)) * 8, '🍄', 26); }
+  else if (k === 'tope') { mano(0, 0, ph < .6 ? '⬆️' : '👆', 26); }
+  cx.restore();
+}
 function textos(w) {
   cx.font = '17px "Lilita One",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   for (const t of w.texts) {
@@ -2036,19 +2188,23 @@ function textos(w) {
     const ww = cx.measureText(t.s).width + 26; cx.globalAlpha = clamp((y - 70) / 50, 0, 1);
     cx.fillStyle = 'rgba(20,30,70,.45)'; rr(W / 2 - ww / 2, y - 13, ww, 32, 16); cx.fill();
     cx.fillStyle = '#fff'; rr(W / 2 - ww / 2, y - 16, ww, 32, 16); cx.fill();
-    cx.fillStyle = '#1d2a5a'; cx.fillText(t.s, W / 2, y + 1); cx.globalAlpha = 1;
+    cx.fillStyle = '#1d2a5a'; cx.fillText(t.s, W / 2, y + 1);
+    if (t.ic) picto(t.ic, W / 2, y - 52);
+    cx.globalAlpha = 1;
   }
   cx.textBaseline = 'alphabetic';
 }
 function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
 
 function bandera(w) {
-  if (!w.cp) return;
-  const y = sy(w.cp.y); if (y < -90 || y > H + 40) return;
+  for (const c of w.cps || []) bandera1(c);
+}
+function bandera1(cp) {
+  const y = sy(cp.y); if (y < -90 || y > H + 40) return;
   for (const [x0, d] of [[WALL + 2, 1], [W - WALL - 2, -1]]) {
     cx.fillStyle = '#5a3a20'; cx.fillRect(x0 - (d < 0 ? 4 : 0), y - 70, 4, 70);
     bola(x0 + d * 2, y - 72, 5, '#fff6b8', '#ffd23f', '#c98000');
-    const c = w.cp.got ? ['#a6ffb0', '#3fd06a', '#1b8a3c'] : ['#ffb0c0', '#ff4f6d', '#a8203a'];
+    const c = cp.got ? ['#a6ffb0', '#3fd06a', '#1b8a3c'] : ['#ffb0c0', '#ff4f6d', '#a8203a'];
     const ond = Math.sin(tiempo * 7) * 4;
     cx.fillStyle = c[1]; cx.beginPath(); cx.moveTo(x0 + d * 2, y - 68);
     cx.quadraticCurveTo(x0 + d * 22, y - 72 + ond, x0 + d * 40, y - 62 + ond * .6);
@@ -2079,10 +2235,22 @@ const PIELES = [
   { id: 'ninja', n: 'Ninja', c: 450, pel: ['#8a8aa6', '#2c2c40', '#08080f'] },
   { id: 'lava', n: 'Lava', c: 550, pel: ['#ffe08a', '#ff5420', '#7a0c00'] },
   { id: 'arcoiris', n: 'Arcoíris', c: 900, pel: null },
+  { id: 'platano', n: 'Tico Plátano', premio: 'oro60', pel: ['#fff6b0', '#ffd23f', '#a87400'] },
+  { id: 'dragon', n: 'Dragoncito', premio: 'B4', pel: ['#b6f27a', '#3fb04a', '#16602a'], cara: ['#fff0c8', '#ffcf6a', '#c08a20'] },
 ];
+// premios que no se compran: se ganan jugando
+const PREMIOS = { B1: 'Vence al jefe 1', B2: 'Vence al jefe 2', B3: 'Vence al jefe 3', B4: 'Vence al dragón', oro60: 'Encuentra los 60 plátanos secretos' };
+function totalOros() { return Object.values(sv.oro || {}).reduce((a, m) => a + [0, 1, 2].filter(i => m >> i & 1).length, 0); }
+function revisarPremios() {
+  const ok = k => k === 'oro60' ? totalOros() >= 60 : sv.stars[k] > 0, nuevos = [];
+  for (const x of PIELES) if (x.premio && ok(x.premio) && !sv.pieles[x.id]) { sv.pieles[x.id] = 1; nuevos.push(x.n); }
+  for (const x of GORROS) if (x.premio && ok(x.premio) && !sv.gorros[x.id]) { sv.gorros[x.id] = 1; nuevos.push(x.n); }
+  return nuevos;
+}
 const GORROS = [
   { id: 'nada', n: 'Sin gorro', c: 0 }, { id: 'flor', n: 'Flor', c: 120 }, { id: 'gorra', n: 'Gorra', c: 180 },
   { id: 'gafas', n: 'Gafas de sol', c: 250 }, { id: 'helice', n: 'Gorro hélice', c: 350 }, { id: 'corona', n: 'Corona', c: 700 },
+  { id: 'hojas', n: 'Corona de hojas', premio: 'B1' }, { id: 'manchas', n: 'Cinta de jaguar', premio: 'B2' }, { id: 'plumas', n: 'Plumas de búho', premio: 'B3' },
 ];
 let PEL = PIELES[0].pel, CARA = ['#fff4e2', '#f6c99c', '#cf9264'], GORRO = 'nada', PIELID = 'clasico';
 function aplicarPiel(id) {
@@ -2098,6 +2266,9 @@ function dibGorro(g) {
   else if (g === 'corona') { cx.fillStyle = '#c98a00'; cx.beginPath(); cx.moveTo(-9, -21); cx.lineTo(-10, -32); cx.lineTo(-4, -26); cx.lineTo(0, -34); cx.lineTo(4, -26); cx.lineTo(10, -32); cx.lineTo(9, -21); cx.fill(); cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.moveTo(-8, -22); cx.lineTo(-9, -30); cx.lineTo(-4, -25); cx.lineTo(0, -32); cx.lineTo(4, -25); cx.lineTo(9, -30); cx.lineTo(8, -22); cx.fill(); bola(0, -24, 2, '#ffd0e0', '#ff3b6a', '#8a0030'); bola(-5, -23.5, 1.5, '#d0f0ff', '#3aa0ff', '#0a3a8a'); bola(5, -23.5, 1.5, '#d0ffd8', '#3fcf6a', '#0a5a2a'); }
   else if (g === 'gafas') { cx.fillStyle = '#14141f'; rr(-4.5, -17.5, 9, 6.5, 3); cx.fill(); rr(3, -17.5, 9, 6.5, 3); cx.fill(); cx.fillRect(3, -16, 1, 2); cx.fillStyle = 'rgba(255,255,255,.6)'; cx.fillRect(-2.5, -16.5, 3, 1.5); cx.fillRect(5, -16.5, 3, 1.5); }
   else if (g === 'helice') { cx.save(); cx.beginPath(); cx.rect(-16, -40, 32, 23); cx.clip(); bola(0, -13, 13.4, '#a0f0ff', '#2f9cff', '#0c3a9a'); cx.fillStyle = '#ffd23f'; cx.fillRect(-14, -24, 28, 3); cx.fillStyle = '#ff5a7a'; cx.fillRect(-14, -20, 28, 3); cx.restore(); cx.fillStyle = '#555'; cx.fillRect(-1, -31, 2, 6); const a = tiempo * 25; cx.save(); cx.translate(0, -31); cx.scale(Math.cos(a), 1); cx.fillStyle = '#ff3b5b'; cx.beginPath(); cx.ellipse(-6, 0, 6, 2, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.ellipse(6, 0, 6, 2, 0, 0, 7); cx.fill(); cx.restore(); }
+  else if (g === 'hojas') { for (let k = -2; k <= 2; k++) { cx.save(); cx.translate(k * 5, -24 + Math.abs(k) * 2); cx.rotate(k * .35); ovalo(0, -4, 3.5, 8, '#b6f27a', '#3fb04a', '#16602a'); cx.restore(); } }
+  else if (g === 'manchas') { cx.fillStyle = '#f0a020'; rr(-13, -24, 26, 6, 3); cx.fill(); cx.fillStyle = '#5a3200'; for (const x of [-9, -2, 5, 10]) { cx.beginPath(); O(x, -21, 1.6); cx.fill(); } }
+  else if (g === 'plumas') { for (const [x, r, c] of [[-6, -.4, '#c8a0ff'], [0, 0, '#8a5ad0'], [6, .4, '#c8a0ff']]) { cx.save(); cx.translate(x, -24); cx.rotate(r); ovalo(0, -6, 3, 10, '#fff', c, '#3a1a6a'); cx.restore(); } }
   else if (g === 'flor') { for (let k = 0; k < 5; k++) { const a = k * 1.256; bola(-10 + Math.cos(a) * 4, -22 + Math.sin(a) * 4, 3, '#ffe0f4', '#ff7ac8', '#b0307a'); } bola(-10, -22, 2.4, '#fff6b0', '#ffd23f', '#c08a00'); }
 }
 // ---- Contorno de dibujo animado: dibuja al personaje aparte y le pone un borde oscuro alrededor ----
@@ -2682,7 +2853,7 @@ function hud() {
     const p = clamp(m.y / mundo.finish, 0, 1);
     cx.fillStyle = 'rgba(20,30,70,.45)'; rr(W / 2 - 60, top + 24, 120, 9, 4.5); cx.fill();
     cx.fillStyle = '#ffd23f'; rr(W / 2 - 60, top + 24, Math.max(9, 120 * p), 9, 4.5); cx.fill();
-    if (mundo.cp) { const xc = W / 2 - 60 + 120 * clamp(mundo.cp.y / mundo.finish, 0, 1); cx.fillStyle = '#5a3a20'; cx.fillRect(xc - 1, top + 17, 2, 16); cx.fillStyle = mundo.cp.got ? '#3fd06a' : '#ff4f6d'; cx.beginPath(); cx.moveTo(xc + 1, top + 17); cx.lineTo(xc + 10, top + 20.5); cx.lineTo(xc + 1, top + 24); cx.fill(); }
+    for (const cp of mundo.cps || []) { const xc = W / 2 - 60 + 120 * clamp(cp.y / mundo.finish, 0, 1); cx.fillStyle = '#5a3a20'; cx.fillRect(xc - 1, top + 17, 2, 16); cx.fillStyle = cp.got ? '#3fd06a' : '#ff4f6d'; cx.beginPath(); cx.moveTo(xc + 1, top + 17); cx.lineTo(xc + 10, top + 20.5); cx.lineTo(xc + 1, top + 24); cx.fill(); }
     if (mundo.oros) for (let i = 0; i < 3; i++) { const on = (run.oro || 0) >> i & 1; cx.globalAlpha = on ? 1 : .35; cx.font = '13px sans-serif'; cx.fillText('🍌', W / 2 - 18 + i * 18, top + 50); } cx.globalAlpha = 1;
     // posición del gorila en la barra
     const pg = clamp(gor.y / mundo.finish, 0, 1);
@@ -2695,12 +2866,12 @@ function hud() {
   }
   // racha
   if (run.combo >= 3) {
-    const pulse = 1 + Math.max(0, run.comboT - 1) * 1.5;
+    const pulse = 1 + Math.max(0, run.comboT - 2.2) * 1.5;
     cx.save(); cx.translate(W / 2, top + 72); cx.scale(pulse, pulse); cx.rotate(Math.sin(tiempo * 8) * .05);
     cx.font = '30px "Lilita One",sans-serif'; cx.strokeStyle = '#2a1d5a'; cx.lineWidth = 6;
     cx.strokeText('x' + run.combo, 0, 0); cx.fillStyle = run.combo >= 10 ? '#ff7ad9' : '#ffd23f'; cx.fillText('x' + run.combo, 0, 0);
     cx.font = '12px "Lilita One",sans-serif'; cx.lineWidth = 4; cx.strokeText('RACHA', 0, 15); cx.fillStyle = '#fff'; cx.fillText('RACHA', 0, 15);
-    cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(-20, 20, 40 * clamp(run.comboT / 1.3, 0, 1), 3);
+    cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(-20, 20, 40 * clamp(run.comboT / GAME_BALANCE.rachas.ventanaMonedas, 0, 1), 3);
     cx.restore();
   }
   // aviso del gorila
@@ -3054,12 +3225,13 @@ function frame(ts) {
   hudBump = Math.max(0, hudBump - dt);
   let shx = 0, shy = 0;
   const sh = shake + pk * .06;
-  if (sh > 0) { shake = Math.max(0, shake - dt); shx = (Math.random() - .5) * 14 * sh; shy = (Math.random() - .5) * 14 * sh; }
+  // sacudida: corta (≈0,1-0,3 s) y como mucho ~1,5 % del ancho; con 'efectos suaves' casi nada
+  if (sh > 0) { shake = Math.max(0, shake - dt * 2.5); const A = sv.calma ? 3 : 10; shx = (Math.random() - .5) * A * Math.min(sh, .6); shy = (Math.random() - .5) * A * Math.min(sh, .6); }
   const fx = m.st === 'dead' ? m.x : W / 2, fy = clamp(sy(m.y), H * .3, H * .8);
   cx.save();
   cx.translate(fx + shx, fy + shy); cx.scale(zoom, zoom); cx.translate(-fx, -fy);
   const T = tema();
-  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); flores(mundo); monedas(mundo); oros(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cazadoresDib(mundo); cocos(mundo); dibJefe(); dibDragonJuego();
+  fondo(T); rayos(T); troncos(mundo, T); meta(mundo); textos(mundo); ramas(mundo, T, m); setas(mundo); flores(mundo); monedas(mundo); oros(mundo); letras(mundo); potenciadores(mundo); avispas(mundo); serpientes(mundo); aranas(mundo); tucanes(mundo); cazadoresDib(mundo); cocos(mundo); resaltar(mundo); dibJefe(); dibDragonJuego();
   if (escena === 'play') lineasVelocidad(sdt);
   dibMono(m); particulas(sdt); dibPerseguidor(gor.y);
   luces();
@@ -3077,7 +3249,7 @@ function frame(ts) {
     g.addColorStop(0, `rgba(255,122,217,${a})`); g.addColorStop(1, 'rgba(255,122,217,0)');
     cx.fillStyle = g; cx.fillRect(0, 0, 26, H); cx.save(); cx.translate(W, 0); cx.scale(-1, 1); cx.fillRect(0, 0, 26, H); cx.restore();
   }
-  if (flash > 0) { cx.fillStyle = `rgba(${flashC},${Math.min(.8, flash)})`; cx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.5); }
+  if (flash > 0) { cx.fillStyle = `rgba(${flashC},${Math.min(sv.calma ? .12 : .35, flash)})`; cx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.5); }
   hud();
   dibBanner(dt);
   cx.restore();
@@ -3110,7 +3282,8 @@ let tab = 'a';
 function hoy(o = 0) { const d = new Date(); d.setDate(d.getDate() + o); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function abrirCofre() {
   if (sv.dia === hoy()) return;
-  sv.diaRacha = sv.dia === hoy(-1) ? Math.min(7, sv.diaRacha + 1) : 1; sv.dia = hoy();
+  // si faltas algún día no se pierde todo: solo baja un poco (sin castigos)
+  sv.diaRacha = sv.dia === hoy(-1) ? Math.min(7, sv.diaRacha + 1) : Math.max(1, (sv.diaRacha || 0) - 2); sv.dia = hoy();
   const premio = 20 + sv.diaRacha * 15 + Math.floor(Math.random() * 30);
   sv.coins += premio; guardar();
   $('cofreD').textContent = 'Día ' + sv.diaRacha + ' seguido' + (sv.diaRacha < 7 ? ' · mañana, más' : ' · ¡premio máximo!');
@@ -3121,7 +3294,7 @@ function abrirCofre() {
 function pintarAspectos() {
   const fila = (tipo, L, own, act) => L.map(x => {
     const tiene = own[x.id], puesto = act === x.id;
-    return `<button class="asp${puesto ? ' puesto' : ''}" data-asp="${tipo}:${x.id}"><canvas width="120" height="120" data-ret="${tipo}:${x.id}"></canvas><b>${x.n}</b><span>${puesto ? 'Puesto' : tiene ? 'Usar' : '<i class="mon"></i>' + x.c}</span></button>`;
+    return `<button class="asp${puesto ? ' puesto' : ''}" data-asp="${tipo}:${x.id}"><canvas width="120" height="120" data-ret="${tipo}:${x.id}"></canvas><b>${x.n}</b><span>${puesto ? 'Puesto' : tiene ? 'Usar' : x.premio ? '<small style="font-size:11px;line-height:1.1;color:#fff">🏆 ' + PREMIOS[x.premio] + (x.premio === 'oro60' ? ' (' + totalOros() + '/60)' : '') + '</small>' : '<i class="mon"></i>' + x.c}</span></button>`;
   }).join('');
   $('tienda').innerHTML = `<h3>Monos</h3><div class="asps">${fila('p', PIELES, sv.pieles, sv.piel)}</div><h3>Gorros</h3><div class="asps">${fila('g', GORROS, sv.gorros, sv.gorro)}</div>`;
   retratos();
@@ -3139,8 +3312,9 @@ function refrescar() {
   document.querySelectorAll('.nMon').forEach(e => e.textContent = sv.coins);
   $('bJugar').textContent = '¡Historia! · ' + nombreEtapa(siguienteEtapa());
   $('record').textContent = sv.best ? 'Récord en modo infinito: ' + sv.best + ' m' : 'Supera el nivel 1 y prueba el modo infinito';
-  $('bDev').textContent = sv.dev ? '🔧 Pruebas: todo abierto' : '🔧 Modo pruebas: no';
-  $('sonido').textContent = 'Sonido: ' + (sv.mute ? 'no' : 'sí');
+  $('bDev').textContent = sv.dev ? '🔧 Pruebas: todo abierto' : '🔧 Modo pruebas: no'; $('bDatos').style.display = sv.dev ? '' : 'none';
+  $('sonido').textContent = sv.mute ? '🔇 Sin sonido' : sv.sinMusica ? '🔈 Solo efectos' : '🔊 Música y efectos';
+  $('efectos').textContent = sv.calma ? '🌙 Efectos suaves' : '✨ Efectos normales';
   $('niv').innerHTML = STORY.map((k, i) => {
     const st = sv.stars[k] || 0, lock = !sv.dev && i > sv.prog, jefe = typeof k === 'string';
     return `<button class="nv${st ? ' hecho' : ''}${jefe ? ' jefe' : ''}" data-n="${k}" title="${nombreEtapa(k)}"${lock ? ' disabled aria-label="' + nombreEtapa(k) + ' bloqueado"' : ''}>${jefe ? 'JEFE<br>' + k[1] : k + '<i>' + iconoNivel(k) + '</i>'}<small>${lock ? '' : jefe ? (st ? '★ K.O.' : '') : '★'.repeat(st) + '☆'.repeat(3 - st) + (sv.oro && sv.oro[k] ? '<br>' + '🍌'.repeat([0, 1, 2].filter(i => sv.oro[k] >> i & 1).length) : '')}</small></button>`;
@@ -3176,7 +3350,8 @@ clic('bCofre', abrirCofre);
 clic('bCofreOk', () => { refrescar(); mostrar('menu'); });
 clic('bTiendaF', () => { alMenu(); tab = 'm'; refrescar(); mostrar('pTienda'); });
 clic('bInfinito', () => empezar('inf', 0));
-clic('sonido', () => { sv.mute = !sv.mute; guardar(); refrescar(); });
+clic('sonido', () => { if (sv.mute) { sv.mute = false; sv.sinMusica = false; } else if (sv.sinMusica) sv.mute = true; else sv.sinMusica = true; guardar(); refrescar(); });
+clic('efectos', () => { sv.calma = !sv.calma; guardar(); refrescar(); });
 clic('pausaBtn', () => pausa(true));
 clic('bSeguir', () => pausa(false));
 const repetir = () => run.mode === 'boss' ? empezar('boss', run.jefe) : empezar(run.mode, run.lvl);
@@ -3185,6 +3360,10 @@ clic('bMenuP', alMenu); clic('bMenuF', alMenu); clic('bMenuG', alMenu);
 clic('bOtra', repetir);
 clic('bBandera', desdeBandera);
 clic('bDev', () => { sv.dev = !sv.dev; guardar(); refrescar(); });
+clic('bDatos', () => { pintarDatos(); mostrar('pDatos'); });
+clic('bDatosVolver', () => mostrar('pNiveles'));
+clic('bDatosBorrar', () => { if (confirm('¿Borrar todos los datos de prueba?')) { datos = {}; guardarDatos(); pintarDatos(); } });
+clic('bDatosCopiar', () => { const t = JSON.stringify(datos, null, 1); try { navigator.clipboard.writeText(t); $('bDatosCopiar').textContent = '¡Copiado!'; } catch (e) { prompt('Copia los datos:', t); } });
 clic('bRepite', repetir);
 clic('bSig', () => { const i = STORY.indexOf(etapaActual()); if (i >= 0 && i < STORY.length - 1) jugarEtapa(STORY[i + 1]); });
 document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => { refrescar(); mostrar('menu'); }));
@@ -3193,7 +3372,7 @@ $('tienda').addEventListener('click', e => {
   const a = e.target.closest('[data-asp]');
   if (a) {
     const [tipo, id] = a.dataset.asp.split(':'), L = tipo === 'p' ? PIELES : GORROS, it = L.find(x => x.id === id), own = tipo === 'p' ? sv.pieles : sv.gorros;
-    if (!own[id]) { if (sv.coins < it.c) { snd(150, .15, 'square', .04); return; } sv.coins -= it.c; own[id] = 1; snd(880, .2, 'square', .05, 600); }
+    if (!own[id]) { if (it.premio) { snd(150, .15, 'square', .04); return; } if (sv.coins < it.c) { snd(150, .15, 'square', .04); return; } sv.coins -= it.c; own[id] = 1; snd(880, .2, 'square', .05, 600); }
     if (tipo === 'p') sv.piel = id; else sv.gorro = id;
     aplicarPiel(sv.piel); GORRO = sv.gorro; guardar(); refrescar(); return;
   }
