@@ -18,6 +18,13 @@ func _cruce_ocupado() -> bool:
 	var m := s.m
 	var w := s.w
 	var dir := 1.0 if m.side == "L" else -1.0
+	# jefe: roca por el medio a punto de salir o subiendo
+	for a in w.avisos_r:
+		if absf(a.x - C.W / 2.0) < 5.0 and a.t < 0.7:
+			return true
+	for r in w.rocas:
+		if absf(r.x - C.W / 2.0) < 5.0 and r.y < m.y + 300.0 and r.y > m.y - 500.0:
+			return true
 	var t := 0.0
 	while t < 0.62:
 		var ta := t * C.AIRK

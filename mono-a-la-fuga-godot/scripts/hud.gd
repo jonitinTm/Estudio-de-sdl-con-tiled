@@ -394,6 +394,8 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 func pantalla_caida(causa: String, hay_bandera: bool, nivel: int, vida := -1) -> void:
 	var caja := _pantalla()
 	var txt: String = C.PERS[C.bicho(nivel)].pilla if causa == "gorila" else C.CAUSAS.get(causa, "¡Ay!")
+	if causa == "roca" and C.es_jefe(nivel):
+		txt = C.JEFES[nivel].golpe
 	caja.add_child(_centrado(_label(txt, 52)))
 	if vida > 0:
 		hay_bandera = true

@@ -66,12 +66,24 @@ const MUNDOS := [
 ## Jefes: van con número de etapa 101, 102... para no mover los niveles normales.
 ## Gruñón tiene 3 fases: cada golpe le enfada más y ataca más rápido.
 const JEFES := {
-	101: {"n": "Gruñón", "hp": 3, "mundo": 0, "lvl": 7, "bicho": "gorila",
+	101: {"n": "Gruñón", "hp": 3, "mundo": 0, "lvl": 7, "bicho": "gorila", "proyectil": "roca",
+		"golpe": "¡Te dio una piedra de Gruñón!",
 		"pool": ["thorns", "wasps", "boing", "thorns", "wasps"],
 		"fases": [{"per": 2.3, "doble": false}, {"per": 1.9, "doble": false}, {"per": 1.9, "doble": true}]},
+	# Manchas: más vida y desde la segunda fase ya tira a los dos árboles
+	102: {"n": "Manchas", "hp": 4, "mundo": 1, "lvl": 14, "bicho": "jaguar", "proyectil": "roca", "tramos": 15,
+		"golpe": "¡Te dio una piedra de Manchas!",
+		"pool": ["spiders", "birds", "wasps", "boing", "thorns"],
+		"fases": [{"per": 2.2, "doble": false}, {"per": 1.95, "doble": true}, {"per": 1.85, "doble": true}, {"per": 1.75, "doble": true}]},
+	# Doña Pluma: tira piñas, y en sus últimas fases también por el medio (cuidado al saltar)
+	103: {"n": "Doña Pluma", "hp": 5, "mundo": 2, "lvl": 20, "bicho": "buho", "proyectil": "pina", "tramos": 18,
+		"golpe": "¡Te dio una piña de Doña Pluma!",
+		"pool": ["bats", "spiders", "birds", "thorns", "cazador"],
+		"fases": [{"per": 2.1, "doble": false}, {"per": 1.9, "doble": true}, {"per": 1.8, "doble": true},
+			{"per": 1.75, "doble": true, "centro": true}, {"per": 1.7, "doble": true, "centro": true}]},
 }
-## Orden de la historia: el jefe 1 cierra el mundo 1 y abre el mundo 2
-const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+## Orden de la historia: cada jefe cierra su mundo y abre el siguiente
+const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21, 103]
 const AVISO_ROCA := 0.95      # segundos de franja roja antes de que suba la roca
 const ROCA_VY := 1150.0
 const PERS := {

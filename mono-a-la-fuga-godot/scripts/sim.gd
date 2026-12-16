@@ -748,7 +748,9 @@ func _cazadores(dte: float) -> bool:
 
 # ================= jefes =================
 func fase_jefe() -> int:
-	return clampi(gor.hpmax - gor.hp, 0, 2)
+	if not run.get("jefe", false):
+		return 0
+	return clampi(gor.hpmax - gor.hp, 0, C.JEFES[run.lvl].fases.size() - 1)
 
 
 ## ¿Puede Tico esquivar una roca en su carril? El otro árbol tiene que estar libre.
@@ -829,6 +831,10 @@ func _jefe(dt: float) -> bool:
 				if F.doble and _esquivable(C.otro(s1), 250.0):
 					var t2 := C.AVISO_ROCA + 1.0
 					w.avisos_r.append({"x": C.lane(C.otro(s1)), "t": t2, "t0": t2})
+				# por el medio: sale después de que Tico haya cruzado (si salta a tiempo)
+				if F.get("centro", false):
+					var t3 := C.AVISO_ROCA + 0.5
+					w.avisos_r.append({"x": C.W / 2.0, "t": t3, "t0": t3})
 				gor.roar = 0.5
 				gor.lanza = 0.6
 				ev.emit("aviso_roca", {})

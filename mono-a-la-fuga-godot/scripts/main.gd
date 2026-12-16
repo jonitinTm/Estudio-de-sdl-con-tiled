@@ -239,6 +239,7 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			var i := C.ORDEN.find(nivel)
 			var sig: int = C.ORDEN[i + 1] if i + 1 < C.ORDEN.size() else 0
 			guardado.prog = maxi(int(guardado.prog), mini(i + 1, C.ORDEN.size() - 1))
+			guardado.prog_id = C.ORDEN[int(guardado.prog)]
 			_guardar()
 			if not sim.run.jefe:
 				hud.anunciar("¡META!", Hud.AMARILLO)
@@ -260,6 +261,9 @@ func _cargar() -> void:
 	if not guardado.has("prog") or (guardado.has("hasta") and int(guardado.prog) == 0):
 		guardado.prog = maxi(0, C.ORDEN.find(int(guardado.get("hasta", 1))))
 	guardado.erase("hasta")
+	# "prog_id" guarda la etapa (no su posición): así no cambia al meter jefes nuevos en el orden
+	if guardado.has("prog_id"):
+		guardado.prog = maxi(0, C.ORDEN.find(int(guardado.prog_id)))
 
 
 func _guardar() -> void:

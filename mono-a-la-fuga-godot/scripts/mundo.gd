@@ -529,7 +529,7 @@ static func jefe(nivel: int) -> Mundo:
 	w.texto(330.0, "Coge los COCOS BOMBA\ny se los lanzas")
 	w.add_chunk("basic", J.lvl)
 	var pool: Array = J.pool
-	for i in 12:
+	for i in J.get("tramos", 12):
 		for t in [pool[int(w.r() * pool.size()) % pool.size()], "basic"]:
 			w.add_chunk(t, J.lvl)
 			# el coco bomba va en el tronco de los descansos, donde empiezan las monedas: se coge trepando
@@ -539,10 +539,10 @@ static func jefe(nivel: int) -> Mundo:
 				w.bombas.append({"x": C.lane(s), "y": c[0] + 20.0, "got": false})
 	var y0 := w.top
 	w.both(y0, y0 + 1100.0)
-	for k in 3:
+	for k in 3 + (1 if J.hp > 3 else 0):
 		for s in ["L", "R"]:
 			w.bombas.append({"x": C.lane(s), "y": y0 + 140.0 + k * 200.0, "got": false})
-	w.finish = y0 + 900.0
+	w.finish = y0 + 960.0
 	w.top += 1100.0
 	return w
 

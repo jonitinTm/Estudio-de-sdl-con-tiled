@@ -14,6 +14,7 @@ var ala_d: Node3D
 var pico: MeshInstance3D
 var parpados: Array = []
 var luz: OmniLight3D
+var adornos: AdornosJefe
 var _t := 0.0
 
 
@@ -73,6 +74,8 @@ func _ready() -> void:
 	luz.omni_range = 6.0
 	luz.position = Vector3(0, 1.4, 2.0)
 	add_child(luz)
+	adornos = AdornosJefe.poner(self, cabeza, ala_d, Vector3(1.75, -0.1, 0.25), true)
+	adornos.mueve_mano = false
 
 
 func _ala(sx: float) -> Node3D:
@@ -111,3 +114,10 @@ func actualizar(y_px: float, mono: Dictionary, rugir: float, comiendo: bool, dt:
 	if rugir > 0.0:
 		cabeza.position.x = sin(_t * 50.0) * 0.05 * rugir
 	luz.light_energy = 0.4 + cerca * 1.4 + rugir
+
+
+## Jefe: mareo, enfado, lanzar y K.O. (ver AdornosJefe)
+func jefe(activo: bool, mareo: float, fase: int, lanza: float, ko: bool, dt: float) -> void:
+	adornos.actualizar(activo, mareo, fase, lanza, ko, dt)
+	if activo:
+		luz.light_energy += fase * 0.6

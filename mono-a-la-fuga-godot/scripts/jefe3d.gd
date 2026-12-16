@@ -27,8 +27,9 @@ func construir(w: Mundo) -> void:
 		var n := _coco_bomba(false)
 		n.visible = false
 		tiros.append(n)
-	for i in 6:
-		rocas.append(_roca())
+	var pina: bool = C.JEFES[w.lvl].get("proyectil", "roca") == "pina"
+	for i in 8:
+		rocas.append(_pina() if pina else _roca())
 	for i in 3:
 		avisos.append(_aviso())
 
@@ -70,6 +71,24 @@ func _roca() -> Node3D:
 		var e := Arte.esfera(0.3 - k * 0.04, Color(0.8, 0.8, 0.9, 0.3 / k), n, Vector3(0, -k * 0.32, -0.05), 8)
 		e.material_override = Arte.sin_luz(Color(0.8, 0.8, 0.9, 0.35 / k))
 		e.set_meta("estela", true)
+	n.visible = false
+	return n
+
+
+## Piña de Doña Pluma: escamas marrones y estela
+func _pina() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var cuerpo := Node3D.new()
+	n.add_child(cuerpo)
+	var p := Arte.esfera(0.3, Color("#a86a36"), cuerpo, Vector3.ZERO, 10)
+	p.scale = Vector3(0.85, 1.3, 0.85)
+	for k in 5:
+		var esc := Arte.esfera(0.27 - absf(k - 2) * 0.04, Color("#6a3e1c"), cuerpo, Vector3(0, 0.3 - k * 0.15, 0.14), 8)
+		esc.scale = Vector3(1.0, 0.3, 0.6)
+	for k in range(1, 5):
+		var e := Arte.esfera(0.26 - k * 0.04, Color(0.85, 0.75, 0.6, 0.3 / k), n, Vector3(0, -k * 0.32, -0.05), 8)
+		e.material_override = Arte.sin_luz(Color(0.85, 0.75, 0.6, 0.35 / k))
 	n.visible = false
 	return n
 

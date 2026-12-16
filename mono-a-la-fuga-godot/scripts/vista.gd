@@ -564,7 +564,9 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	var w := sim.w
 	mono.actualizar(m, t, dt)
 	perseguidor.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
-	gorila.jefe(sim.run.jefe, sim.gor.stun, sim.fase_jefe() if sim.run.jefe else 0, sim.gor.lanza, sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0), dt)
+	var ko: bool = sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0)
+	for p in [gorila, jaguar, buho]:
+		p.jefe(sim.run.jefe and p == perseguidor, sim.gor.stun, sim.fase_jefe(), sim.gor.lanza, ko, dt)
 	# monedas: giran y se esconden al cogerlas
 	var cy_px := cam_y / C.K
 	for i in monedas.size():
