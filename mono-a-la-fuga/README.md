@@ -142,3 +142,26 @@ Arreglos:
 - **Gorila / perseguidor**: la prisa máxima es menor y frena más cuando ya está pegado.
 - **Avispa de la cadena de lianas**: va más lenta.
 - **Pájaros**: avisan un 40 % antes, están más separados y van un poco más lentos.
+
+## v13 — Más diversión
+
+Análisis: los niveles altos duraban hasta 2,5 minutos solo trepando, siempre con los mismos
+4-5 tramos. Había mucho peligro, pero pocos momentos "¡hala!", nada que buscar y un final sin clímax.
+
+- **🌺 Flor cañón** (mecánica nueva): un claro enorme sin lianas. La flor te traga, apunta de lado a
+  lado y te dispara cuando tocas. La trayectoria se dibuja con puntos, que se ponen VERDES cuando
+  apunta bien (y sale "¡TOCA!"). Las monedas marcan el tiro correcto. En niveles altos hay 2 o 3 flores
+  seguidas.
+  - Es amable: si fallas, la flor te escupe flojito y te vuelve a tragar ("¡PUAJ!").
+  - La flecha arranca justo antes del verde y el perseguidor va más lento mientras estás dentro.
+  - Si apuntas casi perfecto: "¡PERFECTO! +2".
+  - Es un tramo obligatorio: sin la flor el claro no se cruza, y el turbo se corta antes de llegar.
+  - Sale en varios niveles de historia y en la zona "🌺 Jardín de flores" del modo infinito.
+- **🍌 3 plátanos secretos por nivel**: brillan en los descansos, fuera del camino de monedas. Para
+  cogerlos hay que saltar antes de tiempo. Dan +15 monedas y una celebración. Se guardan aunque los
+  cojas en partidas distintas y se ven en el marcador, en la pantalla de victoria y en el selector.
+  - Estrellas nuevas: ★ por escapar, ★ por el 70 % de las monedas, ★ por los 3 plátanos.
+- **¡SPRINT FINAL!**: en los últimos ~110 m del nivel las monedas valen doble, la música acelera, el
+  perseguidor ruge y los bordes de la pantalla laten. El final de cada nivel ahora es un clímax.
+- **Niveles más cortos**: el 20 pasa de 32 a 25 tramos (unos 107 s del jugador automático en vez de
+  ~160). Hay menos repetición y la misma variedad.
