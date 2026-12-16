@@ -1,0 +1,214 @@
+extends Node3D
+## Une todo: simulación, vista 3D, marcador, sonido, guardado y controles.
+## Un toque = saltar. Mantener = agarrarse a la liana. Soltar = salir disparado.
+##
+## Opciones para pruebas (después de "--"):
+##   --nivel=N      empieza directamente en el nivel N
+##   --bot          juega solo (jugador automático)
+##   --capturas=DIR guarda una captura cada --cada=S segundos
+##   --salir=S      cierra el juego a los S segundos
+
+const GUARDADO := "user://mono3d.json"
+
+var sim: Sim
+var vista: Vista
+var hud: Hud
+var son: Sonido
+var bot: BotIA
+var estado := "menu"           # menu, juego, caida, victoria, pausa
+var guardado := {"estrellas": {}, "monedas": 0, "hasta": 1}
+var lento := 0.0               # cámara lenta al caer
+var nivel := 1
+var args := {}
+var _t_cap := 0.0
+var _n_cap := 0
+var _t_total := 0.0
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.trim_prefix("--").split("=")
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_cargar()
+	vista = Vista.new()
+	add_child(vista)
+	son = Sonido.new()
+	add_child(son)
+	hud = Hud.new()
+	add_child(hud)
+	hud.jugar.connect(empezar)
+	hud.seguir.connect(_seguir)
+	hud.repetir.connect(func(): empezar(nivel))
+	hud.menu.connect(_menu)
+	hud.pausa.connect(_pausa)
+	sim = Sim.new()
+	sim.ev.connect(_evento)
+	if args.has("nivel"):
+		empezar(int(args.nivel))
+	else:
+		_menu()
+
+
+func _menu() -> void:
+	son.tocar("boton")
+	estado = "menu"
+	# de fondo se ve el nivel siguiente, con Tico esperando
+	nivel = mini(int(guardado.hasta), C.LEVELS.size())
+	sim.empezar(nivel)
+	vista.construir(sim.w)
+	hud.pantalla_menu(guardado.estrellas, int(guardado.hasta), int(guardado.monedas))
+	son.musica_on(false)
+
+
+func empezar(n: int) -> void:
+	son.tocar("boton")
+	nivel = n
+	sim.empezar(n)
+	vista.construir(sim.w)
+	if args.has("bot"):
+		bot = BotIA.new(sim)
+	estado = "juego"
+	lento = 0.0
+	hud.cerrar()
+	hud.en_juego(true, "Nivel %d" % n)
+	hud.anunciar("NIVEL %d" % n, Hud.AMARILLO, C.LEVELS[n - 1].n)
+	son.musica_on(true)
+
+
+func _seguir() -> void:
+	son.tocar("boton")
+	sim.desde_bandera()
+	estado = "juego"
+	lento = 0.0
+	hud.cerrar()
+	hud.en_juego(true)
+	hud.anunciar("¡SIGUE!", Color("#7dff8a"))
+	son.musica_on(true)
+
+
+func _pausa(si: bool) -> void:
+	if si and estado == "juego":
+		estado = "pausa"
+		hud.pantalla_pausa()
+		son.musica_on(false)
+	elif not si and estado == "pausa":
+		estado = "juego"
+		hud.cerrar()
+		son.musica_on(true)
+
+
+# ---------- controles: un solo botón (toque, ratón o espacio) ----------
+func _unhandled_input(e: InputEvent) -> void:
+	if estado != "juego":
+		return
+	var pulsa := false
+	var suelta := false
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		pulsa = e.pressed
+		suelta = not e.pressed
+	elif e is InputEventKey and not e.echo and e.keycode in [KEY_SPACE, KEY_UP, KEY_W]:
+		pulsa = e.pressed
+		suelta = not e.pressed
+	if pulsa:
+		sim.pulsar()
+	elif suelta:
+		sim.soltar_boton()
+
+
+func _physics_process(dt: float) -> void:
+	if estado == "juego" or estado == "caida" or estado == "victoria":
+		var k := 1.0
+		if lento > 0.0:
+			lento -= dt
+			k = 0.3
+		if bot and estado == "juego":
+			bot.decide(dt * k)
+		sim.paso(dt * k)
+
+
+func _process(dt: float) -> void:
+	_t_total += dt
+	vista.actualizar(sim, dt, estado == "juego")
+	if estado == "juego":
+		hud.actualizar(sim)
+	_automatico(dt)
+
+
+# ---------- lo que pasa en la partida ----------
+func _evento(tipo: String, d: Dictionary) -> void:
+	vista.efecto(tipo, d)
+	match tipo:
+		"salto":
+			son.tocar("salto", 1.0 + minf(d.chain, 8) * 0.06)
+		"aterriza":
+			son.tocar("aterriza")
+		"moneda":
+			son.tocar("moneda", 1.0 + minf(d.combo, 12) * 0.04)
+		"agarra":
+			son.tocar("agarra")
+		"suelta":
+			son.tocar("suelta")
+		"boing":
+			son.tocar("boing")
+		"ruge":
+			son.tocar("ruge")
+		"pop":
+			son.tocar("pop", 1.2)
+		"bandera":
+			son.tocar("bandera")
+			hud.anunciar("¡BANDERA!", Color("#7dff8a"), "Si caes, sigues desde aquí")
+		"muerte":
+			son.tocar("muerte")
+			son.musica_on(false)
+			estado = "caida"
+			lento = 1.2
+			var causa: String = d.causa
+			get_tree().create_timer(1.3).timeout.connect(func():
+				if estado == "caida":
+					if bot:
+						_seguir()
+					else:
+						hud.pantalla_caida(causa, sim.cp != null))
+		"gana":
+			son.tocar("gana")
+			estado = "victoria"
+			var est := sim.estrellas()
+			var k := str(nivel)
+			guardado.estrellas[k] = maxi(int(guardado.estrellas.get(k, 0)), est)
+			guardado.monedas = int(guardado.monedas) + int(sim.run.coins)
+			guardado.hasta = maxi(int(guardado.hasta), mini(nivel + 1, C.LEVELS.size()))
+			_guardar()
+			hud.anunciar("¡META!", Hud.AMARILLO)
+			get_tree().create_timer(1.4).timeout.connect(func():
+				if estado == "victoria":
+					hud.pantalla_victoria(nivel, est, int(sim.run.coins), sim.w.total, nivel < C.LEVELS.size()))
+
+
+# ---------- guardado ----------
+func _cargar() -> void:
+	if not FileAccess.file_exists(GUARDADO):
+		return
+	var f := FileAccess.open(GUARDADO, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		for k in d:
+			guardado[k] = d[k]
+
+
+func _guardar() -> void:
+	var f := FileAccess.open(GUARDADO, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(guardado))
+
+
+# ---------- capturas automáticas (para probar sin pantalla) ----------
+func _automatico(dt: float) -> void:
+	if args.has("capturas"):
+		_t_cap += dt
+		if _t_cap >= float(args.get("cada", "2")):
+			_t_cap = 0.0
+			var img := get_viewport().get_texture().get_image()
+			img.save_png("%s/cap_%02d.png" % [args.capturas, _n_cap])
+			_n_cap += 1
+	if args.has("salir") and _t_total >= float(args.salir):
+		get_tree().quit()

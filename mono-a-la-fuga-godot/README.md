@@ -1,0 +1,99 @@
+# Mono a la fuga 3D (Godot 4.3)
+
+Versión en 3D de *Mono a la fuga* hecha con el motor **Godot 4.3**. Tico trepa árboles, salta,
+se agarra a las lianas con la cola y escapa de Gruñón. El juego se maneja con un solo toque
+(estilo Geometry Dash) y está pensado para niños de 6 a 10 años en iPad.
+
+**Es 2.5D:** el juego ocurre en un plano, igual que en la versión web, pero todo se dibuja en 3D.
+Hay troncos con corteza, copas de árboles, tres capas de selva al fondo con bruma, rayos de sol y
+luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados por código.
+
+## Cómo abrirlo
+
+1. Instala Godot 4.3 (https://godotengine.org/download).
+2. Abre el editor, pulsa **Importar** y elige `mono-a-la-fuga-godot/project.godot`.
+3. Pulsa **F5** para jugar. Controles:
+   - **toque, clic o espacio:** saltar
+   - **mantener pulsado:** agarrarse a la liana
+   - **soltar:** salir disparado
+
+## Qué hay (primera versión)
+
+- **8 niveles del mundo 1**, cada uno con una novedad y práctica entre medias:
+
+| Nivel | Nombre | Novedad |
+|---|---|---|
+| 1 | Primeros saltos | lianas |
+| 2 | Lianas por todas partes | práctica |
+| 3 | Pinchos | pinchos |
+| 4 | Pinchos y lianas | práctica |
+| 5 | ¡BOING! | setas que lanzan |
+| 6 | Cadena de lianas | cadena de lianas |
+| 7 | Zumbidos | avispas |
+| 8 | La gran escapada | repaso |
+
+- **Misma física que la versión web:**
+  - mismas constantes
+  - mismas reglas de tramos obligados: sin la liana o la seta no se puede cruzar
+  - el mismo validador de composición de niveles
+- **Gruñón en 3D:** trepa, ruge cuando se acerca, estira los brazos hacia Tico y sus ojos rojos
+  iluminan la selva.
+- **Banderas, estrellas y ayuda:**
+  - banderas de control según la duración del nivel
+  - estrellas: escapar, 70 % de las monedas y no caerse
+  - ayuda automática: tras 2 caídas en el mismo tramo, el peligro se marca con anillos rojos; con 3 y 4, los peligros van más lentos
+- **Rachas:** RÁPIDO, VELOZ e IMPARABLE, y "¡POR LOS PELOS!".
+- **Sonido sintetizado:** efectos y música de selva generados al arrancar, sin archivos de audio.
+- **Partida guardada:** estrellas, monedas y niveles desbloqueados.
+
+## Estructura
+
+| Archivo | Qué hace |
+|---|---|
+| `scripts/c.gd` | Constantes, niveles y textos de ayuda |
+| `scripts/mundo.gd` | Genera cada nivel (tramos, plan del nivel y validador) |
+| `scripts/sim.gd` | La partida: física, Gruñón, avispas, monedas, banderas y ayuda. No dibuja nada |
+| `scripts/vista.gd` | La selva en 3D, cámara y efectos |
+| `scripts/mono3d.gd`, `scripts/gorila3d.gd` | Tico y Gruñón |
+| `scripts/hud.gd` | Marcador y pantallas (menú, caída, victoria, pausa) |
+| `scripts/sonido.gd` | Sonidos y música sintetizados |
+| `scripts/bot_ia.gd` | Jugador automático para pruebas |
+| `tests/bot.gd` | Prueba sin pantalla: juega los 8 niveles |
+
+## Pruebas
+
+```bash
+godot --headless --path . -s tests/bot.gd
+```
+
+Debe terminar con `RESULTADO: OK`. Con el bot, los 8 niveles duran entre 25 y 46 s.
+
+Para sacar capturas jugando solo:
+
+```bash
+godot --path . -- --nivel=5 --bot --capturas=/tmp/capturas --cada=2 --salir=15
+```
+
+## Versión web (iPad)
+
+```bash
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+```bash
+python3 herramientas/empaquetar_web.py build/web
+```
+
+La exportación usa el renderizador *Compatibility* (WebGL 2) y va sin hilos, así que no necesita
+cabeceras especiales. El script de empaquetado parte el motor en trozos de menos de 30 MB y pone la
+pantalla de carga en español.
+
+## Próximos pasos
+
+- Más mundos portados:
+  - serpientes, cocos, arañas, tucanes y la flor cañón
+  - murciélagos y cazador (mundo de noche)
+- Jefes en 3D (Gruñón con fases) y el dragón final.
+- Tienda de mejoras y disfraces en 3D.
+- Modo infinito por zonas.
+- Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

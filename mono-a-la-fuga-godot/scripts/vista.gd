@@ -1,0 +1,575 @@
+class_name Vista
+extends Node3D
+## Todo lo que se ve: la selva en 3D, Tico, Gruñón, bichos, monedas, cámara y efectos.
+## Lee el estado de la simulación (Sim) y lo dibuja; no cambia nada del juego.
+
+const TRONCO_R := 0.85
+const HOJAS := [Color("#3f9a32"), Color("#57b83a"), Color("#2f7d2a"), Color("#74c947")]
+
+var cam: Camera3D
+var sol: DirectionalLight3D
+var env: Environment
+var mono: Mono3D
+var gorila: Gorila3D
+var nivel: Node3D           # todo lo del nivel actual (se borra al cambiar)
+var fondo: Node3D
+var monedas: Array = []      # MeshInstance3D por moneda (mismo índice que w.coins)
+var avispas: Array = []
+var setas: Array = []
+var lianas: Array = []       # {nodo, anillo, h}
+var banderas: Array = []
+var avisos: Array = []       # anillos rojos de la ayuda automática
+var polen: CPUParticles3D
+var cam_y := 0.0
+var cam_x := 0.0
+var zoom := 1.0
+var temblor := 0.0
+var t := 0.0
+var _malla_moneda: CylinderMesh
+var _mat_moneda: StandardMaterial3D
+
+
+func _ready() -> void:
+	_entorno()
+	mono = Mono3D.new()
+	add_child(mono)
+	gorila = Gorila3D.new()
+	add_child(gorila)
+	_malla_moneda = CylinderMesh.new()
+	_malla_moneda.top_radius = 0.25
+	_malla_moneda.bottom_radius = 0.25
+	_malla_moneda.height = 0.07
+	_malla_moneda.radial_segments = 16
+	_mat_moneda = Arte.mat(Color("#ffc928"), 0.3, 0.35, 0.6)
+
+
+func _entorno() -> void:
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	var cielo := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("#1479a6")
+	sm.sky_horizon_color = Color("#8fd3b0")
+	sm.ground_horizon_color = Color("#8fcf9a")
+	sm.ground_bottom_color = Color("#2d6b3a")
+	sm.sun_angle_max = 20.0
+	cielo.sky_material = sm
+	env.sky = cielo
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	env.fog_enabled = true
+	env.fog_light_color = Color("#5fa585")
+	env.fog_density = 0.011
+	env.fog_sky_affect = 0.2
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.05
+	we.environment = env
+	add_child(we)
+	sol = DirectionalLight3D.new()
+	sol.light_color = Color("#fff1cf")
+	sol.light_energy = 1.5
+	sol.rotation_degrees = Vector3(-38, -32, 0)
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 24.0
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	add_child(sol)
+	cam = Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = 51.0
+	cam.near = 0.1
+	cam.far = 120.0
+	add_child(cam)
+	# polen y luciérnagas alrededor de la cámara
+	polen = CPUParticles3D.new()
+	polen.amount = 46
+	polen.lifetime = 7.0
+	polen.preprocess = 7.0
+	polen.local_coords = false
+	polen.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	polen.emission_box_extents = Vector3(6, 9, 3)
+	polen.direction = Vector3(0.3, 1, 0)
+	polen.spread = 40.0
+	polen.gravity = Vector3.ZERO
+	polen.initial_velocity_min = 0.1
+	polen.initial_velocity_max = 0.4
+	var pm := SphereMesh.new()
+	pm.radius = 0.03
+	pm.height = 0.06
+	pm.radial_segments = 4
+	pm.rings = 2
+	pm.material = Arte.mat(Color("#fff7a8"), 1.0, 2.5)
+	polen.mesh = pm
+	polen.position = Vector3(0, 0, -1)
+	cam.add_child(polen)
+
+
+# ================= construir un nivel =================
+func construir(w: Mundo) -> void:
+	if nivel:
+		nivel.queue_free()
+	if fondo:
+		fondo.queue_free()
+	nivel = Node3D.new()
+	add_child(nivel)
+	monedas.clear()
+	avispas.clear()
+	setas.clear()
+	lianas.clear()
+	banderas.clear()
+	avisos.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = w.lvl * 31 + 5
+	for s in ["L", "R"]:
+		for g in w.walls[s]:
+			_tronco(s, g.y0, g.y1, w, rng)
+		for th in w.thorns[s]:
+			_pinchos(s, th[0], th[1], rng)
+	for c in w.coins:
+		var mi := Arte.malla(_malla_moneda, _mat_moneda, nivel, C.p3(c.x, c.y, 0.15))
+		mi.rotation.x = PI / 2
+		mi.rotation.z = float(monedas.size()) * 0.7
+		monedas.append(mi)
+	for h in w.hooks:
+		_liana(h, rng)
+	for se in w.setas:
+		_seta(se)
+	for a in w.wasps:
+		var n := _avispa()
+		n.scale = Vector3.ONE * 1.5
+		nivel.add_child(n)
+		avispas.append(n)
+	for c in w.cps:
+		_bandera(c)
+	for tx in w.texts:
+		var l := Arte.letrero(tx.s, Color("#fff6c2"), 52)
+		l.position = C.p3(C.W / 2.0, tx.y, 1.2)
+		l.pixel_size = 0.0085
+		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		nivel.add_child(l)
+	_meta(w.finish)
+	for i in 6:
+		var an := _anillo(0.42, Color(1, 0.2, 0.2, 0.75))
+		an.visible = false
+		nivel.add_child(an)
+		avisos.append(an)
+	_construir_fondo(w.top * C.K + 20.0, rng)
+	cam_y = 3.0
+	cam_x = 0.0
+	zoom = 1.0
+
+
+func _x_tronco(s: String) -> float:
+	# el borde del tronco coincide con la pared del juego (WALL)
+	return (C.WALL - TRONCO_R / C.K) if s == "L" else (C.W - C.WALL + TRONCO_R / C.K)
+
+
+func _tronco(s: String, y0: float, y1: float, w: Mundo, rng: RandomNumberGenerator) -> void:
+	var a := maxf(y0, -900.0)
+	var h := (y1 - a) * C.K
+	var m := Arte.corteza().duplicate() as StandardMaterial3D
+	m.uv1_scale = Vector3(2.0, maxf(1.0, h / 7.0), 1.0)
+	var x := _x_tronco(s)
+	var tr := Arte.cilindro(TRONCO_R * 0.92, TRONCO_R, h, m, nivel, C.p3(x, (a + y1) / 2.0, 0.0), 18)
+	tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var tapa := Arte.esfera(TRONCO_R * 0.92, Color.WHITE, nivel, C.p3(x, y1, 0.0), 14)
+	tapa.material_override = m
+	tapa.scale = Vector3(1, 0.45, 1)
+	var dx := -1.0 if s == "L" else 1.0
+	# copa arriba del tronco (hacia fuera y hacia atrás, para no tapar el juego)
+	if y1 < w.top - 950.0:
+		Arte.copa(nivel, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.5, -0.7), 1.3, rng, HOJAS)
+	else:
+		Arte.copa(nivel, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.4, -0.6), 1.6, rng, HOJAS)
+	# tronco que empieza en el aire: termina redondeado, con raíces colgando
+	if y0 > -800.0:
+		var b := Arte.esfera(TRONCO_R, Color("#6b4022"), nivel, C.p3(x, y0, 0.0), 14)
+		b.material_override = m
+		b.scale = Vector3(1, 0.55, 1)
+		for i in 3:
+			var raiz := Arte.cilindro(0.02, 0.07, 1.1, Color("#5a3519"), nivel, C.p3(x, y0, 0) + Vector3(rng.randf_range(-0.5, 0.5), -0.6, rng.randf_range(0.0, 0.5)), 5)
+			raiz.rotation.z = rng.randf_range(-0.3, 0.3)
+	# ramitas con hojas por detrás (adorno)
+	var y := a + 160.0
+	while y < y1 - 120.0:
+		if rng.randf() < 0.55:
+			var p := C.p3(x, y, 0) + Vector3(dx * 0.5, 0, -0.65)
+			var rama := Arte.cilindro(0.05, 0.1, 1.2, Color("#6b4022"), nivel, p + Vector3(dx * 0.45, 0.2, 0), 6)
+			rama.rotation.z = -dx * 1.0
+			var hoja := Arte.esfera(0.35, HOJAS[rng.randi() % 4], nivel, p + Vector3(dx * 1.0, 0.55, 0), 10)
+			hoja.scale = Vector3(1.3, 0.7, 1.0)
+		y += rng.randf_range(140.0, 260.0)
+
+
+func _pinchos(s: String, a: float, b: float, rng: RandomNumberGenerator) -> void:
+	var x := _x_tronco(s)
+	var cen := C.p3(x, 0, 0)
+	var dx := 1.0 if s == "L" else -1.0
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = 0.1
+	mesh.height = 0.42
+	mesh.radial_segments = 6
+	var mat := Arte.mat(Color("#ff2d1f"), 0.4, 0.6)
+	# franja de corteza roja oscura: avisa de lejos
+	var franja := Arte.cilindro(TRONCO_R + 0.02, TRONCO_R + 0.02, (b - a) * C.K + 0.3, Color("#7a1f18"), nivel, C.p3(x, (a + b) / 2.0, 0), 18)
+	franja.material_override = Arte.mat(Color("#6e1410"), 0.9)
+	var y := a
+	var i := 0
+	while y <= b:
+		for z in [-0.45, -0.1, 0.25, 0.55]:
+			var zz: float = z + (0.08 if i % 2 else -0.08)
+			var sx := sqrt(maxf(0.0, TRONCO_R * TRONCO_R - zz * zz))
+			var dir := Vector3(dx * sx, 0.0, zz).normalized()
+			var p := Vector3(cen.x + dx * sx, y * C.K, zz) + dir * 0.18
+			var mi := Arte.malla(mesh, mat, nivel, p)
+			mi.basis = Basis(Quaternion(Vector3.UP, dir))
+		y += 16.0
+		i += 1
+
+
+func _liana(h: Dictionary, rng: RandomNumberGenerator) -> void:
+	var n := Node3D.new()
+	nivel.add_child(n)
+	var abajo := C.p3(h.x, h.y, 0.1)
+	var arriba := abajo + Vector3(rng.randf_range(-0.4, 0.4), 15.0, -0.4)
+	var medio := (abajo + arriba) * 0.5 + Vector3(rng.randf_range(-0.6, 0.6), 0, 0)
+	var prev := abajo
+	var segs := 14
+	var mat := Arte.mat(Color("#5e8f2a"))
+	for i in range(1, segs + 1):
+		var u := float(i) / segs
+		var p := abajo.lerp(medio, u).lerp(medio.lerp(arriba, u), u)
+		var largo := prev.distance_to(p)
+		var c := Arte.cilindro(0.06, 0.07, largo, mat, n, (prev + p) * 0.5, 6)
+		c.basis = Basis(Quaternion(Vector3.UP, (p - prev).normalized()))
+		if i % 2 == 0:
+			var hoja := Arte.esfera(0.16, HOJAS[i % 4], n, p + Vector3(0.12 if i % 4 else -0.12, 0, 0.05), 8)
+			hoja.scale = Vector3(1.4, 0.5, 0.8)
+		prev = p
+	var nudo := Arte.esfera(0.16, Color("#8bc34a"), n, abajo, 10)
+	nudo.material_override = Arte.mat(Color("#9ad14f"), 0.5, 0.3)
+	var anillo := _anillo(0.42, Color(1.0, 0.92, 0.4, 0.9))
+	anillo.position = abajo
+	anillo.visible = false
+	nivel.add_child(anillo)
+	lianas.append({"n": n, "anillo": anillo, "h": h})
+
+
+func _anillo(r: float, col: Color) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = r - 0.05
+	tm.outer_radius = r
+	tm.rings = 24
+	tm.ring_segments = 6
+	var mi := Arte.malla(tm, Arte.sin_luz(col))
+	mi.rotation.x = PI / 2
+	return mi
+
+
+func _seta(se: Dictionary) -> void:
+	var n := Node3D.new()
+	var dx := 1.0 if se.s == "L" else -1.0
+	n.position = C.p3(C.WALL if se.s == "L" else C.W - C.WALL, se.y - 14.0, 0.25)
+	nivel.add_child(n)
+	var tallo := Arte.cilindro(0.11, 0.14, 0.35, Color("#f3e6c8"), n, Vector3(dx * 0.1, 0, 0), 8)
+	tallo.rotation.z = -dx * PI / 2
+	var som := Node3D.new()
+	som.position = Vector3(dx * 0.3, 0.05, 0)
+	n.add_child(som)
+	var cap := SphereMesh.new()
+	cap.radius = 0.6
+	cap.height = 0.6
+	cap.is_hemisphere = true
+	cap.radial_segments = 16
+	cap.rings = 8
+	var mc := Arte.malla(cap, Arte.mat(Color("#ff3b4e"), 0.4, 0.45), som)
+	mc.scale = Vector3(1, 0.8, 1)
+	for i in 6:
+		var a := i * TAU / 6.0
+		var pos := Vector3(cos(a) * 0.36, 0.22, sin(a) * 0.36)
+		var punto := Arte.esfera(0.08, Color("#fffaf0"), som, pos, 6)
+		punto.scale = Vector3(1, 0.4, 1)
+	var cima := Arte.esfera(0.1, Color("#fffaf0"), som, Vector3(0, 0.46, 0), 6)
+	cima.scale = Vector3(1, 0.4, 1)
+	setas.append({"n": som, "se": se})
+
+
+func _avispa() -> Node3D:
+	var n := Node3D.new()
+	var cuerpo := Arte.esfera(0.2, Color("#ffc61a"), n)
+	cuerpo.scale = Vector3(1.35, 1.0, 1.0)
+	for x in [-0.08, 0.08]:
+		var raya := Arte.cilindro(0.195, 0.195, 0.06, Color("#2b1d10"), n, Vector3(x - 0.04, 0, 0), 12)
+		raya.rotation.z = PI / 2
+		raya.scale = Vector3(1, 1, 1)
+	Arte.esfera(0.13, Color("#2b1d10"), n, Vector3(0.28, 0.03, 0))
+	for z in [-0.06, 0.06]:
+		Arte.esfera(0.045, Color.WHITE, n, Vector3(0.36, 0.07, z + 0.03))
+	var aguijon := Arte.cilindro(0.0, 0.05, 0.16, Color("#2b1d10"), n, Vector3(-0.33, 0, 0), 6)
+	aguijon.rotation.z = PI / 2
+	var alas := []
+	for z in [-1.0, 1.0]:
+		var piv := Node3D.new()
+		piv.position = Vector3(0.02, 0.16, z * 0.05)
+		n.add_child(piv)
+		var ala := Arte.esfera(0.17, Color(0.9, 0.97, 1.0, 0.55), piv, Vector3(-0.05, 0.1, z * 0.12), 8)
+		ala.scale = Vector3(1.0, 0.25, 0.55)
+		alas.append(piv)
+	n.set_meta("alas", alas)
+	return n
+
+
+func _bandera(c: Dictionary) -> void:
+	var n := Node3D.new()
+	n.position = C.p3(C.WALL - 6.0, c.y + 40.0, 0.75)
+	nivel.add_child(n)
+	Arte.cilindro(0.04, 0.04, 1.3, Color("#e9e2d0"), n, Vector3(0, 0.3, 0), 6)
+	var tela := Arte.esfera(0.3, Color("#ff9f1c"), n, Vector3(0.3, 0.75, 0), 10)
+	tela.scale = Vector3(1.0, 0.55, 0.08)
+	banderas.append({"n": n, "tela": tela, "c": c})
+
+
+func _meta(y: float) -> void:
+	var n := Node3D.new()
+	n.position = C.p3(C.W / 2.0, y + 60.0, 0.3)
+	nivel.add_child(n)
+	# cuerda con banderines de colores de árbol a árbol
+	var cuerda := Arte.cilindro(0.025, 0.025, 7.6, Color("#e9e2d0"), n, Vector3(0, 0.9, 0), 6)
+	cuerda.rotation.z = PI / 2
+	var cols := [Color("#ff5a6a"), Color("#ffd23f"), Color("#4fc3f7"), Color("#7cf08c"), Color("#ff7ad9")]
+	for i in 15:
+		var b := Arte.cilindro(0.0, 0.17, 0.36, cols[i % 5], n, Vector3(-3.5 + i * 0.5, 0.72, 0), 3)
+		b.rotation.x = PI
+	var l := Arte.letrero("¡META!", Color("#ffd23f"), 120)
+	l.position = Vector3(0, 2.2, 0.3)
+	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	n.add_child(l)
+	# racimo de plátanos de premio
+	for i in 7:
+		var a := i * 0.5 - 1.5
+		var pl := Arte.capsula(0.12, 0.6, Color("#ffe14d"), n, Vector3(sin(a) * 0.35, 3.6 - absf(a) * 0.1, 0.2 + cos(a) * 0.1))
+		pl.rotation.z = a * 0.6
+		pl.material_override = Arte.mat(Color("#ffe14d"), 0.4, 0.3)
+
+
+# ================= fondo de selva =================
+func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
+	fondo = Node3D.new()
+	add_child(fondo)
+	var capas := [
+		{"z": -3.6, "sep": 2.2, "r": Vector2(0.3, 0.55), "tronco": Color("#3a2414"), "hoja": Color("#1f6a26"), "ancho": 9.0},
+		{"z": -10.0, "sep": 2.6, "r": Vector2(0.5, 0.9), "tronco": Color("#2c3f2a"), "hoja": Color("#2a7a3a"), "ancho": 16.0},
+		{"z": -24.0, "sep": 3.2, "r": Vector2(0.9, 1.6), "tronco": Color("#36584a"), "hoja": Color("#468a5e"), "ancho": 30.0},
+	]
+	for cp in capas:
+		var troncos := []
+		var copas := []
+		var y := -20.0
+		while y < alto:
+			var x := rng.randf_range(-cp.ancho, cp.ancho)
+			# la capa cercana deja libre el centro (allí se juega)
+			if cp.z > -5.0 and absf(x) < 3.2:
+				x = signf(x if x != 0.0 else 1.0) * rng.randf_range(4.4, cp.ancho)
+			var r := rng.randf_range(cp.r.x, cp.r.y)
+			var h := rng.randf_range(9.0, 22.0)
+			troncos.append(Transform3D(Basis().scaled(Vector3(r, h, r)), Vector3(x, y + h / 2.0, cp.z + rng.randf_range(-1.0, 1.0))))
+			for k in 4:
+				var s := rng.randf_range(1.2, 2.4) * (1.0 + absf(cp.z) / 14.0)
+				copas.append(Transform3D(Basis().scaled(Vector3(s * 1.3, s * 0.8, s)), Vector3(x + rng.randf_range(-1.5, 1.5) * s, y + h + rng.randf_range(-1.0, 1.0), cp.z + rng.randf_range(-1.0, 1.0))))
+			y += cp.sep * rng.randf_range(0.5, 1.2)
+		fondo.add_child(_multi(CylinderMesh.new(), troncos, cp.tronco))
+		var esf := SphereMesh.new()
+		esf.radial_segments = 10
+		esf.rings = 6
+		fondo.add_child(_multi(esf, copas, cp.hoja))
+	# lianas colgando en la capa cercana
+	var lianas_f := []
+	var y2 := 0.0
+	while y2 < alto:
+		var x := rng.randf_range(4.2, 8.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+		lianas_f.append(Transform3D(Basis().scaled(Vector3(0.05, rng.randf_range(4.0, 9.0), 0.05)), Vector3(x, y2, -2.2)))
+		y2 += rng.randf_range(2.0, 5.0)
+	fondo.add_child(_multi(CylinderMesh.new(), lianas_f, Color("#4f7f2a")))
+	# rayos de sol entre las hojas
+	var rayo := QuadMesh.new()
+	rayo.size = Vector2(2.2, 30.0)
+	var mr := StandardMaterial3D.new()
+	mr.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mr.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mr.albedo_color = Color(1.0, 0.95, 0.6, 0.09)
+	mr.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mr.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var y3 := 5.0
+	while y3 < alto:
+		var q := Arte.malla(rayo, mr, fondo, Vector3(rng.randf_range(-6, 6), y3, -6.5))
+		q.rotation.z = -0.45
+		y3 += rng.randf_range(10.0, 18.0)
+
+
+func _multi(mesh: Mesh, ts: Array, col: Color) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = ts.size()
+	for i in ts.size():
+		mm.set_instance_transform(i, ts[i])
+		var v := randf_range(-0.06, 0.06)
+		mm.set_instance_color(i, Color(col.r + v, col.g + v, col.b + v * 0.5))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+# ================= cada fotograma =================
+func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
+	t += dt
+	var m := sim.m
+	var w := sim.w
+	mono.actualizar(m, t, dt)
+	gorila.actualizar(sim.gor.y, m, sim.gor.roar, m.st == "dead" and sim.run.cause == "gorila", dt)
+	# monedas: giran y se esconden al cogerlas
+	var cy_px := cam_y / C.K
+	for i in monedas.size():
+		var c: Dictionary = w.coins[i]
+		var mi: MeshInstance3D = monedas[i]
+		var cerca := absf(c.y - cy_px) < 700.0
+		mi.visible = cerca and not c.got
+		if mi.visible:
+			mi.rotation.z = t * 3.0 + i * 0.7
+	# lianas: anillo amarillo cuando la cola llega
+	for l in lianas:
+		var h: Dictionary = l.h
+		var llega: bool = m.st == "air" and Vector2(h.x - m.x, h.y - m.y).length() < sim.alcance(h)
+		l.anillo.visible = llega
+		if llega:
+			var p := 1.0 + sin(t * 10.0) * 0.08
+			l.anillo.scale = Vector3(p, p, p)
+	for s in setas:
+		var a: float = s.se.a
+		var k := a / 0.35
+		s.n.scale = Vector3(1.0 + k * 0.35, 1.0 - k * 0.45, 1.0 + k * 0.35)
+	for i in avispas.size():
+		var a: Dictionary = w.wasps[i]
+		var n: Node3D = avispas[i]
+		n.position = C.p3(a.x, a.cy, 0.2)
+		n.rotation.y = 0.0 if a.sp > 0.0 else PI
+		n.rotation.z = sin(t * 6.0 + i) * 0.12
+		for al in n.get_meta("alas"):
+			al.rotation.x = sin(t * 60.0) * 0.6 * (1.0 if al.position.z > 0 else -1.0)
+	for b in banderas:
+		b.tela.material_override = Arte.mat(Color("#5be36a") if b.c.got else Color("#ff9f1c"))
+		b.tela.rotation.y = sin(t * 4.0 + b.c.y) * 0.25
+	# ayuda automática: anillos rojos en los peligros del tramo donde se muere mucho
+	for an in avisos:
+		an.visible = false
+	var tr := sim.resaltar_tramo()
+	if tr >= 0:
+		var ch: Array = w.chunks[tr]
+		var k := 0
+		var pul := 1.0 + sin(t * 8.0) * 0.15
+		for i in w.wasps.size():
+			var a: Dictionary = w.wasps[i]
+			if a.y >= ch[0] and a.y < ch[0] + ch[1] and k < avisos.size():
+				avisos[k].visible = true
+				avisos[k].position = C.p3(a.x, a.cy, 0.25)
+				avisos[k].scale = Vector3.ONE * pul * 1.2
+				k += 1
+		for s in ["L", "R"]:
+			for th in w.thorns[s]:
+				if th[0] >= ch[0] and th[0] < ch[0] + ch[1] and k < avisos.size():
+					avisos[k].visible = true
+					avisos[k].position = C.p3(C.lane(s), (th[0] + th[1]) / 2.0, 0.3)
+					avisos[k].scale = Vector3.ONE * pul * 1.6
+					k += 1
+	_camara(sim, dt, en_juego)
+
+
+func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
+	var m := sim.m
+	var vp := get_viewport().get_visible_rect().size
+	var aspecto := vp.x / maxf(vp.y, 1.0)
+	var dist := 8.6
+	var medio_alto := dist * tan(deg_to_rad(cam.fov / 2.0)) / aspecto
+	var muerto: bool = m.st == "dead"
+	var zoom_obj := 0.62 if muerto else 1.0
+	zoom = lerpf(zoom, zoom_obj, minf(1.0, dt * (3.0 if muerto else 2.0)))
+	var obj_y: float = m.y * C.K + medio_alto * 0.32 * zoom
+	if m.st == "air" and m.vy > 0.0:
+		obj_y += 0.6
+	if muerto:
+		obj_y = m.y * C.K + 0.5
+	# la cámara nunca deja a Tico fuera de la pantalla
+	cam_y = lerpf(cam_y, obj_y, minf(1.0, dt * (4.0 if en_juego else 1.5)))
+	cam_y = clampf(cam_y, m.y * C.K - medio_alto * 0.2, m.y * C.K + medio_alto * 0.75)
+	var obj_x: float = (m.x - C.W / 2.0) * C.K * (0.6 if muerto else 0.12)
+	cam_x = lerpf(cam_x, obj_x, minf(1.0, dt * 3.0))
+	temblor = maxf(0.0, temblor - dt * 2.5)
+	var tb := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * temblor * 0.25
+	cam.position = Vector3(cam_x, cam_y - 1.1 * zoom, dist * zoom) + tb
+	cam.look_at(Vector3(cam_x * 0.6, cam_y, 0) + tb, Vector3.UP)
+	# el sol y la sombra siguen a la cámara
+	sol.position = Vector3(0, cam_y, 0)
+	# al subir, la luz se hace más dorada (copa de los árboles)
+	var prog := clampf(m.y / maxf(sim.w.finish, 1.0), 0.0, 1.0)
+	env.fog_light_color = Color("#5fa585").lerp(Color("#c9b070"), prog)
+	sol.light_color = Color("#fff1cf").lerp(Color("#ffd28a"), prog)
+
+
+# ================= efectos =================
+func efecto(tipo: String, d: Dictionary) -> void:
+	match tipo:
+		"salto":
+			var x: float = C.WALL + 4.0 if d.de == "L" else C.W - C.WALL - 4.0
+			Arte.chispas(nivel, C.p3(x, d.y, 0.3), 8, [Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)], 2.0, 0.4, 0.1, 0.0)
+		"aterriza":
+			var x: float = C.WALL + 4.0 if d.s == "L" else C.W - C.WALL - 4.0
+			Arte.chispas(nivel, C.p3(x, d.y, 0.3), 10, [Color("#e8d8b0"), Color(0.9, 0.8, 0.6, 0)], 2.4, 0.45, 0.09, -2.0)
+			if d.fuerte:
+				temblor = maxf(temblor, 0.25)
+		"moneda":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 7, [Color("#fff3a6"), Color(1, 0.8, 0.2, 0)], 2.5, 0.35, 0.06, 0.0)
+		"agarra":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 10, [Color("#a6f26e"), Color(0.4, 0.9, 0.3, 0)], 3.0, 0.5, 0.07)
+		"suelta":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 6, [Color.WHITE, Color(1, 1, 1, 0)], 2.0, 0.3, 0.07, 0.0)
+		"boing":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 16, [Color("#ff7ad9"), Color(1, 0.4, 0.5, 0)], 4.0, 0.6, 0.09)
+			temblor = maxf(temblor, 0.2)
+		"muerte":
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 30, [Color("#94582a"), Color(0.6, 0.35, 0.15, 0)], 6.0, 1.0, 0.1)
+			Arte.chispas(nivel, C.p3(d.x, d.y, 0.3), 16, [Color("#ffd23f"), Color(1, 0.8, 0.2, 0)], 5.0, 0.8, 0.08)
+			temblor = 1.0
+		"bandera":
+			Arte.chispas(nivel, C.p3(C.W / 2.0, d.y + 30.0, 0.5), 30, [Color("#7dff8a"), Color("#fffb8a")], 5.0, 0.9, 0.09)
+		"gana":
+			for i in 3:
+				Arte.chispas(nivel, cam.position + Vector3(-2.5 + i * 2.5, 3.0, -8.0), 40, [Color("#ff5a6a"), Color("#4fc3f7"), Color("#ffd23f")], 7.0, 2.0, 0.12, -6.0)
+		"ruge":
+			temblor = maxf(temblor, 0.6)
+		"pop":
+			flotar(d.s, C.p3(d.x, d.y, 0.8), d.c)
+
+
+func flotar(txt: String, pos: Vector3, col: Color, tam := 56) -> void:
+	var l := Arte.letrero(txt, col, tam)
+	l.position = pos
+	l.pixel_size = 0.008
+	add_child(l)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	l.scale = Vector3.ONE * 0.4
+	tw.tween_property(l, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", pos.y + 1.2, 1.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.65)
+	tw.tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.65)
+	tw.chain().tween_callback(l.queue_free)
