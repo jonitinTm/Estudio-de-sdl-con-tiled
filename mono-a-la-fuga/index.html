@@ -307,7 +307,7 @@ function escalera(w, y, n, r, o = {}) {
 function guardia(w, k, cy, d, r) {
   if (k === 'wasps') w.wasps.push({ x: CL + 34 + r() * (CR - CL - 68), y: cy - 20, x0: CL + 34, x1: CR - 34, sp: (47 + d * 3.7) * (r() < .5 ? -1 : 1), ph: r() * 6 });
   else if (k === 'spiders') w.spiders.push({ x: W / 2, y0: cy, amp: 45 + Math.min(d * 2, 25), sp: 1.2 + d * .03, ph: r() * 6, y: cy });
-  else w.wasps.push({ k: 'bat', x: W / 2, y: cy - 10, x0: CL + 36, x1: CR - 36, sp: .7 + d * .017, ph: r() * 6 });
+  else w.wasps.push({ k: 'bat', x: W / 2, y: cy - 10, x0: CL + 36, x1: CR - 36, sp: .6 + d * .015, ph: r() * 6 });
 }
 const CH = {
   // descanso: dos árboles enteros, monedas en el camino
@@ -363,7 +363,7 @@ const CH = {
       if (i < n - 1) {
         coin(w, hx + dir * LIANA.dx * .5, hy + LIANA.dy * .5 + 20);
         // de dificultad alta: una avispa cruza entre liana y liana
-        if (d >= 18 && i === 0) w.wasps.push({ x: CL + 34 + r() * 190, y: hy + LIANA.dy * .5 + 10, x0: CL + 34, x1: CR - 34, sp: (30 + d * 1.2) * (r() < .5 ? -1 : 1), ph: r() * 6 });
+        if (d >= 21 && i === 0) w.wasps.push({ x: CL + 34 + r() * 190, y: hy + LIANA.dy * .5 + 10, x0: CL + 34, x1: CR - 34, sp: (30 + d * 1.2) * (r() < .5 ? -1 : 1), ph: r() * 6 });
         hx += dir * LIANA.dx; hy += LIANA.dy; dir = -dir;
       }
     }
@@ -1163,7 +1163,7 @@ function paso(dt) {
     if (a.k === 'bat') { a.ph += dtE * a.sp; a.x = (a.x0 + a.x1) / 2 + Math.sin(a.ph) * (a.x1 - a.x0) / 2; ay = a.y + Math.sin(a.ph * 2) * 30; }
     else { if (a.pausa > 0) a.pausa -= dtE; else a.x += a.sp * dtE; if (a.x < a.x0) { a.x = a.x0; a.sp = Math.abs(a.sp); a.pausa = 1.1; } if (a.x > a.x1) { a.x = a.x1; a.sp = -Math.abs(a.sp); a.pausa = 1.1; } a.tt = (a.tt || 0) + dtE; ay = a.y + Math.sin(a.tt * 3 + a.ph) * 10; }
     a.cy = ay; const d = Math.hypot(a.x - m.x, ay - m.y);
-    if (d < R + (a.k === 'bat' ? 5 : 8)) {
+    if (d < R + (a.k === 'bat' ? 3 : 8)) {
       if (T) { chispas(a.x, ay, 16, '#ffc61a', 260, .6, 4); anillo(a.x, ay, '#ffc61a', 34); pop(a.x, ay + 20, '¡ZAS!', '#ffd23f'); w.wasps.splice(i, 1); snd(200, .15, 'square', .05, -100); continue; }
       golpe(a.k === 'bat' ? 'murcielago' : 'avispa');
     } else if (d < R + 34 && !a.nm && m.st !== 'dead') { a.nm = 1; pop(m.x, m.y + 30, '¡UF!', '#fff', 18); cargar(.08); }
