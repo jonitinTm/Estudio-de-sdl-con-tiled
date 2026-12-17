@@ -7,7 +7,7 @@ const TRONCO_R := 0.85
 ## Ambiente de cada mundo: mundo 1 de día; mundo 2, la selva profunda al atardecer
 const TEMAS := [
 	{"cielo": ["#0f7fe0", "#9fe4ff", "#b8ecc0", "#2d6b3a"], "niebla": ["#8fd0e8", "#e8d890"], "sol": ["#fff4d8", "#ffe0a0"],
-		"roca": "#c9a986", "hierba": "#dcc53a", "sol_e": 1.75, "amb": 0.7, "abierto": true, "niebla_d": 0.005,
+		"roca": "#9a6440", "hierba": "#4fb836", "sol_e": 1.75, "amb": 0.7, "abierto": true, "niebla_d": 0.005,
 		"sol_rot": Vector3(-38, -32, 0), "hojas": ["#3f9a32", "#57b83a", "#2f7d2a", "#74c947"],
 		"capas": [["#3a2414", "#1f6a26"], ["#2c3f2a", "#2a7a3a"], ["#36584a", "#468a5e"]], "polen": "#fff7a8", "flores": false},
 	{"cielo": ["#2b1f5c", "#ff9a5a", "#d08a6a", "#3a2a40"], "niebla": ["#6f5a80", "#d98a66"], "sol": ["#ffc08a", "#ff8a5a"],
@@ -635,7 +635,7 @@ func _ampliar_fondo(alto: float) -> void:
 			for k in 4:
 				var s := rng.randf_range(1.2, 2.4) * (1.0 + absf(cp.z) / 14.0)
 				copas.append(Transform3D(Basis().scaled(Vector3(s * 1.3, s * 0.8, s)), Vector3(x + rng.randf_range(-1.5, 1.5) * s, y + h + rng.randf_range(-1.0, 1.0), cp.z + rng.randf_range(-1.0, 1.0))))
-			y += cp.sep * rng.randf_range(0.5, 1.2) * (1.0 if cp.z > -5.0 or not abierto else 1.9)
+			y += cp.sep * rng.randf_range(0.5, 1.2) * ((1.6 if cp.z > -5.0 else 1.9) if abierto else 1.0)
 		fondo.add_child(_multi(CylinderMesh.new(), troncos, cp.tronco))
 		var esf := SphereMesh.new()
 		esf.radial_segments = 10
@@ -694,12 +694,13 @@ func _decorados(desde: float, alto: float, rng: RandomNumberGenerator) -> void:
 	var hierba := Color(tema.get("hierba", tema.hojas[3]))
 	var noche: bool = tema.get("luna", false)
 	# islas flotantes, una cada 14-22 m, alternando lados
-	var y := desde + rng.randf_range(4.0, 12.0)
+	var y := desde + rng.randf_range(3.0, 8.0)
 	var lado := 1.0 if rng.randf() < 0.5 else -1.0
 	while y < alto:
-		_isla(Vector3(lado * rng.randf_range(6.0, 11.0), y, rng.randf_range(-19.0, -14.0)), rng.randf_range(2.6, 4.2), roca, hierba, rng)
+		# más cerca y a los lados, por delante de la capa de árboles del medio: se ven bien
+		_isla(Vector3(lado * rng.randf_range(2.6, 4.6), y, rng.randf_range(-8.8, -7.8)), rng.randf_range(2.2, 3.0), roca, hierba, rng)
 		lado = -lado
-		y += rng.randf_range(14.0, 22.0)
+		y += rng.randf_range(9.0, 14.0)
 	# banderines entre postes de bambú, en la capa cercana del fondo (a los lados del juego)
 	var tri := CylinderMesh.new()
 	tri.top_radius = 0.0
