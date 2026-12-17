@@ -100,6 +100,18 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
   se acaba la partida: se guardan las monedas y el **récord en metros**, que se ve en el menú.
   Lo que queda muy abajo se borra, así que se puede jugar todo lo que se quiera.
 
+- **Tienda** (botón TIENDA del menú). Arriba se ve a Tico en 3D, saludando, con lo que lleves puesto.
+  - **Mejoras**, que se pagan con las monedas de los niveles y del infinito. Cada una dice qué
+    cambia (ahora ➜ siguiente): **Cola larga** (te agarras desde más lejos), **Imán de monedas**,
+    **Casco de coco** (aguanta 1 o 2 golpes por partida, pero no al perseguidor), **Ventaja** (el
+    perseguidor se queda más lejos), **Bolsa grande** (a veces una moneda vale doble) y
+    **Burbuja de salida** (empiezas dentro de una burbuja que para un golpe). Cada nivel cuesta
+    casi el doble que el anterior.
+  - **Disfraces**: 10 pieles (Nieve, Dorado, Chicle, Rayo azul, Ninja, Lava, Arcoíris...) y 9
+    gorros (flor, gorra, gafas de sol, gorro hélice, corona...). Algunos son **premios**: la corona
+    de hojas por vencer a Gruñón, la cinta de jaguar por Manchas, las plumas por Doña Pluma, el
+    Dragoncito por Ascuas y Tico Plátano por llegar a 300 m en el infinito.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -150,5 +162,4 @@ pantalla de carga en español.
 
 ## Próximos pasos
 
-- Tienda de mejoras y disfraces en 3D.
 - Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

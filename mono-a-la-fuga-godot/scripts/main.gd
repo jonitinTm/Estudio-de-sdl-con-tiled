@@ -7,6 +7,7 @@ extends Node3D
 ##   --bot          juega solo (jugador automático)
 ##   --capturas=DIR guarda una captura cada --cada=S segundos
 ##   --salir=S      cierra el juego a los S segundos
+##   --tienda[=mejoras|disfraces]  abre la tienda
 
 const GUARDADO := "user://mono3d.json"
 
@@ -16,7 +17,8 @@ var hud: Hud
 var son: Sonido
 var bot: BotIA
 var estado := "menu"           # menu, juego, caida, victoria, pausa
-var guardado := {"estrellas": {}, "monedas": 0, "prog": 0, "libre": false, "record": 0}   # prog: índice en C.ORDEN
+var guardado := {"estrellas": {}, "monedas": 0, "prog": 0, "libre": false, "record": 0,
+	"mejoras": {}, "pieles": ["clasico"], "gorros": ["nada"], "piel": "clasico", "gorro": "nada"}   # prog: índice en C.ORDEN
 var lento := 0.0               # cámara lenta al caer
 var nivel := 1
 var args := {}
@@ -38,6 +40,8 @@ func _ready() -> void:
 	add_child(hud)
 	hud.jugar.connect(empezar)
 	hud.infinito.connect(func(): empezar(C.INF))
+	hud.tienda.connect(_tienda)
+	hud.comprar.connect(_comprar)
 	hud.seguir.connect(_seguir)
 	hud.repetir.connect(func(): empezar(nivel))
 	hud.menu.connect(_menu)
@@ -48,15 +52,21 @@ func _ready() -> void:
 		_menu())
 	sim = Sim.new()
 	sim.ev.connect(_evento)
+	_premios()
+	vista.mono.vestir(str(guardado.piel), str(guardado.gorro))
 	if args.has("nivel"):
 		empezar(int(args.nivel))
 	else:
 		_menu()
+		if args.has("tienda"):
+			hud.pestana = "disfraces" if args.tienda == "disfraces" else "mejoras"
+			_tienda()
 
 
 func _menu() -> void:
 	son.tocar("boton")
 	estado = "menu"
+	vista.tienda = false
 	# de fondo se ve la etapa siguiente, con Tico esperando
 	nivel = _siguiente()
 	sim.empezar(nivel)
@@ -77,6 +87,8 @@ func _siguiente() -> int:
 func empezar(n: int) -> void:
 	son.tocar("boton")
 	nivel = n
+	vista.tienda = false
+	sim.mej = _mejoras()
 	sim.empezar(n)
 	vista.construir(sim.w)
 	if args.has("bot"):
@@ -225,7 +237,10 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			son.tocar("bolas")
 		"plop":
 			son.tocar("plop")
-			hud.anunciar("¡PLOP!", Color("#9ad8ff"), "La burbuja de plumas te salvó")
+			hud.anunciar("¡PLOP!", Color("#9ad8ff"), "¡La burbuja te salvó!")
+		"casco":
+			son.tocar("bonk", 1.7)
+			hud.anunciar("¡CLONC!", Color("#ffb05a"), "El casco de coco te salvó" + (" (queda 1)" if d.quedan == 1 else ""))
 		"ayuda":
 			son.tocar("ayuda")
 		"zona":
@@ -263,6 +278,7 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			var k := str(nivel)
 			guardado.estrellas[k] = maxi(int(guardado.estrellas.get(k, 0)), est)
 			guardado.monedas = int(guardado.monedas) + int(sim.run.coins)
+			_anunciar_premios()
 			var i := C.ORDEN.find(nivel)
 			var sig: int = C.ORDEN[i + 1] if i + 1 < C.ORDEN.size() else 0
 			guardado.prog = maxi(int(guardado.prog), mini(i + 1, C.ORDEN.size() - 1))
@@ -283,6 +299,7 @@ func _fin_infinito(causa: String) -> void:
 	if nuevo:
 		guardado.record = metros
 	guardado.monedas = int(guardado.monedas) + int(sim.run.coins)
+	_anunciar_premios()
 	_guardar()
 	var txt: String = C.PERS[C.MUNDOS[sim.run.zona].bicho].pilla if causa == "gorila" else C.CAUSAS.get(causa, "¡Ay!")
 	var monedas: int = sim.run.coins
@@ -292,6 +309,77 @@ func _fin_infinito(causa: String) -> void:
 				empezar(C.INF)
 			else:
 				hud.pantalla_fin_inf(txt, metros, int(guardado.record), nuevo, monedas))
+
+
+# ---------- tienda ----------
+func _mejoras() -> Dictionary:
+	var d := {}
+	for k in guardado.mejoras:
+		d[k] = int(guardado.mejoras[k])
+	return d
+
+
+func _tienda() -> void:
+	son.tocar("boton")
+	estado = "tienda"
+	vista.tienda = true
+	hud.pantalla_tienda(guardado)
+
+
+func _comprar(tipo: String, id: String) -> void:
+	var mon := int(guardado.monedas)
+	if tipo == "mejora":
+		for mj in C.MEJORAS:
+			if mj.id == id:
+				var l := int(guardado.mejoras.get(id, 0))
+				var c := C.coste(mj, l)
+				if l < mj.max and mon >= c:
+					guardado.monedas = mon - c
+					guardado.mejoras[id] = l + 1
+					son.tocar("bandera")
+	else:
+		var lista: Array = C.PIELES if tipo == "piel" else C.GORROS
+		var tiene: Array = guardado.pieles if tipo == "piel" else guardado.gorros
+		for x in lista:
+			if x.id != id:
+				continue
+			if not tiene.has(id):
+				if x.has("premio") or mon < int(x.c):
+					return
+				guardado.monedas = mon - int(x.c)
+				tiene.append(id)
+				son.tocar("bandera")
+			else:
+				son.tocar("boton")
+			guardado[tipo] = id
+		vista.mono.vestir(str(guardado.piel), str(guardado.gorro))
+	_guardar()
+	hud.pantalla_tienda(guardado)
+
+
+## Disfraces de premio: vencer a los jefes y llegar alto en el infinito. Devuelve los nuevos.
+func _premios() -> Array:
+	var nuevos := []
+	for sec in [[C.PIELES, guardado.pieles], [C.GORROS, guardado.gorros]]:
+		for x in sec[0]:
+			if not x.has("premio") or (sec[1] as Array).has(x.id):
+				continue
+			var ok := false
+			if x.premio == "inf300":
+				ok = int(guardado.get("record", 0)) >= 300
+			else:
+				ok = int(guardado.estrellas.get(x.premio, 0)) > 0
+			if ok:
+				sec[1].append(x.id)
+				nuevos.append(x.n)
+	return nuevos
+
+
+func _anunciar_premios() -> void:
+	var nuevos := _premios()
+	if nuevos.size() > 0:
+		get_tree().create_timer(0.5).timeout.connect(func():
+			hud.anunciar("¡PREMIO!", Color("#ff9ad8"), "Nuevo disfraz: " + ", ".join(nuevos) + " (en la tienda)"))
 
 
 # ---------- guardado ----------

@@ -11,7 +11,6 @@ var dragon: Dragon3D
 var avisos_f: Array = []     # franjas naranjas de la llamarada
 var fuegos: Array = []       # columnas de fuego
 var bolas: Array = []        # bolas de fuego
-var burbuja: Node3D          # burbuja de plumas de Doña Pluma
 var t := 0.0
 
 
@@ -26,7 +25,6 @@ func construir(w: Mundo) -> void:
 	fuegos.clear()
 	bolas.clear()
 	dragon = null
-	burbuja = null
 	if not C.es_jefe(w.lvl):
 		return
 	for b in w.bombas:
@@ -39,7 +37,6 @@ func construir(w: Mundo) -> void:
 			fuegos.append(_columna_fuego())
 		for i in 6:
 			bolas.append(_bola_fuego())
-		burbuja = _burbuja()
 	for i in 4:
 		var n := _coco_bomba(false)
 		n.visible = false
@@ -163,24 +160,6 @@ func _bola_fuego() -> Node3D:
 	return n
 
 
-## Burbuja de plumas: esfera azul clarita con plumas blancas girando
-func _burbuja() -> Node3D:
-	var n := Node3D.new()
-	add_child(n)
-	var b := Arte.esfera(0.85, Color(0.6, 0.85, 1.0, 0.22), n, Vector3.ZERO, 20)
-	b.material_override = Arte.sin_luz(Color(0.6, 0.85, 1.0, 0.22))
-	var plumas := Node3D.new()
-	n.add_child(plumas)
-	for i in 6:
-		var a := i * TAU / 6.0
-		var p := Arte.esfera(0.14, Color("#fff6e0"), plumas, Vector3(cos(a) * 0.85, sin(a) * 0.85, 0.2), 8)
-		p.scale = Vector3(0.5, 1.4, 0.3)
-		p.rotation.z = a
-	n.set_meta("plumas", plumas)
-	n.visible = false
-	return n
-
-
 func actualizar(sim: Sim, dt: float, cam_y: float, arriba: float) -> void:
 	if bombas.is_empty() and rocas.is_empty() and dragon == null:
 		return
@@ -279,8 +258,3 @@ func _actualizar_dragon(sim: Sim, dt: float, cam_y: float, arriba: float) -> voi
 		# la estela apunta hacia atrás del movimiento
 		n.rotation.z = atan2(b.vy, b.vx) - PI / 2.0 + PI
 		n.scale = Vector3.ONE * (1.0 + sin(t * 30.0 + i) * 0.08)
-	burbuja.visible = sim.m.get("burbuja", false) and sim.m.st != "dead"
-	if burbuja.visible:
-		burbuja.position = C.p3(sim.m.x, sim.m.y, 0.3)
-		burbuja.scale = Vector3.ONE * (1.0 + sin(t * 5.0) * 0.04)
-		(burbuja.get_meta("plumas") as Node3D).rotation.z += dt * 1.5

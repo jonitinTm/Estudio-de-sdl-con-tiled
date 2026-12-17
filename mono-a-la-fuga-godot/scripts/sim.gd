@@ -13,6 +13,10 @@ var run := {}
 var inp := {"down": false, "buf": 0.0}
 var cp = null                 # foto de la última bandera
 var asist := {"tramo": -1, "n": 0, "f": 1.0, "ult": -1}
+var mej := {}                 # mejoras compradas en la tienda (id -> nivel)
+var gap := C.GAP              # distancia máxima del perseguidor (mejora "ventaja")
+var cola_alc := C.TAIL        # alcance de la cola (mejora "cola larga")
+var iman := 0.0               # radio del imán de monedas
 
 
 func empezar(nivel: int, semilla := -1) -> void:
@@ -20,10 +24,14 @@ func empezar(nivel: int, semilla := -1) -> void:
 		w = Mundo.infinito(semilla if semilla >= 0 else int(Time.get_unix_time_from_system() * 1000.0) & 0x7fffffff)
 	else:
 		w = Mundo.nuevo(nivel)
+	gap = C.GAP + 35.0 * mej.get("ventaja", 0)
+	cola_alc = C.TAIL + 14.0 * mej.get("cola", 0)
+	iman = 40.0 + 26.0 * mej.get("iman", 0) if mej.get("iman", 0) > 0 else 0.0
 	m = {"x": C.CL, "y": 0.0, "vx": 0.0, "vy": 0.0, "st": "cling", "side": "L", "hook": null, "L": 0.0,
 		"cd": 0.0, "inv": 0.0, "last_hook": null, "solt_t": -9.0, "face": 1.0, "sx": 1.0, "sy": 1.0, "flip": 0.0,
-		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null, "burbuja": false}
-	gor = {"y": -C.GAP, "roar": 0.0, "near": false, "hp": 0, "hpmax": 0, "stun": 0.0, "kb": 0.0, "lanza": 0.0}
+		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null,
+		"burbuja": mej.get("burbuja", 0) > 0, "casco": int(mej.get("casco", 0))}
+	gor = {"y": -gap, "roar": 0.0, "near": false, "hp": 0, "hpmax": 0, "stun": 0.0, "kb": 0.0, "lanza": 0.0}
 	run = {"lvl": nivel, "coins": 0, "t": 0.0, "max": 0.0, "cause": "", "combo": 0, "combo_t": 0.0,
 		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false,
 		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0, "dragon": C.es_jefe(nivel) and C.JEFES[nivel].get("dragon", false),
@@ -92,7 +100,7 @@ func desde_bandera() -> void:
 		w.cps[i].got = cp.cps[i]
 	m.inv = 1.6
 	m.st = "cling"
-	gor.y = m.y - C.GAP - 80.0
+	gor.y = m.y - gap - 80.0
 	inp = {"down": false, "buf": 0.0}
 	_ayuda_volver()
 	ev.emit("sigue", {})
@@ -183,6 +191,12 @@ func golpe(causa: String) -> void:
 		m.inv = 1.0
 		ev.emit("plop", {"x": m.x, "y": m.y})
 		return
+	# el casco de coco de la tienda
+	if m.get("casco", 0) > 0:
+		m.casco -= 1
+		m.inv = 1.0
+		ev.emit("casco", {"x": m.x, "y": m.y, "quedan": m.casco})
+		return
 	morir(causa)
 
 
@@ -199,7 +213,7 @@ func morir(causa: String) -> void:
 
 
 func alcance(h: Dictionary) -> float:
-	return C.TAIL * 1.35 + 10.0 if h.l else C.TAIL
+	return cola_alc * 1.35 + 10.0 if h.l else cola_alc
 
 
 func agarrar() -> void:
@@ -513,11 +527,26 @@ func paso(dt: float) -> void:
 		run.combo = 0
 	for i in w.coins.size():
 		var c: Dictionary = w.coins[i]
-		if c.got or absf(c.y - m.y) > 40.0:
+		if c.got or absf(c.y - m.y) > 40.0 + iman:
 			continue
-		if Vector2(m.x - c.x, m.y - c.y).length() < C.R + 12.0:
+		var dc := Vector2(m.x - c.x, m.y - c.y)
+		# imán: las monedas cercanas vuelan hacia Tico
+		if iman > 0.0 and dc.length() < iman:
+			var k := minf(1.0, dt * 9.0)
+			c.x += dc.x * k
+			c.y += dc.y * k
+			c.iman = true
+			dc = Vector2(m.x - c.x, m.y - c.y)
+		if dc.length() < C.R + 12.0:
 			c.got = true
 			run.coins += 1
+			# bolsa grande: de vez en cuando una vale doble
+			var bl: int = mej.get("bolsa", 0)
+			if bl > 0:
+				run.n_mon = run.get("n_mon", 0) + 1
+				if run.n_mon % C.BOLSA[bl] == 0:
+					run.coins += 1
+					ev.emit("pop", {"x": c.x, "y": c.y + 20.0, "s": "¡DOBLE!", "c": Color("#ffd23f")})
 			run.combo += 1
 			run.combo_t = C.COMBO_VENTANA
 			ev.emit("moneda", {"i": i, "x": c.x, "y": c.y, "combo": run.combo})
@@ -572,7 +601,7 @@ func paso(dt: float) -> void:
 	# Gruñón sube; si te alejas mucho pega un acelerón
 	var dist0: float = m.y - gor.y
 	gor.y += vel_gorila() * asist.f * (0.78 if dist0 < 140.0 else 1.0) * (0.7 if m.st == "flor" else 1.0) * dt
-	var lim: float = m.y - C.GAP
+	var lim: float = m.y - gap
 	if gor.y < lim and gor.stun <= 0.0:
 		gor.y += (lim - gor.y) * minf(1.0, dt * 1.6)
 	var dist: float = m.y - gor.y

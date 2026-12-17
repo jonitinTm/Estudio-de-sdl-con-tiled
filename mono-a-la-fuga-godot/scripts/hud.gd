@@ -10,6 +10,8 @@ signal menu
 signal pausa(si: bool)
 signal libre(si: bool)
 signal infinito
+signal tienda
+signal comprar(tipo: String, id: String)   # tipo: mejora, piel, gorro
 
 const AMARILLO := Color("#ffd23f")
 const MARRON := Color("#3a1d0c")
@@ -28,6 +30,8 @@ var btn_pausa: Button
 var jefe_fila: HBoxContainer
 var lbl_jefe: Label
 var corazones: Corazones
+var pestana := "mejoras"     # pestaña abierta en la tienda
+var _scroll_tienda := 0
 
 
 # ---------- piezas dibujadas ----------
@@ -325,7 +329,7 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 	var caja := _pantalla()
 	caja.add_theme_constant_override("separation", 14)
 	caja.add_child(_centrado(_label("MONO A LA FUGA", 54)))
-	var sub := _centrado(_label("¡Ayuda a Tico a escapar!   Monedas: %d" % monedas, 28))
+	var sub := _centrado(_label("Monedas: %d" % monedas + ("    Récord: %d m" % record if record > 0 else ""), 28))
 	sub.add_theme_color_override("font_color", Color("#fff6c2"))
 	caja.add_child(sub)
 	if modo_libre:
@@ -397,11 +401,14 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 	fila.add_child(bl)
 	# modo infinito: se abre al pasar el nivel 1 (o con el modo libre)
 	var inf_ok: bool = modo_libre or int(estrellas.get("1", 0)) > 0
-	var bi := _boton("INFINITO" + ("  récord %d m" % record if record > 0 else "") if inf_ok else "INFINITO: pasa el nivel 1",
-		Color("#c9a0ff") if inf_ok else Color(0.55, 0.55, 0.55), 28)
+	var bi := _boton("INFINITO", Color("#c9a0ff") if inf_ok else Color(0.55, 0.55, 0.55), 28)
 	bi.disabled = not inf_ok
+	bi.tooltip_text = "" if inf_ok else "Pasa el nivel 1"
 	bi.pressed.connect(func(): infinito.emit())
 	fila.add_child(bi)
+	var bt := _boton("TIENDA", Color("#ffb05a"), 28)
+	bt.pressed.connect(func(): tienda.emit())
+	fila.add_child(bt)
 	var b2 := _boton("¡A JUGAR! (%s)" % C.nombre_etapa(sig).to_lower(), Color("#7cf08c"), 46)
 	b2.custom_minimum_size = Vector2(0, 110)
 	b2.pressed.connect(func(): jugar.emit(sig))
@@ -435,6 +442,178 @@ func pantalla_caida(causa: String, hay_bandera: bool, nivel: int, vida := -1) ->
 	var b3 := _boton("Menú", Color("#ffffff"), 32)
 	b3.pressed.connect(func(): menu.emit())
 	fila.add_child(b3)
+
+
+# ---------- tienda ----------
+## g: la partida guardada (monedas, mejoras, pieles, gorros, piel, gorro, estrellas, record)
+func pantalla_tienda(g: Dictionary) -> void:
+	cerrar()
+	capa = Control.new()
+	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	raiz.add_child(capa)
+	# arriba queda a la vista Tico en 3D, probándose lo que elijas
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.38
+	panel.anchor_bottom = 1.0
+	panel.offset_left = 14
+	panel.offset_right = -14
+	panel.offset_bottom = -14
+	capa.add_child(panel)
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 12)
+	panel.add_child(caja)
+	var cab := HBoxContainer.new()
+	cab.add_theme_constant_override("separation", 10)
+	caja.add_child(cab)
+	cab.add_child(_label("TIENDA", 50))
+	var hueco := Control.new()
+	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(hueco)
+	var mon := Moneda.new()
+	mon.custom_minimum_size = Vector2(44, 44)
+	mon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cab.add_child(mon)
+	cab.add_child(_label(str(int(g.monedas)), 44))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 12)
+	caja.add_child(tabs)
+	for k in [["mejoras", "Mejoras"], ["disfraces", "Disfraces"]]:
+		var b := _boton(k[1], AMARILLO if pestana == k[0] else Color(1, 1, 1, 0.55), 32)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			pestana = k[0]
+			pantalla_tienda(g))
+		tabs.add_child(b)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	caja.add_child(scroll)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 14)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(lista)
+	if pestana == "mejoras":
+		_lista_mejoras(lista, g)
+	else:
+		_lista_disfraces(lista, g)
+	# al comprar, la lista se queda donde estaba
+	var pos := _scroll_tienda
+	get_tree().process_frame.connect(func(): if is_instance_valid(scroll): scroll.scroll_vertical = pos, CONNECT_ONE_SHOT)
+	scroll.get_v_scroll_bar().value_changed.connect(func(v): _scroll_tienda = int(v))
+	var bv := _boton("Volver", Color("#ffffff"), 34)
+	bv.pressed.connect(func():
+		_scroll_tienda = 0
+		menu.emit())
+	caja.add_child(bv)
+
+
+func _lista_mejoras(lista: VBoxContainer, g: Dictionary) -> void:
+	for mj in C.MEJORAS:
+		var l: int = int(g.mejoras.get(mj.id, 0))
+		var lleno: bool = l >= mj.max
+		var c := C.coste(mj, l)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 10)
+		lista.add_child(fila)
+		var txt := VBoxContainer.new()
+		txt.add_theme_constant_override("separation", 0)
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fila.add_child(txt)
+		txt.add_child(_label("%s  %d/%d" % [mj.n, l, mj.max], 30))
+		var d := _label(mj.d, 21)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.add_theme_color_override("font_color", Color("#fff6c2"))
+		d.add_theme_constant_override("outline_size", 8)
+		txt.add_child(d)
+		var ef := _label(C.efecto(mj.id, l) + ("  (máximo)" if lleno else "  ➜  " + C.efecto(mj.id, l + 1)), 23)
+		ef.add_theme_color_override("font_color", Color("#9fffb0"))
+		ef.add_theme_constant_override("outline_size", 8)
+		txt.add_child(ef)
+		var b := _boton("MÁX" if lleno else str(c), Color("#9fffb0") if lleno else AMARILLO, 32)
+		b.custom_minimum_size = Vector2(150, 90)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.disabled = lleno or int(g.monedas) < c
+		if not lleno:
+			b.icon = _icono_moneda()
+		var id: String = mj.id
+		b.pressed.connect(func(): comprar.emit("mejora", id))
+		fila.add_child(b)
+		if not lleno and int(g.monedas) < c:
+			var f := _label("Te faltan %d" % (c - int(g.monedas)), 20)
+			f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			f.add_theme_constant_override("outline_size", 8)
+			lista.add_child(f)
+
+
+func _lista_disfraces(lista: VBoxContainer, g: Dictionary) -> void:
+	for sec in [["Pieles", C.PIELES, "piel", g.pieles, g.piel], ["Gorros", C.GORROS, "gorro", g.gorros, g.gorro]]:
+		var tit := _label(sec[0], 32)
+		tit.add_theme_color_override("font_color", AMARILLO)
+		lista.add_child(tit)
+		var rej := GridContainer.new()
+		rej.columns = 3
+		rej.add_theme_constant_override("h_separation", 10)
+		rej.add_theme_constant_override("v_separation", 10)
+		lista.add_child(rej)
+		for x in sec[1]:
+			var tiene: bool = (sec[3] as Array).has(x.id)
+			var puesto: bool = sec[4] == x.id
+			var estado := ""
+			if puesto:
+				estado = "PUESTO"
+			elif tiene:
+				estado = "Ponerlo"
+			elif x.has("premio"):
+				estado = C.PREMIOS[x.premio]
+			else:
+				estado = "%d monedas" % x.c
+			var col := Color("#7cf08c") if puesto else (AMARILLO if tiene else Color(1, 1, 1, 0.8))
+			if sec[2] == "piel" and x.pel.size() > 0:
+				col = Color(x.pel[1]).lerp(Color.WHITE, 0.25)
+			elif sec[2] == "piel":
+				col = Color("#ff9ad8")
+			var b := _boton(x.n + "\n" + estado, col, 21)
+			b.custom_minimum_size = Vector2(190, 108)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if puesto:
+				var st := (b.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+				st.border_color = Color("#2bff6a")
+				st.set_border_width_all(9)
+				b.add_theme_stylebox_override("normal", st)
+			var oscuro := col.get_luminance() < 0.45
+			if oscuro:
+				for k in ["font_color", "font_hover_color", "font_pressed_color"]:
+					b.add_theme_color_override(k, Color.WHITE)
+			b.disabled = not tiene and (x.has("premio") or int(g.monedas) < int(x.get("c", 0)))
+			var tipo: String = sec[2]
+			var id: String = x.id
+			b.pressed.connect(func(): comprar.emit(tipo, id))
+			rej.add_child(b)
+
+
+var _tex_moneda: ImageTexture
+func _icono_moneda() -> ImageTexture:
+	if _tex_moneda:
+		return _tex_moneda
+	var n := 34
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x - n / 2.0 + 0.5, y - n / 2.0 + 0.5).length()
+			var col := Color(0, 0, 0, 0)
+			if d < n / 2.0:
+				col = Color("#b8860b")
+			if d < n / 2.0 - 3.0:
+				col = Color("#ffc928")
+			if Vector2(x - n * 0.38, y - n * 0.38).length() < 4.0:
+				col = Color("#fff3a6")
+			img.set_pixel(x, y, col)
+	_tex_moneda = ImageTexture.create_from_image(img)
+	return _tex_moneda
 
 
 ## Fin de una partida del modo infinito: altura, récord y monedas

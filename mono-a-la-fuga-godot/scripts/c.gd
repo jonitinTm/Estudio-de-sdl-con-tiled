@@ -103,6 +103,63 @@ const ZONAS := [
 	{"n": "Cueva oscura", "t": ["bats", "spiders", "bats", "nuts"], "d": 4.0},
 	{"n": "Selva picante", "t": ["mix", "chain", "cazador", "mix", "bats"], "d": 5.0},
 ]
+## Tienda. Mejoras: cada una dice qué cambia (ahora ➜ siguiente nivel)
+const PRECIO := 4.0
+const MEJORAS := [
+	{"id": "cola", "n": "Cola larga", "d": "Te agarras a las lianas desde más lejos", "max": 5, "base": 30},
+	{"id": "iman", "n": "Imán de monedas", "d": "Las monedas cercanas vuelan hacia ti", "max": 5, "base": 35},
+	{"id": "casco", "n": "Casco de coco", "d": "Aguanta golpes (no al perseguidor)", "max": 2, "base": 150},
+	{"id": "ventaja", "n": "Ventaja", "d": "El perseguidor se queda más lejos", "max": 5, "base": 25},
+	{"id": "bolsa", "n": "Bolsa grande", "d": "De vez en cuando una moneda vale doble", "max": 3, "base": 60},
+	{"id": "burbuja", "n": "Burbuja de salida", "d": "Empiezas dentro de una burbuja que para un golpe", "max": 1, "base": 220},
+]
+const BOLSA := [0, 10, 6, 4]     # bolsa grande: 1 de cada N monedas vale doble
+## Disfraces: pieles [claro, pelo, pelo oscuro] y cara; los de "premio" se ganan jugando
+const PIELES := [
+	{"id": "clasico", "n": "Clásico", "c": 0, "pel": ["#d9965a", "#8a4f24", "#5e3214"]},
+	{"id": "nieve", "n": "Nieve", "c": 200, "pel": ["#ffffff", "#e8ecf8", "#8f96b8"], "cara": "#fbdde4"},
+	{"id": "dorado", "n": "Dorado", "c": 300, "pel": ["#fff4a8", "#f0b81a", "#8a5600"]},
+	{"id": "chicle", "n": "Chicle", "c": 300, "pel": ["#ffd6f0", "#ff6fc4", "#9a1a72"]},
+	{"id": "rayo", "n": "Rayo azul", "c": 400, "pel": ["#cdf2ff", "#2f9cff", "#0c3a9a"]},
+	{"id": "ninja", "n": "Ninja", "c": 450, "pel": ["#8a8aa6", "#2c2c40", "#08080f"]},
+	{"id": "lava", "n": "Lava", "c": 550, "pel": ["#ffe08a", "#ff5420", "#7a0c00"]},
+	{"id": "arcoiris", "n": "Arcoíris", "c": 900, "pel": []},
+	{"id": "platano", "n": "Tico Plátano", "premio": "inf300", "pel": ["#fff6b0", "#ffd23f", "#a87400"]},
+	{"id": "dragon", "n": "Dragoncito", "premio": "104", "pel": ["#b6f27a", "#3fb04a", "#16602a"], "cara": "#ffe08a"},
+]
+const GORROS := [
+	{"id": "nada", "n": "Sin gorro", "c": 0}, {"id": "flor", "n": "Flor", "c": 120},
+	{"id": "gorra", "n": "Gorra", "c": 180}, {"id": "gafas", "n": "Gafas de sol", "c": 250},
+	{"id": "helice", "n": "Gorro hélice", "c": 350}, {"id": "corona", "n": "Corona", "c": 700},
+	{"id": "hojas", "n": "Corona de hojas", "premio": "101"}, {"id": "manchas", "n": "Cinta de jaguar", "premio": "102"},
+	{"id": "plumas", "n": "Plumas de búho", "premio": "103"},
+]
+const PREMIOS := {"101": "Vence a Gruñón", "102": "Vence a Manchas", "103": "Vence a Doña Pluma",
+	"104": "Vence a Ascuas", "inf300": "Llega a 300 m en el infinito"}
+
+
+static func coste(mj: Dictionary, nivel: int) -> int:
+	return int(round(mj.base * PRECIO * pow(1.9, nivel) / 5.0)) * 5
+
+
+## Qué hace una mejora en un nivel (para la tienda)
+static func efecto(id: String, l: int) -> String:
+	match id:
+		"cola":
+			return "alcance %d" % (112 + 14 * l)
+		"iman":
+			return "radio %d" % (40 + 26 * l) if l > 0 else "sin imán"
+		"casco":
+			return "%d golpe%s" % [l, "" if l == 1 else "s"]
+		"ventaja":
+			return "%.1f m" % ((GAP + 35 * l) * K)
+		"bolsa":
+			return "1 de cada %d" % BOLSA[l] if l > 0 else "nada"
+		"burbuja":
+			return "sí" if l > 0 else "no"
+	return ""
+
+
 const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21, 103, 104]
 const AVISO_LLAMA := 0.9       # franja naranja antes de la llamarada
 const LLAMA_T := 0.6           # lo que dura la llamarada

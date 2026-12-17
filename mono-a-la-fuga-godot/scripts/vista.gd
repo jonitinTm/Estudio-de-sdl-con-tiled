@@ -35,6 +35,7 @@ var jaguar: Jaguar3D
 var buho: Buho3D
 var luna: Node3D
 var perseguidor: Node3D
+var tienda := false          # en la tienda la cámara enseña a Tico de cerca
 var amigos := false          # contra el dragón, los tres amigos ayudan desde abajo
 var bichos: Bichos3D
 var jefe: Jefe3D
@@ -673,7 +674,12 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	var w := sim.w
 	if w.inf:
 		_infinito(sim)
-	mono.actualizar(m, t, dt)
+	if tienda:
+		var mt := m.duplicate()
+		mt.st = "tienda"
+		mono.actualizar(mt, t, dt)
+	else:
+		mono.actualizar(m, t, dt)
 	var ko: bool = sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0)
 	if amigos:
 		# Gruñón, Manchas y Doña Pluma animan desde abajo, más pequeños
@@ -701,6 +707,8 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 		mi.visible = cerca and not c.got
 		if mi.visible:
 			mi.rotation.z = t * 3.0 + i * 0.7
+			if c.has("iman"):
+				mi.position = C.p3(c.x, c.y, 0.15)
 	# lianas: anillo amarillo cuando la cola llega
 	for l in lianas:
 		var h: Dictionary = l.h
@@ -766,6 +774,14 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 
 func _camara(sim: Sim, dt: float, en_juego: bool) -> void:
 	var m := sim.m
+	if tienda:
+		# Tico de cerca, arriba de la pantalla (abajo está la tienda)
+		var p := mono.position
+		var obj := p + Vector3(0.0, -1.55, 3.4)
+		cam.position = cam.position.lerp(obj, minf(1.0, dt * 6.0))
+		cam.look_at(cam.position + Vector3(0, 0.05, -1), Vector3.UP)
+		arriba = cam.position.y + 2.0
+		return
 	var vp := get_viewport().get_visible_rect().size
 	var aspecto := vp.x / maxf(vp.y, 1.0)
 	var dist := 8.6
@@ -868,6 +884,8 @@ func efecto(tipo: String, d: Dictionary) -> void:
 				Arte.chispas(nivel, C.p3(d.x, d.y + 150.0, 0.6), 30, [Color("#9ae8ff"), Color(0.6, 0.9, 1.0, 0)], 6.0, 0.8, 0.1)
 			else:
 				Arte.chispas(nivel, C.p3(d.x, d.y, 0.5), 14, [col, Color(col, 0.0)], 3.0, 0.6, 0.08, 0.0)
+		"casco":
+			Arte.chispas(nivel, C.p3(d.x, d.y + 20.0, 0.5), 20, [Color("#a8703a"), Color(0.5, 0.3, 0.1, 0)], 4.0, 0.6, 0.1)
 		"plop":
 			Arte.chispas(nivel, C.p3(d.get("x", 0.0), d.get("y", 0.0), 0.5), 24, [Color("#fff6e0"), Color(0.7, 0.9, 1.0, 0)], 4.0, 0.8, 0.1, -3.0)
 		"llama":
