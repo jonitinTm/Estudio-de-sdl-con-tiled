@@ -91,6 +91,15 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 - **Modo libre:** en el menú, el botón "Modo libre" abre todos los niveles y el jefe para elegir
   el que quieras. Se guarda; se quita pulsándolo otra vez.
 
+- **Modo infinito:** se abre al pasar el nivel 1 (o con el modo libre). La selva se va generando
+  mientras subes, por **zonas con nombre** (Claro de lianas, Bosque de pinchos, Nido de avispas,
+  Cueva oscura, Selva picante...). Primero salen las zonas nuevas y nunca se repite una de las dos
+  últimas. Cuanto más alto, más difícil, y todo va un poco más rápido (hasta un 30 % más a los
+  480 m). Cada 300 m cambian el ambiente y quien te persigue: Gruñón en la selva, Manchas en la
+  selva profunda y Doña Pluma de noche, y vuelta a empezar. Cada 100 m sale un aviso. Al caer
+  se acaba la partida: se guardan las monedas y el **récord en metros**, que se ve en el menú.
+  Lo que queda muy abajo se borra, así que se puede jugar todo lo que se quiera.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -107,15 +116,17 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
 | `scripts/hud.gd` | Marcador y pantallas (menú, caída, victoria, pausa) |
 | `scripts/sonido.gd` | Sonidos y música sintetizados |
 | `scripts/bot_ia.gd` | Jugador automático para pruebas |
-| `tests/bot.gd` | Prueba sin pantalla: juega los 21 niveles y los 3 jefes |
+| `tests/bot.gd` | Prueba sin pantalla: juega los 21 niveles y los 4 jefes |
+| `tests/infinito.gd` | Prueba sin pantalla del modo infinito con 5 semillas |
 
 ## Pruebas
 
 ```bash
 godot --headless --path . -s tests/bot.gd
+godot --headless --path . -s tests/infinito.gd
 ```
 
-Debe terminar con `RESULTADO: OK`. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel, el mundo 2 entre 54 y 93 s, el mundo 3 entre 71 y 98 s y los jefes entre 39 y 80 s.
+Las dos deben terminar con `RESULTADO: OK`. En el infinito el bot aguanta los 6 minutos (unos 2700 m) con las 5 semillas. Con el bot, el mundo 1 dura entre 25 y 46 s por nivel, el mundo 2 entre 54 y 93 s, el mundo 3 entre 71 y 98 s y los jefes entre 39 y 80 s.
 
 Para sacar capturas jugando solo:
 
@@ -140,5 +151,4 @@ pantalla de carga en español.
 ## Próximos pasos
 
 - Tienda de mejoras y disfraces en 3D.
-- Modo infinito por zonas.
 - Modelos hechos en Blender en vez de piezas redondas, y efectos de agua y viento en las hojas.

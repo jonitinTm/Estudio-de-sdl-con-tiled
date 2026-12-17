@@ -15,15 +15,19 @@ var cp = null                 # foto de la última bandera
 var asist := {"tramo": -1, "n": 0, "f": 1.0, "ult": -1}
 
 
-func empezar(nivel: int) -> void:
-	w = Mundo.nuevo(nivel)
+func empezar(nivel: int, semilla := -1) -> void:
+	if nivel == C.INF:
+		w = Mundo.infinito(semilla if semilla >= 0 else int(Time.get_unix_time_from_system() * 1000.0) & 0x7fffffff)
+	else:
+		w = Mundo.nuevo(nivel)
 	m = {"x": C.CL, "y": 0.0, "vx": 0.0, "vy": 0.0, "st": "cling", "side": "L", "hook": null, "L": 0.0,
 		"cd": 0.0, "inv": 0.0, "last_hook": null, "solt_t": -9.0, "face": 1.0, "sx": 1.0, "sy": 1.0, "flip": 0.0,
 		"dtm": 0.0, "dvx": 0.0, "dvy": 0.0, "drot": 0.0, "flor": null, "fcd": 0.0, "last_flor": null, "burbuja": false}
 	gor = {"y": -C.GAP, "roar": 0.0, "near": false, "hp": 0, "hpmax": 0, "stun": 0.0, "kb": 0.0, "lanza": 0.0}
 	run = {"lvl": nivel, "coins": 0, "t": 0.0, "max": 0.0, "cause": "", "combo": 0, "combo_t": 0.0,
 		"chain": 0, "land_t": -9.0, "won": false, "muertes": 0, "danger": false,
-		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0, "dragon": C.es_jefe(nivel) and C.JEFES[nivel].get("dragon", false)}
+		"jefe": C.es_jefe(nivel), "atk": 2.5, "ko": 0.0, "dragon": C.es_jefe(nivel) and C.JEFES[nivel].get("dragon", false),
+		"inf": nivel == C.INF, "zona": 0, "metros_sig": 100, "pod": 1.0}
 	if run.jefe:
 		gor.hp = C.JEFES[nivel].hp
 		gor.hpmax = gor.hp
@@ -71,12 +75,12 @@ func desde_bandera() -> void:
 	run.muertes = muertes
 	for i in w.coins.size():
 		w.coins[i].got = cp.coins[i]
-	w.wasps = cp.wasps.duplicate(true)
-	w.snakes = cp.snakes.duplicate(true)
-	w.spiders = cp.spiders.duplicate(true)
-	w.birds = cp.birds.duplicate(true)
-	w.zones = cp.zones.duplicate(true)
-	w.hunters = cp.hunters.duplicate(true)
+	# se restaura dentro de los mismos diccionarios: la vista 3D sigue dibujándolos
+	for k in ["wasps", "snakes", "spiders", "birds", "zones", "hunters"]:
+		var A: Array = w.get(k)
+		var B: Array = cp[k]
+		for i in mini(A.size(), B.size()):
+			A[i].merge((B[i] as Dictionary).duplicate(true), true)
 	w.darts.clear()
 	for i in w.flores.size():
 		w.flores[i].ph = cp.flores[i][0]
@@ -118,6 +122,8 @@ func _ayuda_paso() -> void:
 
 
 func resaltar_tramo() -> int:
+	if run.get("inf", false):
+		return -1
 	return asist.tramo if asist.n >= C.AYUDA_RESALTAR else -1
 
 
@@ -343,11 +349,42 @@ static func vaiven(ph: float) -> float:
 
 func vel_gorila() -> float:
 	var lv: int = C.JEFES[run.lvl].lvl if run.jefe else run.lvl
+	if run.inf:
+		lv = int(minf(21.0, 1.0 + maxf(0.0, m.y) / 3000.0))
 	return 125.0 + lv * 3.0 + minf(20.0, run.t * 0.35)
+
+
+## Modo infinito: todo va un poco más rápido cuanto más alto (hasta +30 % a los 480 m)
+func vel_inf() -> float:
+	return 1.0 + minf(maxf(0.0, m.y) / 80000.0, 0.3)
+
+
+## Altura en metros de verdad del mundo 3D (1 px = 0,02 m)
+func metros() -> int:
+	return int(maxf(0.0, run.max) * C.K)
+
+
+func _infinito(dt: float) -> void:
+	w.extender(m.y)
+	run.pod -= dt
+	if run.pod <= 0.0:
+		run.pod = 1.0
+		w.podar(minf(gor.y, m.y) - 900.0)
+	var z := C.zona_inf(m.y)
+	if z != run.zona and m.st == "cling":
+		run.zona = z
+		ev.emit("zona", {"i": z, "bicho": C.MUNDOS[z].bicho})
+	if metros() >= run.metros_sig:
+		ev.emit("metros", {"m": run.metros_sig})
+		run.metros_sig += 100
 
 
 # ---------- un paso de simulación ----------
 func paso(dt: float) -> void:
+	if run.inf:
+		dt *= vel_inf()
+		if m.st != "dead":
+			_infinito(dt)
 	run.t += dt
 	for se in w.setas:
 		se.a = maxf(0.0, se.a - dt)

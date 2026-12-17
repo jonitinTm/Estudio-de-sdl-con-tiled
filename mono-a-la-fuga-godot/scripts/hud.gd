@@ -9,6 +9,7 @@ signal repetir
 signal menu
 signal pausa(si: bool)
 signal libre(si: bool)
+signal infinito
 
 const AMARILLO := Color("#ffd23f")
 const MARRON := Color("#3a1d0c")
@@ -240,6 +241,12 @@ func en_juego(si: bool, nombre := "") -> void:
 
 func actualizar(sim: Sim) -> void:
 	lbl_monedas.text = str(sim.run.coins)
+	# modo infinito: no hay meta, se cuentan los metros
+	barra.visible = not sim.run.inf
+	if sim.run.inf:
+		lbl_nivel.text = "%d m" % sim.metros()
+		jefe_fila.visible = false
+		return
 	var fin: float = sim.w.finish
 	barra.prog = clampf(sim.run.max / fin, 0.0, 1.0)
 	barra.gor = clampf(sim.gor.y / fin, 0.0, 1.0)
@@ -313,7 +320,7 @@ func _centrado(l: Label) -> Label:
 
 ## prog: hasta qué etapa de C.ORDEN se puede jugar; sig: la etapa que toca;
 ## modo_libre: se puede elegir cualquier nivel
-func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, modo_libre := false) -> void:
+func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, modo_libre := false, record := -1) -> void:
 	en_juego(false)
 	var caja := _pantalla()
 	caja.add_theme_constant_override("separation", 14)
@@ -326,7 +333,7 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 	var abierto := func(n: int) -> bool: return C.ORDEN.find(n) <= prog
 	# los mundos van en una lista que se desliza con el dedo
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(500, 700)
+	scroll.custom_minimum_size = Vector2(500, 620)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12
 	caja.add_child(scroll)
@@ -381,9 +388,20 @@ func pantalla_menu(estrellas: Dictionary, prog: int, monedas: int, sig: int, mod
 		var f := foco
 		get_tree().process_frame.connect(func(): if is_instance_valid(f): scroll.ensure_control_visible(f), CONNECT_ONE_SHOT)
 	# modo libre: abre todos los niveles para elegir el que quieras
-	var bl := _boton("Modo libre: " + ("SÍ (todos abiertos)" if modo_libre else "NO"), Color("#9fd8ff") if modo_libre else Color("#ffffff"), 30)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 14)
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	caja.add_child(fila)
+	var bl := _boton("Libre: " + ("SÍ" if modo_libre else "NO"), Color("#9fd8ff") if modo_libre else Color("#ffffff"), 30)
 	bl.pressed.connect(func(): libre.emit(not modo_libre))
-	caja.add_child(bl)
+	fila.add_child(bl)
+	# modo infinito: se abre al pasar el nivel 1 (o con el modo libre)
+	var inf_ok: bool = modo_libre or int(estrellas.get("1", 0)) > 0
+	var bi := _boton("INFINITO" + ("  récord %d m" % record if record > 0 else "") if inf_ok else "INFINITO: pasa el nivel 1",
+		Color("#c9a0ff") if inf_ok else Color(0.55, 0.55, 0.55), 28)
+	bi.disabled = not inf_ok
+	bi.pressed.connect(func(): infinito.emit())
+	fila.add_child(bi)
 	var b2 := _boton("¡A JUGAR! (%s)" % C.nombre_etapa(sig).to_lower(), Color("#7cf08c"), 46)
 	b2.custom_minimum_size = Vector2(0, 110)
 	b2.pressed.connect(func(): jugar.emit(sig))
@@ -417,6 +435,28 @@ func pantalla_caida(causa: String, hay_bandera: bool, nivel: int, vida := -1) ->
 	var b3 := _boton("Menú", Color("#ffffff"), 32)
 	b3.pressed.connect(func(): menu.emit())
 	fila.add_child(b3)
+
+
+## Fin de una partida del modo infinito: altura, récord y monedas
+func pantalla_fin_inf(txt: String, metros: int, record: int, nuevo: bool, monedas: int) -> void:
+	var caja := _pantalla()
+	caja.add_child(_centrado(_label("¡NUEVO RÉCORD!" if nuevo else txt, 56)))
+	var alto := _centrado(_label("%d m" % metros, 110))
+	alto.add_theme_color_override("font_color", AMARILLO)
+	caja.add_child(alto)
+	var rec := _centrado(_label("Récord: %d m" % record, 36))
+	rec.add_theme_color_override("font_color", Color("#fff6c2"))
+	caja.add_child(rec)
+	caja.add_child(_centrado(_label("Monedas: +%d" % monedas, 30)))
+	var b := _boton("¡OTRA VEZ!", Color("#7cf08c"), 46)
+	b.custom_minimum_size = Vector2(560, 130)
+	b.pressed.connect(func(): repetir.emit())
+	caja.add_child(b)
+	var b3 := _boton("Menú", Color("#ffffff"), 32)
+	b3.pressed.connect(func(): menu.emit())
+	var cen := CenterContainer.new()
+	cen.add_child(b3)
+	caja.add_child(cen)
 
 
 ## sig: la etapa siguiente (0 si no hay más)

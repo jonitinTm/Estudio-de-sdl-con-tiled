@@ -87,6 +87,22 @@ const JEFES := {
 		"pool": ["thorns", "basic", "thorns"], "fases": [{"per": 1.6}]},
 }
 ## Orden de la historia: cada jefe cierra su mundo y abre el siguiente
+## Modo infinito: etapa 0. La selva se genera por zonas mientras subes
+const INF := 0
+const ZONA_ALTO := 15000.0     # cada 300 m cambian el ambiente y el perseguidor
+const ZONAS := [
+	{"n": "Claro de lianas", "t": ["gap", "basic", "chain", "gap"], "d": 0.0},
+	{"n": "Bosque de pinchos", "t": ["thorns", "snake", "thorns", "mix"], "d": 0.0},
+	{"n": "Jardín de flores", "t": ["flor", "basic", "flor", "chain"], "d": 0.6},
+	{"n": "Setas saltarinas", "t": ["boing", "thorns", "boing"], "d": 1.4},
+	{"n": "Nido de avispas", "t": ["wasps", "thorns", "wasps", "mix"], "d": 1.8},
+	{"n": "Rincón de arañas", "t": ["spiders", "snake", "spiders"], "d": 2.2},
+	{"n": "Palmeral", "t": ["nuts", "snake", "nuts", "gap"], "d": 2.8},
+	{"n": "Cielo de tucanes", "t": ["birds", "chain", "birds"], "d": 3.0},
+	{"n": "Coto del cazador", "t": ["cazador", "birds", "cazador"], "d": 3.5},
+	{"n": "Cueva oscura", "t": ["bats", "spiders", "bats", "nuts"], "d": 4.0},
+	{"n": "Selva picante", "t": ["mix", "chain", "cazador", "mix", "bats"], "d": 5.0},
+]
 const ORDEN := [1, 2, 3, 4, 5, 6, 7, 8, 101, 9, 10, 11, 12, 13, 14, 15, 102, 16, 17, 18, 19, 20, 21, 103, 104]
 const AVISO_LLAMA := 0.9       # franja naranja antes de la llamarada
 const LLAMA_T := 0.6           # lo que dura la llamarada
@@ -134,7 +150,14 @@ static func es_jefe(n: int) -> bool:
 
 
 static func nombre_etapa(n: int) -> String:
+	if n == INF:
+		return "Modo infinito"
 	return "Jefe: " + JEFES[n].n if es_jefe(n) else "Nivel %d" % n
+
+
+## Zona de altura del modo infinito (0 selva, 1 selva profunda, 2 noche, y vuelta a empezar)
+static func zona_inf(y: float) -> int:
+	return int(maxf(0.0, y) / ZONA_ALTO) % 3
 
 
 ## El ambiente (tema) de una etapa: el del mundo, salvo el dragón (volcán)

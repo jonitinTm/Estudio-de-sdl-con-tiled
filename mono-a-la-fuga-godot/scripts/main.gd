@@ -16,7 +16,7 @@ var hud: Hud
 var son: Sonido
 var bot: BotIA
 var estado := "menu"           # menu, juego, caida, victoria, pausa
-var guardado := {"estrellas": {}, "monedas": 0, "prog": 0, "libre": false}   # prog: índice en C.ORDEN
+var guardado := {"estrellas": {}, "monedas": 0, "prog": 0, "libre": false, "record": 0}   # prog: índice en C.ORDEN
 var lento := 0.0               # cámara lenta al caer
 var nivel := 1
 var args := {}
@@ -37,6 +37,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.jugar.connect(empezar)
+	hud.infinito.connect(func(): empezar(C.INF))
 	hud.seguir.connect(_seguir)
 	hud.repetir.connect(func(): empezar(nivel))
 	hud.menu.connect(_menu)
@@ -60,7 +61,7 @@ func _menu() -> void:
 	nivel = _siguiente()
 	sim.empezar(nivel)
 	vista.construir(sim.w)
-	hud.pantalla_menu(guardado.estrellas, int(guardado.prog), int(guardado.monedas), nivel, bool(guardado.get("libre", false)))
+	hud.pantalla_menu(guardado.estrellas, int(guardado.prog), int(guardado.monedas), nivel, bool(guardado.get("libre", false)), int(guardado.get("record", 0)))
 	son.musica_on(false)
 
 
@@ -83,9 +84,12 @@ func empezar(n: int) -> void:
 	estado = "juego"
 	lento = 0.0
 	hud.cerrar()
-	hud.en_juego(true, "¡Jefe!" if C.es_jefe(n) else "Nivel %d" % n)
+	hud.en_juego(true, "0 m" if n == C.INF else ("¡Jefe!" if C.es_jefe(n) else "Nivel %d" % n))
 	var md: Dictionary = C.MUNDOS[C.mundo_de(n)]
-	if C.es_jefe(n) and C.JEFES[n].get("dragon", false):
+	if n == C.INF:
+		var rec := int(guardado.get("record", 0))
+		hud.anunciar("MODO INFINITO", Color("#c9a0ff"), "¡Sube todo lo que puedas!" + ("  Récord: %d m" % rec if rec > 0 else ""))
+	elif C.es_jefe(n) and C.JEFES[n].get("dragon", false):
 		hud.anunciar("¡JEFE FINAL: %s!" % C.JEFES[n].n.to_upper(), Color("#ff8a5a"), "Tus amigos te ayudan: ¡dale %d veces!" % C.JEFES[n].hp)
 	elif C.es_jefe(n):
 		hud.anunciar("¡JEFE: %s!" % C.JEFES[n].n.to_upper(), Color("#ff8a9a"), "Coge cocos bomba: ¡dale %d veces!" % C.JEFES[n].hp)
@@ -224,6 +228,12 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			hud.anunciar("¡PLOP!", Color("#9ad8ff"), "La burbuja de plumas te salvó")
 		"ayuda":
 			son.tocar("ayuda")
+		"zona":
+			son.tocar("ruge")
+			hud.anunciar("¡Ahora te persigue %s!" % C.PERS[d.bicho].n, Hud.AMARILLO, ["De vuelta a la selva", "La selva profunda", "¡Se hace de noche!"][d.i])
+		"metros":
+			son.tocar("bandera")
+			hud.anunciar("%d m" % d.m, Color("#7cf08c"), "¡MÁS RÁPIDO!")
 		"fuera":
 			son.tocar("bonk", 1.4)
 			hud.anunciar("¡FUERA, CAZADOR!", Color("#7dff8a"), "+3 monedas")
@@ -236,6 +246,9 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			estado = "caida"
 			lento = 1.2
 			var causa: String = d.causa
+			if sim.run.inf:
+				_fin_infinito(causa)
+				return
 			get_tree().create_timer(1.3).timeout.connect(func():
 				if estado == "caida":
 					if bot:
@@ -260,6 +273,25 @@ func _evento(tipo: String, d: Dictionary) -> void:
 			get_tree().create_timer(1.4).timeout.connect(func():
 				if estado == "victoria":
 					hud.pantalla_victoria(nivel, est, int(sim.run.coins), sim.w.total, sig))
+
+
+## Modo infinito: al caer se acaba la partida. Se guardan las monedas y el récord de altura.
+func _fin_infinito(causa: String) -> void:
+	var metros := sim.metros()
+	var rec := int(guardado.get("record", 0))
+	var nuevo := metros > rec and metros > 0
+	if nuevo:
+		guardado.record = metros
+	guardado.monedas = int(guardado.monedas) + int(sim.run.coins)
+	_guardar()
+	var txt: String = C.PERS[C.MUNDOS[sim.run.zona].bicho].pilla if causa == "gorila" else C.CAUSAS.get(causa, "¡Ay!")
+	var monedas: int = sim.run.coins
+	get_tree().create_timer(1.3).timeout.connect(func():
+		if estado == "caida":
+			if bot:
+				empezar(C.INF)
+			else:
+				hud.pantalla_fin_inf(txt, metros, int(guardado.record), nuevo, monedas))
 
 
 # ---------- guardado ----------

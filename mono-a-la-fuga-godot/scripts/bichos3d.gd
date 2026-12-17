@@ -25,24 +25,60 @@ func construir(w: Mundo) -> void:
 	marcas.clear()
 	cazadores.clear()
 	tapones.clear()
+	ampliar(w, -INF)
+
+
+## Construye los bichos que estén por encima de ya (en el modo infinito se va llamando al crecer la selva)
+func ampliar(w: Mundo, ya: float) -> void:
 	for f in w.flores:
-		_flor(f)
+		if f.y >= ya:
+			_flor(f)
 	for sn in w.snakes:
-		_serpiente(sn)
+		if sn.top >= ya:
+			_serpiente(sn)
 	for a in w.spiders:
-		_arana(a)
+		if a.y0 >= ya:
+			_arana(a)
 	for b in w.birds:
-		_tucan(b)
+		if b.y >= ya:
+			_tucan(b)
 	for h in w.hunters:
-		_cazador(h)
-	if w.hunters.size() > 0:
+		if h.y >= ya:
+			_cazador(h)
+	if w.hunters.size() > 0 and tapones.is_empty():
 		for i in 6:
 			tapones.append(_tapon())
-	if w.zones.size() > 0:
+	if w.zones.size() > 0 and cocos.is_empty():
 		for i in 8:
 			cocos.append(_coco())
 		for i in 4:
 			marcas.append(_marca())
+
+
+## Borra los bichos que ya quedan muy abajo
+func podar(lim: float) -> void:
+	flores = _podar(flores, "f", "y", lim)
+	serpientes = _podar(serpientes, "sn", "top", lim)
+	aranas = _podar(aranas, "a", "y0", lim)
+	cazadores = _podar(cazadores, "h", "y", lim)
+	var quedan := []
+	for tc in tucanes:
+		if tc.b.y < lim:
+			tc.n.queue_free()
+			tc.flecha.queue_free()
+		else:
+			quedan.append(tc)
+	tucanes = quedan
+
+
+func _podar(lista: Array, k: String, ky: String, lim: float) -> Array:
+	var quedan := []
+	for e in lista:
+		if e[k][ky] < lim:
+			e.n.queue_free()
+		else:
+			quedan.append(e)
+	return quedan
 
 
 # ---------------- flor cañón ----------------

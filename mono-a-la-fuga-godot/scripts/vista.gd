@@ -40,6 +40,15 @@ var bichos: Bichos3D
 var jefe: Jefe3D
 var arriba := 0.0          # altura (m) del borde de arriba de la pantalla
 var nivel: Node3D           # todo lo del nivel actual (se borra al cambiar)
+var capa: Node3D            # trozo de selva que se está construyendo (en el infinito, uno por tramo nuevo)
+var bloques: Array = []     # trozos construidos {n, y1} (el infinito borra los de abajo)
+var hecho_top := 0.0        # hasta dónde está construida la selva (px)
+var fondo_top := 0.0        # hasta dónde llega el fondo (m)
+var fondos: Array = []      # trozos de fondo {n, y1} (m)
+var vista_pod := {"coins": 0, "wasps": 0}
+var zona := -1              # infinito: zona de altura dibujada
+var sin_copa: Array = []    # infinito: troncos que llegaban arriba del todo (quizá siguen) [s, g]
+var _rng := RandomNumberGenerator.new()
 var fondo: Node3D
 var monedas: Array = []      # MeshInstance3D por moneda (mismo índice que w.coins)
 var avispas: Array = []
@@ -167,8 +176,9 @@ func _entorno() -> void:
 func construir(w: Mundo) -> void:
 	if nivel:
 		nivel.queue_free()
-	if fondo:
-		fondo.queue_free()
+	for f in fondos:
+		f.n.queue_free()
+	fondos.clear()
 	nivel = Node3D.new()
 	add_child(nivel)
 	monedas.clear()
@@ -178,10 +188,13 @@ func construir(w: Mundo) -> void:
 	banderas.clear()
 	avisos.clear()
 	carteles.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = w.lvl * 31 + 5
-	_tema(C.tema_de(w.lvl))
-	var bi := C.bicho(w.lvl)
+	bloques.clear()
+	sin_copa.clear()
+	vista_pod = {"coins": 0, "wasps": 0}
+	_rng.seed = w.lvl * 31 + 5
+	zona = C.zona_inf(0.0) if w.inf else -1
+	_tema(zona if w.inf else C.tema_de(w.lvl))
+	var bi: String = C.MUNDOS[zona].bicho if w.inf else C.bicho(w.lvl)
 	perseguidor = jaguar if bi == "jaguar" else (buho if bi == "buho" else gorila)
 	amigos = C.es_jefe(w.lvl) and C.JEFES[w.lvl].get("dragon", false)
 	gorila.visible = amigos or perseguidor == gorila
@@ -189,44 +202,118 @@ func construir(w: Mundo) -> void:
 	buho.visible = amigos or perseguidor == buho
 	bichos.construir(w)
 	jefe.construir(w)
-	for s in ["L", "R"]:
-		for g in w.walls[s]:
-			_tronco(s, g.y0, g.y1, w, rng)
-		for th in w.thorns[s]:
-			_pinchos(s, th[0], th[1], rng)
-	for c in w.coins:
-		var mi := Arte.malla(_malla_moneda, _mat_moneda, nivel, C.p3(c.x, c.y, 0.15))
-		mi.rotation.x = PI / 2
-		mi.rotation.z = float(monedas.size()) * 0.7
-		monedas.append(mi)
-	for h in w.hooks:
-		_liana(h, rng)
-	for se in w.setas:
-		_seta(se)
-	for a in w.wasps:
-		var n := _murcielago() if a.get("k", "") == "bat" else _avispa()
-		n.scale = Vector3.ONE * 1.5
-		nivel.add_child(n)
-		avispas.append(n)
-	for c in w.cps:
-		_bandera(c)
-	for tx in w.texts:
-		var l := Arte.letrero(tx.s, Color("#fff6c2"), 52)
-		l.position = C.p3(C.W / 2.0, tx.y, 1.2)
-		l.pixel_size = 0.0085
-		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-		nivel.add_child(l)
-		carteles.append(l)
-	_meta(w.finish)
+	hecho_top = -INF
+	_ampliar(w)
+	if not w.inf:
+		_meta(w.finish)
 	for i in 6:
 		var an := _anillo(0.42, Color(1, 0.2, 0.2, 0.75))
 		an.visible = false
 		nivel.add_child(an)
 		avisos.append(an)
-	_construir_fondo(w.top * C.K + 20.0, rng)
+	fondo_top = -20.0
+	if w.inf:
+		_ampliar_fondo(30.0)
+	else:
+		_ampliar_fondo(w.top * C.K + 20.0)
 	cam_y = 3.0
 	cam_x = 0.0
 	zoom = 1.0
+
+
+## Construye lo que haya entre hecho_top y w.top (todo el nivel de golpe, o un trozo nuevo en el infinito)
+func _ampliar(w: Mundo) -> void:
+	var ya := hecho_top
+	var yb := w.top
+	if yb <= ya:
+		return
+	capa = Node3D.new()
+	nivel.add_child(capa)
+	bloques.append({"n": capa, "y1": yb})
+	# troncos que acababan justo arriba del trozo anterior y no han seguido: ahora llevan su copa
+	for p in sin_copa:
+		if p[1].y1 <= ya + 0.5:
+			_copa_tronco(p[0], p[1].y1, true, Arte.corteza(), _rng)
+	sin_copa.clear()
+	for s in ["L", "R"]:
+		for g in w.walls[s]:
+			if g.y1 <= ya:
+				continue
+			# en el infinito los troncos se hacen a trozos: el que sigue arriba no lleva copa todavía
+			var a: float = maxf(g.y0, ya)
+			var b: float = minf(g.y1, yb)
+			if b - a > 1.0:
+				var arriba: bool = g.y1 < yb or not w.inf
+				_tronco(s, a, b, w, _rng, g.y0 >= ya, arriba)
+				if not arriba:
+					sin_copa.append([s, g])
+		for th in w.thorns[s]:
+			if th[0] >= ya:
+				_pinchos(s, th[0], th[1], _rng)
+	for i in range(monedas.size(), w.coins.size()):
+		var c: Dictionary = w.coins[i]
+		var mi := Arte.malla(_malla_moneda, _mat_moneda, capa, C.p3(c.x, c.y, 0.15))
+		mi.rotation.x = PI / 2
+		mi.rotation.z = float(i) * 0.7
+		monedas.append(mi)
+	for h in w.hooks:
+		if h.y >= ya:
+			_liana(h, _rng)
+	for se in w.setas:
+		if se.y >= ya:
+			_seta(se)
+	for i in range(avispas.size(), w.wasps.size()):
+		var a: Dictionary = w.wasps[i]
+		var n := _murcielago() if a.get("k", "") == "bat" else _avispa()
+		n.scale = Vector3.ONE * 1.5
+		capa.add_child(n)
+		avispas.append(n)
+	for c in w.cps:
+		if c.y >= ya:
+			_bandera(c)
+	for tx in w.texts:
+		if tx.y < ya:
+			continue
+		var l := Arte.letrero(tx.s, Color("#fff6c2"), 52)
+		l.position = C.p3(C.W / 2.0, tx.y, 1.2)
+		l.pixel_size = 0.0085
+		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		capa.add_child(l)
+		carteles.append(l)
+	if ya > -INF:
+		bichos.ampliar(w, ya)
+	hecho_top = yb
+
+
+## Infinito: construye lo nuevo, borra lo de abajo y cambia de ambiente cada 400 m
+func _infinito(sim: Sim) -> void:
+	var w := sim.w
+	_ampliar(w)
+	if cam_y + 40.0 > fondo_top:
+		_ampliar_fondo(fondo_top + 30.0)
+	for k in ["coins", "wasps"]:
+		var lista: Array = monedas if k == "coins" else avispas
+		while vista_pod[k] < w.podados[k] and lista.size() > 0:
+			lista.pop_front()
+			vista_pod[k] += 1
+	# se borra a la vez que la simulación: así monedas y avispas siguen en el mismo orden
+	var lim: float = w.lim_podado
+	while bloques.size() > 1 and bloques[0].y1 < lim:
+		bloques.pop_front().n.free()
+	while fondos.size() > 1 and fondos[0].y1 < lim * C.K - 25.0:
+		fondos.pop_front().n.queue_free()
+	carteles = carteles.filter(func(n): return is_instance_valid(n))
+	lianas = lianas.filter(func(l): return is_instance_valid(l.n))
+	setas = setas.filter(func(e): return is_instance_valid(e.n))
+	bichos.podar(lim)
+	if sim.run.zona != zona:
+		zona = sim.run.zona
+		_tema(zona)
+		var bi: String = C.MUNDOS[zona].bicho
+		perseguidor = jaguar if bi == "jaguar" else (buho if bi == "buho" else gorila)
+		gorila.visible = perseguidor == gorila
+		jaguar.visible = perseguidor == jaguar
+		buho.visible = perseguidor == buho
 
 
 func _tema(i: int) -> void:
@@ -255,41 +342,49 @@ func _x_tronco(s: String) -> float:
 	return (C.WALL - TRONCO_R / C.K) if s == "L" else (C.W - C.WALL + TRONCO_R / C.K)
 
 
-func _tronco(s: String, y0: float, y1: float, w: Mundo, rng: RandomNumberGenerator) -> void:
+func _tronco(s: String, y0: float, y1: float, w: Mundo, rng: RandomNumberGenerator, abajo := true, arriba := true) -> void:
 	var a := maxf(y0, -900.0)
 	var h := (y1 - a) * C.K
 	var m := Arte.corteza().duplicate() as StandardMaterial3D
 	m.uv1_scale = Vector3(2.0, maxf(1.0, h / 7.0), 1.0)
 	var x := _x_tronco(s)
-	var tr := Arte.cilindro(TRONCO_R * 0.92, TRONCO_R, h, m, nivel, C.p3(x, (a + y1) / 2.0, 0.0), 18)
+	# un trozo que sigue arriba (infinito) no se estrecha: así no hay escalón con el siguiente
+	var tr := Arte.cilindro(TRONCO_R * 0.92 if arriba else TRONCO_R, TRONCO_R, h, m, capa, C.p3(x, (a + y1) / 2.0, 0.0), 18)
 	tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var tapa := Arte.esfera(TRONCO_R * 0.92, Color.WHITE, nivel, C.p3(x, y1, 0.0), 14)
-	tapa.material_override = m
-	tapa.scale = Vector3(1, 0.45, 1)
 	var dx := -1.0 if s == "L" else 1.0
-	# copa arriba del tronco (hacia fuera y hacia atrás, para no tapar el juego)
-	if y1 < w.top - 950.0:
-		Arte.copa(nivel, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.5, -0.7), 1.3, rng, HOJAS)
-	else:
-		Arte.copa(nivel, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.4, -0.6), 1.6, rng, HOJAS)
+	if arriba:
+		_copa_tronco(s, y1, y1 < w.top - 950.0, m, rng)
 	# tronco que empieza en el aire: termina redondeado, con raíces colgando
-	if y0 > -800.0:
-		var b := Arte.esfera(TRONCO_R, Color("#6b4022"), nivel, C.p3(x, y0, 0.0), 14)
+	if y0 > -800.0 and abajo:
+		var b := Arte.esfera(TRONCO_R, Color("#6b4022"), capa, C.p3(x, y0, 0.0), 14)
 		b.material_override = m
 		b.scale = Vector3(1, 0.55, 1)
 		for i in 3:
-			var raiz := Arte.cilindro(0.02, 0.07, 1.1, Color("#5a3519"), nivel, C.p3(x, y0, 0) + Vector3(rng.randf_range(-0.5, 0.5), -0.6, rng.randf_range(0.0, 0.5)), 5)
+			var raiz := Arte.cilindro(0.02, 0.07, 1.1, Color("#5a3519"), capa, C.p3(x, y0, 0) + Vector3(rng.randf_range(-0.5, 0.5), -0.6, rng.randf_range(0.0, 0.5)), 5)
 			raiz.rotation.z = rng.randf_range(-0.3, 0.3)
 	# ramitas con hojas por detrás (adorno)
 	var y := a + 160.0
 	while y < y1 - 120.0:
 		if rng.randf() < 0.55:
 			var p := C.p3(x, y, 0) + Vector3(dx * 0.5, 0, -0.65)
-			var rama := Arte.cilindro(0.05, 0.1, 1.2, Color("#6b4022"), nivel, p + Vector3(dx * 0.45, 0.2, 0), 6)
+			var rama := Arte.cilindro(0.05, 0.1, 1.2, Color("#6b4022"), capa, p + Vector3(dx * 0.45, 0.2, 0), 6)
 			rama.rotation.z = -dx * 1.0
-			var hoja := Arte.esfera(0.35, HOJAS[rng.randi() % 4], nivel, p + Vector3(dx * 1.0, 0.55, 0), 10)
+			var hoja := Arte.esfera(0.35, HOJAS[rng.randi() % 4], capa, p + Vector3(dx * 1.0, 0.55, 0), 10)
 			hoja.scale = Vector3(1.3, 0.7, 1.0)
 		y += rng.randf_range(140.0, 260.0)
+
+
+## Remate redondeado del tronco y copa (hacia fuera y hacia atrás, para no tapar el juego)
+func _copa_tronco(s: String, y1: float, pequena: bool, m: Material, rng: RandomNumberGenerator) -> void:
+	var x := _x_tronco(s)
+	var dx := -1.0 if s == "L" else 1.0
+	var tapa := Arte.esfera(TRONCO_R * 0.92, Color.WHITE, capa, C.p3(x, y1, 0.0), 14)
+	tapa.material_override = m
+	tapa.scale = Vector3(1, 0.45, 1)
+	if pequena:
+		Arte.copa(capa, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.5, -0.7), 1.3, rng, HOJAS)
+	else:
+		Arte.copa(capa, C.p3(x, y1, 0) + Vector3(dx * 0.4, 0.4, -0.6), 1.6, rng, HOJAS)
 
 
 func _pinchos(s: String, a: float, b: float, rng: RandomNumberGenerator) -> void:
@@ -303,7 +398,7 @@ func _pinchos(s: String, a: float, b: float, rng: RandomNumberGenerator) -> void
 	mesh.radial_segments = 6
 	var mat := Arte.mat(Color("#ff2d1f"), 0.4, 0.6)
 	# franja de corteza roja oscura: avisa de lejos
-	var franja := Arte.cilindro(TRONCO_R + 0.02, TRONCO_R + 0.02, (b - a) * C.K + 0.3, Color("#7a1f18"), nivel, C.p3(x, (a + b) / 2.0, 0), 18)
+	var franja := Arte.cilindro(TRONCO_R + 0.02, TRONCO_R + 0.02, (b - a) * C.K + 0.3, Color("#7a1f18"), capa, C.p3(x, (a + b) / 2.0, 0), 18)
 	franja.material_override = Arte.mat(Color("#6e1410"), 0.9)
 	var y := a
 	var i := 0
@@ -313,7 +408,7 @@ func _pinchos(s: String, a: float, b: float, rng: RandomNumberGenerator) -> void
 			var sx := sqrt(maxf(0.0, TRONCO_R * TRONCO_R - zz * zz))
 			var dir := Vector3(dx * sx, 0.0, zz).normalized()
 			var p := Vector3(cen.x + dx * sx, y * C.K, zz) + dir * 0.18
-			var mi := Arte.malla(mesh, mat, nivel, p)
+			var mi := Arte.malla(mesh, mat, capa, p)
 			mi.basis = Basis(Quaternion(Vector3.UP, dir))
 		y += 16.0
 		i += 1
@@ -321,7 +416,7 @@ func _pinchos(s: String, a: float, b: float, rng: RandomNumberGenerator) -> void
 
 func _liana(h: Dictionary, rng: RandomNumberGenerator) -> void:
 	var n := Node3D.new()
-	nivel.add_child(n)
+	capa.add_child(n)
 	var abajo := C.p3(h.x, h.y, 0.1)
 	var arriba := abajo + Vector3(rng.randf_range(-0.4, 0.4), 15.0, -0.4)
 	var medio := (abajo + arriba) * 0.5 + Vector3(rng.randf_range(-0.6, 0.6), 0, 0)
@@ -343,7 +438,7 @@ func _liana(h: Dictionary, rng: RandomNumberGenerator) -> void:
 	var anillo := _anillo(0.42, Color(1.0, 0.92, 0.4, 0.9))
 	anillo.position = abajo
 	anillo.visible = false
-	nivel.add_child(anillo)
+	capa.add_child(anillo)
 	lianas.append({"n": n, "anillo": anillo, "h": h})
 
 
@@ -362,7 +457,7 @@ func _seta(se: Dictionary) -> void:
 	var n := Node3D.new()
 	var dx := 1.0 if se.s == "L" else -1.0
 	n.position = C.p3(C.WALL if se.s == "L" else C.W - C.WALL, se.y - 14.0, 0.25)
-	nivel.add_child(n)
+	capa.add_child(n)
 	var tallo := Arte.cilindro(0.11, 0.14, 0.35, Color("#f3e6c8"), n, Vector3(dx * 0.1, 0, 0), 8)
 	tallo.rotation.z = -dx * PI / 2
 	var som := Node3D.new()
@@ -441,7 +536,7 @@ func _murcielago() -> Node3D:
 func _bandera(c: Dictionary) -> void:
 	var n := Node3D.new()
 	n.position = C.p3(C.WALL - 6.0, c.y + 40.0, 0.75)
-	nivel.add_child(n)
+	capa.add_child(n)
 	Arte.cilindro(0.04, 0.04, 1.3, Color("#e9e2d0"), n, Vector3(0, 0.3, 0), 6)
 	var tela := Arte.esfera(0.3, Color("#ff9f1c"), n, Vector3(0.3, 0.75, 0), 10)
 	tela.scale = Vector3(1.0, 0.55, 0.08)
@@ -451,7 +546,7 @@ func _bandera(c: Dictionary) -> void:
 func _meta(y: float) -> void:
 	var n := Node3D.new()
 	n.position = C.p3(C.W / 2.0, y + 60.0, 0.3)
-	nivel.add_child(n)
+	capa.add_child(n)
 	# cuerda con banderines de colores de árbol a árbol
 	var cuerda := Arte.cilindro(0.025, 0.025, 7.6, Color("#e9e2d0"), n, Vector3(0, 0.9, 0), 6)
 	cuerda.rotation.z = PI / 2
@@ -472,9 +567,14 @@ func _meta(y: float) -> void:
 
 
 # ================= fondo de selva =================
-func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
+## Fondo de selva desde fondo_top hasta alto (m). En el infinito se va añadiendo por trozos.
+func _ampliar_fondo(alto: float) -> void:
+	var rng := _rng
+	var desde := fondo_top
 	fondo = Node3D.new()
 	add_child(fondo)
+	fondos.append({"n": fondo, "y1": alto})
+	fondo_top = alto
 	var capas := [
 		{"z": -3.6, "sep": 2.2, "r": Vector2(0.3, 0.55), "tronco": Color(tema.capas[0][0]), "hoja": Color(tema.capas[0][1]), "ancho": 9.0},
 		{"z": -10.0, "sep": 2.6, "r": Vector2(0.5, 0.9), "tronco": Color(tema.capas[1][0]), "hoja": Color(tema.capas[1][1]), "ancho": 16.0},
@@ -483,7 +583,7 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 	for cp in capas:
 		var troncos := []
 		var copas := []
-		var y := -20.0
+		var y := desde
 		while y < alto:
 			var x := rng.randf_range(-cp.ancho, cp.ancho)
 			# la capa cercana deja libre el centro (allí se juega)
@@ -503,7 +603,7 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 		fondo.add_child(_multi(esf, copas, cp.hoja))
 	# lianas colgando en la capa cercana
 	var lianas_f := []
-	var y2 := 0.0
+	var y2 := desde
 	while y2 < alto:
 		var x := rng.randf_range(4.2, 8.5) * (1.0 if rng.randf() < 0.5 else -1.0)
 		lianas_f.append(Transform3D(Basis().scaled(Vector3(0.05, rng.randf_range(4.0, 9.0), 0.05)), Vector3(x, y2, -2.2)))
@@ -512,7 +612,7 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 	# selva profunda: flores y setas que brillan en la penumbra
 	if tema.flores:
 		var brillos := []
-		var y4 := 0.0
+		var y4 := desde
 		while y4 < alto:
 			var x := rng.randf_range(3.6, 9.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 			var s := rng.randf_range(0.12, 0.3)
@@ -539,7 +639,7 @@ func _construir_fondo(alto: float, rng: RandomNumberGenerator) -> void:
 	mr.albedo_color = Color(1.0, 0.95, 0.6, 0.09)
 	mr.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mr.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var y3 := 5.0
+	var y3 := desde + 5.0
 	while y3 < alto:
 		var q := Arte.malla(rayo, mr, fondo, Vector3(rng.randf_range(-6, 6), y3, -6.5))
 		q.rotation.z = -0.45
@@ -571,6 +671,8 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	t += dt
 	var m := sim.m
 	var w := sim.w
+	if w.inf:
+		_infinito(sim)
 	mono.actualizar(m, t, dt)
 	var ko: bool = sim.run.ko > 0.0 or (sim.run.jefe and sim.gor.hp <= 0)
 	if amigos:
@@ -593,6 +695,8 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	for i in monedas.size():
 		var c: Dictionary = w.coins[i]
 		var mi: MeshInstance3D = monedas[i]
+		if not is_instance_valid(mi):
+			continue
 		var cerca := absf(c.y - cy_px) < 700.0
 		mi.visible = cerca and not c.got
 		if mi.visible:
@@ -612,6 +716,8 @@ func actualizar(sim: Sim, dt: float, en_juego: bool) -> void:
 	for i in avispas.size():
 		var a: Dictionary = w.wasps[i]
 		var n: Node3D = avispas[i]
+		if not is_instance_valid(n):
+			continue
 		n.position = C.p3(a.x, a.cy, 0.2)
 		if n.has_meta("bat"):
 			n.rotation.z = cos(a.ph) * 0.3

@@ -37,6 +37,14 @@ var seen := {}
 var mid = null
 var tuto := false
 var rng := RandomNumberGenerator.new()
+# modo infinito
+var inf := false
+var cola: Array = []           # tramos que faltan de la zona actual
+var zona_n := ""
+var zonas_vistas: Array = []
+var cartel := ""
+var podados := {"coins": 0, "wasps": 0}
+var lim_podado := -INF   # cuántos se han borrado por abajo (la vista los sigue por índice)
 
 
 func r() -> float:
@@ -508,7 +516,8 @@ static func plan(l: int) -> Array:
 
 func add_chunk(type: String, d: float) -> void:
 	var y := top
-	if not seen.has(type) and C.INTRO.has(type) and lvl <= C.LEVELS.size() and C.LEVELS[lvl - 1].nuevo == type:
+	var es_nuevo: bool = inf or (lvl >= 1 and lvl <= C.LEVELS.size() and C.LEVELS[lvl - 1].nuevo == type)
+	if not seen.has(type) and C.INTRO.has(type) and es_nuevo:
 		texto(y + 40.0, C.INTRO[type])
 	tuto = lvl == 1 and type == "gap" and not seen.has("gap")
 	seen[type] = true
@@ -576,6 +585,96 @@ static func nuevo(nivel: int) -> Mundo:
 	w.finish = y0 + 240.0
 	w.top += 900.0
 	return w
+
+
+## Modo infinito: empieza con un tronco tranquilo y se va alargando por zonas.
+static func infinito(semilla: int) -> Mundo:
+	var w := Mundo.new()
+	w.lvl = C.INF
+	w.inf = true
+	w.rng.seed = semilla
+	w.both(-900.0, 260.0)
+	for i in 3:
+		w.coin(C.CL, 110.0 + i * 34.0)
+	w.texto(330.0, "MODO INFINITO\n¡Sube todo lo que puedas!")
+	w.extender(0.0)
+	return w
+
+
+## Dificultad por altura (como el número de nivel: empieza en 1 y llega hasta 21)
+func dif() -> float:
+	return minf(21.0, 1.0 + top / 3000.0)
+
+
+## Zona nueva: primero las que no han salido, nunca una de las dos últimas; se alargan con la altura
+func _zona_inf() -> Array:
+	var d := dif() - 1.0
+	var ok := []
+	for z in C.ZONAS:
+		if z.d <= d and z.n != zona_n and not zonas_vistas.slice(-2).has(z.n):
+			ok.append(z)
+	var nuevas := ok.filter(func(z): return not zonas_vistas.has(z.n))
+	var pool: Array = nuevas if nuevas.size() > 0 else (ok if ok.size() > 0 else C.ZONAS)
+	var z: Dictionary = pool[int(r() * pool.size()) % pool.size()]
+	zona_n = z.n
+	zonas_vistas.append(z.n)
+	var n := mini(z.t.size() + 1, 2 + int(d / 1.5))
+	var out := []
+	for i in n:
+		out.append(z.t[i % z.t.size()])
+	return out
+
+
+## Genera tramos hasta 2200 px por encima de y. Devuelve true si ha añadido algo.
+func extender(y: float) -> bool:
+	var hay := false
+	while top < y + 2200.0:
+		if cola.is_empty():
+			var t := _zona_inf()
+			cola.append("basic")
+			cartel = zona_n
+			cola.append_array(t)
+		var tipo: String = cola.pop_front()
+		if cartel != "" and tipo == "basic":
+			texto(top + 170.0, cartel.to_upper())
+			cartel = ""
+		# cada tramo, como poco, con la dificultad del nivel donde se presenta (para eso está pensado)
+		add_chunk(tipo, maxf(dif(), _nivel_intro(tipo)))
+		hay = true
+	return hay
+
+
+static func _nivel_intro(tipo: String) -> float:
+	for i in C.LEVELS.size():
+		if C.LEVELS[i].nuevo == tipo:
+			return float(i + 1)
+	return 1.0
+
+
+## Borra lo que ya queda muy abajo (modo infinito)
+func podar(lim: float) -> void:
+	lim_podado = lim
+	while coins.size() > 0 and coins[0].y < lim:
+		coins.pop_front()
+		podados.coins += 1
+	while wasps.size() > 0 and wasps[0].y < lim:
+		wasps.pop_front()
+		podados.wasps += 1
+	var f := func(o): return o.y > lim
+	hooks = hooks.filter(f)
+	setas = setas.filter(f)
+	texts = texts.filter(f)
+	flores = flores.filter(f)
+	birds = birds.filter(f)
+	hunters = hunters.filter(f)
+	darts = darts.filter(f)
+	snakes = snakes.filter(func(o): return o.top > lim)
+	spiders = spiders.filter(func(o): return o.y0 > lim)
+	zones = zones.filter(func(o): return o.y1 > lim)
+	chunks = chunks.filter(func(c): return c[0] + c[1] > lim)
+	for s in ["L", "R"]:
+		walls[s] = walls[s].filter(func(g): return g.y1 > lim)
+		thorns[s] = thorns[s].filter(func(t): return t[1] > lim)
 
 
 func tramo_de(y: float) -> int:
