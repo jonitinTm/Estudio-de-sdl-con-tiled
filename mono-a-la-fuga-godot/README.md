@@ -112,6 +112,12 @@ luz que cambia al subir. Tico y Gruñón están hechos con piezas 3D y animados 
     de hojas por vencer a Gruñón, la cinta de jaguar por Manchas, las plumas por Doña Pluma, el
     Dragoncito por Ascuas y Tico Plátano por llegar a 300 m en el infinito.
 
+- **Tico** es más alto y tiene más detalle: orejas grandes con el interior rosa que rebotan al
+  saltar, ojos grandes con brillo de cristal, mechón rizado, pañuelo rojo de aventurero, bolsita
+  de plátanos, dedos, tobilleras y muñequeras de liana y cola anillada con borla.
+- **Fondo de día** más abierto y soleado: cielo azul vivo, islas de selva flotando con cascadas y
+  casitas, banderines de colores entre postes de bambú y burbujas que suben despacio.
+
 ## Estructura
 
 | Archivo | Qué hace |

@@ -6,7 +6,8 @@ extends Node3D
 const TRONCO_R := 0.85
 ## Ambiente de cada mundo: mundo 1 de día; mundo 2, la selva profunda al atardecer
 const TEMAS := [
-	{"cielo": ["#1479a6", "#8fd3b0", "#8fcf9a", "#2d6b3a"], "niebla": ["#5fa585", "#c9b070"], "sol": ["#fff1cf", "#ffd28a"],
+	{"cielo": ["#0f7fe0", "#9fe4ff", "#b8ecc0", "#2d6b3a"], "niebla": ["#8fd0e8", "#e8d890"], "sol": ["#fff4d8", "#ffe0a0"],
+		"roca": "#c9a986", "hierba": "#dcc53a", "sol_e": 1.75, "amb": 0.7, "abierto": true, "niebla_d": 0.005,
 		"sol_rot": Vector3(-38, -32, 0), "hojas": ["#3f9a32", "#57b83a", "#2f7d2a", "#74c947"],
 		"capas": [["#3a2414", "#1f6a26"], ["#2c3f2a", "#2a7a3a"], ["#36584a", "#468a5e"]], "polen": "#fff7a8", "flores": false},
 	{"cielo": ["#2b1f5c", "#ff9a5a", "#d08a6a", "#3a2a40"], "niebla": ["#6f5a80", "#d98a66"], "sol": ["#ffc08a", "#ff8a5a"],
@@ -59,6 +60,7 @@ var banderas: Array = []
 var avisos: Array = []       # anillos rojos de la ayuda automática
 var carteles: Array = []
 var polen: CPUParticles3D
+var burbujas: CPUParticles3D
 var cam_y := 0.0
 var cam_x := 0.0
 var zoom := 1.0
@@ -158,6 +160,38 @@ func _entorno() -> void:
 	polen.mesh = pm
 	polen.position = Vector3(0, 0, -1)
 	cam.add_child(polen)
+	# burbujas grandes que suben despacio por detrás del juego
+	burbujas = CPUParticles3D.new()
+	burbujas.amount = 9
+	burbujas.lifetime = 14.0
+	burbujas.preprocess = 14.0
+	burbujas.local_coords = false
+	burbujas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	burbujas.emission_box_extents = Vector3(9, 10, 2.5)
+	burbujas.direction = Vector3(0, 1, 0)
+	burbujas.spread = 15.0
+	burbujas.gravity = Vector3.ZERO
+	burbujas.initial_velocity_min = 0.25
+	burbujas.initial_velocity_max = 0.6
+	burbujas.scale_amount_min = 0.6
+	burbujas.scale_amount_max = 1.4
+	var bm := SphereMesh.new()
+	bm.radius = 0.45
+	bm.height = 0.9
+	bm.radial_segments = 16
+	bm.rings = 8
+	var bmat := StandardMaterial3D.new()
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.albedo_color = Color(0.75, 0.9, 1.0, 0.18)
+	bmat.roughness = 0.05
+	bmat.metallic_specular = 1.0
+	bmat.rim_enabled = true
+	bmat.rim = 1.0
+	bmat.rim_tint = 0.0
+	bm.material = bmat
+	burbujas.mesh = bm
+	burbujas.position = Vector3(0, 0, -6.0)
+	cam.add_child(burbujas)
 	# luna llena (solo de noche): va con la cámara, muy al fondo
 	luna = Node3D.new()
 	luna.position = Vector3(3.0, 7.0, -40.0)
@@ -336,6 +370,9 @@ func _tema(i: int) -> void:
 	sol.light_energy = tema.get("sol_e", 1.5)
 	env.ambient_light_energy = tema.get("amb", 0.55)
 	luna.visible = tema.get("luna", false)
+	env.fog_density = tema.get("niebla_d", 0.011)
+	burbujas.emitting = not tema.get("brasas", false)
+	burbujas.visible = burbujas.emitting
 
 
 func _x_tronco(s: String) -> float:
@@ -581,6 +618,8 @@ func _ampliar_fondo(alto: float) -> void:
 		{"z": -10.0, "sep": 2.6, "r": Vector2(0.5, 0.9), "tronco": Color(tema.capas[1][0]), "hoja": Color(tema.capas[1][1]), "ancho": 16.0},
 		{"z": -24.0, "sep": 3.2, "r": Vector2(0.9, 1.6), "tronco": Color(tema.capas[2][0]), "hoja": Color(tema.capas[2][1]), "ancho": 30.0},
 	]
+	# de día el fondo es más abierto: menos árboles detrás, para que se vean las islas y el cielo
+	var abierto: bool = tema.get("abierto", false)
 	for cp in capas:
 		var troncos := []
 		var copas := []
@@ -596,7 +635,7 @@ func _ampliar_fondo(alto: float) -> void:
 			for k in 4:
 				var s := rng.randf_range(1.2, 2.4) * (1.0 + absf(cp.z) / 14.0)
 				copas.append(Transform3D(Basis().scaled(Vector3(s * 1.3, s * 0.8, s)), Vector3(x + rng.randf_range(-1.5, 1.5) * s, y + h + rng.randf_range(-1.0, 1.0), cp.z + rng.randf_range(-1.0, 1.0))))
-			y += cp.sep * rng.randf_range(0.5, 1.2)
+			y += cp.sep * rng.randf_range(0.5, 1.2) * (1.0 if cp.z > -5.0 or not abierto else 1.9)
 		fondo.add_child(_multi(CylinderMesh.new(), troncos, cp.tronco))
 		var esf := SphereMesh.new()
 		esf.radial_segments = 10
@@ -631,6 +670,7 @@ func _ampliar_fondo(alto: float) -> void:
 		mat.emission_energy_multiplier = 2.0
 		mib.material_override = mat
 		fondo.add_child(mib)
+	_decorados(desde, alto, rng)
 	# rayos de sol entre las hojas
 	var rayo := QuadMesh.new()
 	rayo.size = Vector2(2.2, 30.0)
@@ -645,6 +685,121 @@ func _ampliar_fondo(alto: float) -> void:
 		var q := Arte.malla(rayo, mr, fondo, Vector3(rng.randf_range(-6, 6), y3, -6.5))
 		q.rotation.z = -0.45
 		y3 += rng.randf_range(10.0, 18.0)
+
+
+## Decorados del fondo: islas de selva flotando con cascadas y casitas, y banderines de colores
+## colgados de postes de bambú. Van detrás del juego, con los colores del ambiente.
+func _decorados(desde: float, alto: float, rng: RandomNumberGenerator) -> void:
+	var roca := Color(tema.get("roca", tema.capas[2][1]))
+	var hierba := Color(tema.get("hierba", tema.hojas[3]))
+	var noche: bool = tema.get("luna", false)
+	# islas flotantes, una cada 14-22 m, alternando lados
+	var y := desde + rng.randf_range(4.0, 12.0)
+	var lado := 1.0 if rng.randf() < 0.5 else -1.0
+	while y < alto:
+		_isla(Vector3(lado * rng.randf_range(6.0, 11.0), y, rng.randf_range(-19.0, -14.0)), rng.randf_range(2.6, 4.2), roca, hierba, rng)
+		lado = -lado
+		y += rng.randf_range(14.0, 22.0)
+	# banderines entre postes de bambú, en la capa cercana del fondo (a los lados del juego)
+	var tri := CylinderMesh.new()
+	tri.top_radius = 0.0
+	tri.bottom_radius = 0.34
+	tri.height = 0.6
+	tri.radial_segments = 3
+	tri.rings = 1
+	var tris := []
+	var cols := []
+	var paleta := [Color("#ff5a6a"), Color("#ffd23f"), Color("#4fc3f7"), Color("#7cf08c"), Color("#ff7ad9"), Color("#ff9f1c")]
+	var y2 := desde + rng.randf_range(2.0, 6.0)
+	while y2 < alto:
+		var sx := 1.0 if rng.randf() < 0.5 else -1.0
+		var z := rng.randf_range(-9.0, -7.5)
+		var xa := sx * rng.randf_range(5.5, 7.5)
+		var xb := -sx * rng.randf_range(1.0, 7.0)
+		var ya := y2 + rng.randf_range(-0.5, 0.5)
+		var yb := y2 + rng.randf_range(-1.0, 1.5)
+		for px in [[xa, ya], [xb, yb]]:
+			var poste := Arte.cilindro(0.12, 0.14, 4.0, Color("#3fa04a"), fondo, Vector3(px[0], px[1] - 1.6, z), 8)
+			poste.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for k in 3:
+				Arte.cilindro(0.15, 0.15, 0.08, Color("#d8b04a"), fondo, Vector3(px[0], px[1] - 3.0 + k * 1.2, z), 8)
+		# cuerda en curva y banderines colgando
+		var a := Vector3(xa, ya + 0.35, z)
+		var b := Vector3(xb, yb + 0.35, z)
+		var n := 11
+		var prev := a
+		for i in range(1, n + 1):
+			var u := float(i) / n
+			var p := a.lerp(b, u) + Vector3(0, -sin(u * PI) * 1.4, 0)
+			var cu := Arte.cilindro(0.035, 0.035, prev.distance_to(p), Color("#e9dcc0"), fondo, (prev + p) * 0.5, 4)
+			cu.basis = Basis(Quaternion(Vector3.UP, (p - prev).normalized()))
+			if i < n:
+				tris.append(Transform3D(Basis(Vector3.FORWARD, PI).rotated(Vector3.UP, rng.randf_range(-0.3, 0.3)), p + Vector3(0, -0.32, 0)))
+				cols.append(paleta[(i + int(y2)) % paleta.size()])
+			prev = p
+		y2 += rng.randf_range(7.0, 11.0)
+	if tris.size() > 0:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = tri
+		mm.instance_count = tris.size()
+		for i in tris.size():
+			mm.set_instance_transform(i, tris[i])
+			mm.set_instance_color(i, cols[i].darkened(0.35) if noche else cols[i])
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.roughness = 0.9
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fondo.add_child(mi)
+
+
+## Isla de selva flotando: roca en cono hacia abajo, hierba arriba, árboles, a veces una casita y una cascada
+func _isla(p: Vector3, r: float, roca: Color, hierba: Color, rng: RandomNumberGenerator) -> void:
+	var n := Node3D.new()
+	n.position = p
+	fondo.add_child(n)
+	var cono := Arte.cilindro(r, r * 0.15, r * 1.6, roca, n, Vector3(0, -r * 0.8, 0), 9)
+	cono.rotation.y = rng.randf() * TAU
+	for k in 3:
+		var bloque := Arte.esfera(r * rng.randf_range(0.35, 0.55), roca.darkened(rng.randf_range(0.0, 0.15)), n,
+			Vector3(rng.randf_range(-r, r) * 0.6, -r * rng.randf_range(0.3, 1.0), rng.randf_range(-0.3, 0.6) * r), 8)
+		bloque.scale = Vector3(1, 0.8, 1)
+	var cesped := Arte.cilindro(r * 1.05, r, 0.35, hierba, n, Vector3(0, 0.15, 0), 12)
+	cesped.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bulto := Arte.esfera(r * 0.7, hierba.lerp(Color("#7cc84a"), 0.4), n, Vector3(rng.randf_range(-0.4, 0.4) * r, 0.3, 0), 10)
+	bulto.scale = Vector3(1.3, 0.45, 1.0)
+	for k in rng.randi_range(1, 3):
+		var x := rng.randf_range(-0.7, 0.7) * r
+		var h := rng.randf_range(1.2, 2.4)
+		Arte.cilindro(0.12, 0.18, h, Color(tema.capas[1][0]).lightened(0.2), n, Vector3(x, 0.3 + h / 2.0, 0), 6)
+		Arte.copa(n, Vector3(x, 0.4 + h, 0), rng.randf_range(0.9, 1.4), rng, HOJAS)
+	# casita de madera con tejado rojo
+	if rng.randf() < 0.45:
+		var cx := rng.randf_range(-0.5, 0.5) * r
+		var caja := BoxMesh.new()
+		caja.size = Vector3(1.0, 0.8, 0.9)
+		Arte.malla(caja, Arte.mat(Color("#c98a4a")), n, Vector3(cx, 0.75, 0.3))
+		var tejado := Arte.cilindro(0.0, 0.85, 0.6, Color("#e2483a"), n, Vector3(cx, 1.45, 0.3), 4)
+		tejado.rotation.y = PI / 4
+	# cascada: una cortina de agua clara que cae del borde y se pierde abajo
+	if rng.randf() < 0.6:
+		var q := QuadMesh.new()
+		q.size = Vector2(0.9, 9.0)
+		var ma := StandardMaterial3D.new()
+		ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ma.albedo_color = Color(0.75, 0.92, 1.0, 0.55)
+		ma.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var ag := Arte.malla(q, ma, n, Vector3(r * 0.6 * (1.0 if p.x < 0 else -1.0), -4.3, r * 0.75))
+		ag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var espuma := Arte.esfera(0.5, Color(1, 1, 1, 0.6), n, ag.position + Vector3(0, 4.4, 0), 8)
+		espuma.material_override = Arte.sin_luz(Color(1, 1, 1, 0.6))
+		espuma.scale = Vector3(1.2, 0.4, 0.6)
 
 
 func _multi(mesh: Mesh, ts: Array, col: Color) -> MultiMeshInstance3D:

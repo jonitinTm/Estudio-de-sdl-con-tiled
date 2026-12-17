@@ -23,7 +23,8 @@ var _giro := 0.0
 var mat_piel: StandardMaterial3D
 var mat_osc: StandardMaterial3D
 var mat_cara: StandardMaterial3D
-var pelo: Array = []          # pelos de punta (se esconden con gorro)
+var pelo: Array = []
+var orejas: Array = []        # se mueven un poco con los saltos          # pelos de punta (se esconden con gorro)
 var gorro: Node3D
 var casco: Node3D
 var burbuja: Node3D
@@ -34,53 +35,105 @@ var _t := 0.0
 func _ready() -> void:
 	cuerpo = Node3D.new()
 	add_child(cuerpo)
-	# tronco y barriga
-	var t := Arte.esfera(0.25, PIEL, cuerpo, Vector3(0, -0.02, 0))
-	t.scale = Vector3(1.0, 1.15, 0.9)
-	var b := Arte.esfera(0.17, CARA, cuerpo, Vector3(0, -0.04, 0.12))
-	b.scale = Vector3(1.0, 1.15, 0.7)
-	# cabeza
+	# tronco y barriga: más alto y estilizado (forma de pera)
+	var t := Arte.esfera(0.24, PIEL, cuerpo, Vector3(0, -0.06, 0))
+	t.scale = Vector3(0.95, 1.4, 0.88)
+	var pecho := Arte.esfera(0.2, PIEL, cuerpo, Vector3(0, 0.12, -0.01))
+	pecho.scale = Vector3(1.0, 0.9, 0.9)
+	var b := Arte.esfera(0.16, CARA, cuerpo, Vector3(0, -0.08, 0.12))
+	b.scale = Vector3(0.95, 1.45, 0.7)
+	# cabeza: algo más arriba, con cuello
 	cabeza = Node3D.new()
-	cabeza.position = Vector3(0, 0.36, 0.02)
+	cabeza.position = Vector3(0, 0.45, 0.02)
 	cuerpo.add_child(cabeza)
-	Arte.esfera(0.24, PIEL, cabeza)
-	var cara := Arte.esfera(0.17, CARA, cabeza, Vector3(0, -0.05, 0.13))
-	cara.scale = Vector3(1.25, 0.95, 0.75)
-	var frente := Arte.esfera(0.12, CARA, cabeza, Vector3(0, 0.07, 0.15))
-	frente.scale = Vector3(1.6, 0.8, 0.6)
+	var crane := Arte.esfera(0.24, PIEL, cabeza)
+	crane.scale = Vector3(1.0, 1.05, 1.0)
+	var cara := Arte.esfera(0.17, CARA, cabeza, Vector3(0, -0.07, 0.13))
+	cara.scale = Vector3(1.15, 0.9, 0.75)
+	# antifaz de la cara en forma de corazón: dos lóbulos sobre los ojos
 	for sx in [-1.0, 1.0]:
-		var oreja := Arte.esfera(0.1, PIEL, cabeza, Vector3(sx * 0.25, 0.04, -0.02))
-		oreja.scale = Vector3(0.7, 1.0, 0.5)
-		var dentro := Arte.esfera(0.065, CARA, oreja, Vector3(0, 0, 0.06))
-		dentro.scale = Vector3(1, 1, 0.5)
-		var ojo := Arte.esfera(0.062, Color.WHITE, cabeza, Vector3(sx * 0.085, 0.07, 0.22))
-		ojo.scale = Vector3(0.85, 1.1, 0.6)
-		var pupila := Arte.esfera(0.034, Color("#1d0f07"), ojo, Vector3(sx * 0.005, -0.005, 0.05))
-		Arte.esfera(0.011, Color.WHITE, pupila, Vector3(0.012, 0.014, 0.025))
+		var lob := Arte.esfera(0.1, CARA, cabeza, Vector3(sx * 0.075, 0.06, 0.15))
+		lob.scale = Vector3(1.0, 1.1, 0.6)
+	for sx in [-1.0, 1.0]:
+		# orejas grandes de taza, hacia fuera y un poco inclinadas
+		var piv := Node3D.new()
+		piv.position = Vector3(sx * 0.22, 0.08, 0.0)
+		piv.rotation.z = -sx * 0.25
+		cabeza.add_child(piv)
+		var oreja := Arte.esfera(0.16, PIEL, piv, Vector3(sx * 0.14, 0, 0), 16)
+		oreja.scale = Vector3(0.85, 1.0, 0.42)
+		var dentro := Arte.esfera(0.11, Color("#ff9e9e"), oreja, Vector3(0, -0.01, 0.13), 14)
+		dentro.scale = Vector3(1, 1, 0.4)
+		orejas.append(piv)
+		# ojos grandes y brillantes, con dos puntos de luz
+		var ojo := Arte.esfera(0.082, Color.WHITE, cabeza, Vector3(sx * 0.082, 0.065, 0.205), 16)
+		ojo.material_override = _mat_ojo(Color.WHITE)
+		ojo.scale = Vector3(0.82, 1.18, 0.6)
+		var iris := Arte.esfera(0.052, Color("#5a3416"), ojo, Vector3(sx * 0.004, -0.008, 0.055), 14)
+		iris.material_override = _mat_ojo(Color("#6a3a16"))
+		iris.scale = Vector3(1, 1, 0.6)
+		var pupila := Arte.esfera(0.032, Color("#120804"), iris, Vector3(0, 0, 0.025), 10)
+		Arte.esfera(0.016, Color.WHITE, pupila, Vector3(0.014, 0.018, 0.022), 8)
+		Arte.esfera(0.008, Color.WHITE, pupila, Vector3(-0.012, -0.014, 0.022), 6)
 		ojos.append(ojo)
-		var ceja := Arte.capsula(0.012, 0.09, PIEL_OSC, cabeza, Vector3(sx * 0.09, 0.15, 0.22))
+		var ceja := Arte.capsula(0.012, 0.09, PIEL_OSC, cabeza, Vector3(sx * 0.085, 0.19, 0.21))
 		ceja.rotation = Vector3(0, 0, PI / 2 + sx * 0.25)
-		var mejilla := Arte.esfera(0.03, Color("#ff9a8a", 0.8), cabeza, Vector3(sx * 0.13, -0.06, 0.2))
+		var mejilla := Arte.esfera(0.035, Color("#ff9a8a", 0.8), cabeza, Vector3(sx * 0.14, -0.07, 0.2))
 		mejilla.scale = Vector3(1, 0.6, 0.5)
-	Arte.esfera(0.022, Color("#3a1d0c"), cabeza, Vector3(-0.025, -0.03, 0.26))
-	Arte.esfera(0.022, Color("#3a1d0c"), cabeza, Vector3(0.025, -0.03, 0.26))
-	boca = Arte.esfera(0.05, Color("#7a2318"), cabeza, Vector3(0, -0.1, 0.235))
+	Arte.esfera(0.02, Color("#3a1d0c"), cabeza, Vector3(-0.022, -0.045, 0.27))
+	Arte.esfera(0.02, Color("#3a1d0c"), cabeza, Vector3(0.022, -0.045, 0.27))
+	boca = Arte.esfera(0.05, Color("#7a2318"), cabeza, Vector3(0, -0.12, 0.235))
 	boca.scale = Vector3(1.2, 0.35, 0.4)
-	# pelo de punta
-	for i in 3:
-		var p := Arte.esfera(0.05, PIEL_OSC, cabeza, Vector3((i - 1) * 0.06, 0.24, 0.02))
-		p.scale = Vector3(0.6, 1.4, 0.6)
-		p.rotation.z = (1 - i) * 0.4
+	# mechón rizado: va de la coronilla hacia la frente
+	for i in 5:
+		var u := float(i) / 4.0
+		var p := Arte.esfera(0.06 - u * 0.025, PIEL_OSC, cabeza, Vector3(sin(u * 2.2) * 0.05, 0.24 + sin(u * PI) * 0.06, -0.06 + u * 0.2))
+		p.scale = Vector3(0.8, 1.0, 1.1)
 		pelo.append(p)
+	# mechones de las mejillas (pelo que sale por los lados de la cara)
+	for sx in [-1.0, 1.0]:
+		for k in 2:
+			var m := Arte.esfera(0.05, PIEL, cabeza, Vector3(sx * (0.19 + k * 0.015), -0.08 - k * 0.06, 0.08), 10)
+			m.scale = Vector3(1.1, 0.75, 0.8)
+	# párpados de pelo (dan expresión) y dientecito
+	for sx in [-1.0, 1.0]:
+		var pa := Arte.esfera(0.072, PIEL, cabeza, Vector3(sx * 0.082, 0.125, 0.19), 12)
+		pa.scale = Vector3(1.0, 0.28, 0.65)
+		pa.rotation.z = -sx * 0.12
+	var diente := Arte.esfera(0.018, Color.WHITE, boca, Vector3(0.01, 0.35, 0.45), 6)
+	diente.scale = Vector3(1.2, 1.8, 0.6)
+	# pañuelo de aventurero al cuello, con nudo y pico
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.12
+	tm.outer_radius = 0.19
+	tm.rings = 24
+	tm.ring_segments = 10
+	var panuelo := Arte.malla(tm, Arte.mat(Color("#ff5a3a"), 0.7), cuerpo, Vector3(0, 0.24, 0.0))
+	panuelo.scale = Vector3(1.05, 0.8, 1.0)
+	var nudo := Arte.esfera(0.045, Color("#e8452a"), cuerpo, Vector3(0.08, 0.23, 0.17), 10)
+	nudo.scale = Vector3(1.2, 1.0, 0.8)
+	var pico := Arte.cilindro(0.0, 0.11, 0.15, Color("#ff5a3a"), cuerpo, Vector3(0.0, 0.14, 0.17), 3)
+	pico.rotation.x = PI
+	pico.scale = Vector3(1.0, 1.0, 0.35)
+	for k in 3:
+		Arte.esfera(0.012, Color("#fff2d0"), pico, Vector3((k - 1) * 0.03, 0.02, 0.03), 6)
+	# bandolera con bolsita de plátanos
+	var bolsa := Arte.esfera(0.075, Color("#c98a4a"), cuerpo, Vector3(-0.22, -0.22, 0.06), 12)
+	bolsa.scale = Vector3(1.0, 0.9, 0.7)
+	var solapa := Arte.esfera(0.06, Color("#8a5428"), bolsa, Vector3(0, 0.04, 0.04), 10)
+	solapa.scale = Vector3(1.2, 0.5, 0.8)
+	var pl := Arte.capsula(0.018, 0.1, Color("#ffe14d"), bolsa, Vector3(0.02, 0.09, 0.0))
+	pl.rotation.z = -0.4
 	# brazos y piernas: un pivote en el hombro/cadera y la pieza colgando
-	brazo_i = _miembro(Vector3(-0.2, 0.1, 0), 0.055, 0.3, PIEL, CARA)
-	brazo_d = _miembro(Vector3(0.2, 0.1, 0), 0.055, 0.3, PIEL, CARA)
-	pierna_i = _miembro(Vector3(-0.12, -0.22, 0), 0.065, 0.26, PIEL, CARA)
-	pierna_d = _miembro(Vector3(0.12, -0.22, 0), 0.065, 0.26, PIEL, CARA)
+	brazo_i = _miembro(Vector3(-0.2, 0.16, 0), 0.05, 0.38, PIEL, CARA)
+	brazo_d = _miembro(Vector3(0.2, 0.16, 0), 0.05, 0.38, PIEL, CARA)
+	pierna_i = _miembro(Vector3(-0.11, -0.3, 0), 0.058, 0.32, PIEL, CARA)
+	pierna_d = _miembro(Vector3(0.11, -0.3, 0), 0.058, 0.32, PIEL, CARA)
 	# cola (8 bolas, cada vez más finas)
-	for i in 9:
-		var r := 0.05 - i * 0.003
-		var c := Arte.esfera(r, PIEL if i < 8 else PIEL_OSC, null, Vector3.ZERO, 8)
+	for i in 12:
+		var r := 0.045 - i * 0.0018 if i < 11 else 0.06
+		var col := PIEL_OSC if (i % 3 == 2 or i == 11) else PIEL
+		var c := Arte.esfera(r, col, null, Vector3.ZERO, 10)
 		c.top_level = true
 		add_child(c)
 		cola.append(c)
@@ -88,10 +141,28 @@ func _ready() -> void:
 	mat_piel = Arte.mat(PIEL).duplicate()
 	mat_osc = Arte.mat(PIEL_OSC).duplicate()
 	mat_cara = Arte.mat(CARA).duplicate()
+	# acabado de juguete: algo de brillo y un borde de luz que lo separa del fondo
+	for mt in [mat_piel, mat_osc, mat_cara]:
+		mt.roughness = 0.55
+		mt.rim_enabled = true
+		mt.rim = 0.45
+		mt.rim_tint = 0.35
 	_reasignar(self, Arte.mat(PIEL), Arte.mat(PIEL_OSC), Arte.mat(CARA))
+	_suavizar(self)
 	casco = _casco()
 	burbuja = _burbuja()
 	scale = Vector3.ONE * 1.3
+
+
+## Más segmentos en las bolas grandes: contornos más redondos y suaves
+func _suavizar(n: Node) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.mesh is SphereMesh:
+			var sm := c.mesh as SphereMesh
+			if sm.radius >= 0.06:
+				sm.radial_segments = 28
+				sm.rings = 14
+		_suavizar(c)
 
 
 func _reasignar(n: Node, mp: Material, mo: Material, mc: Material) -> void:
@@ -222,12 +293,36 @@ func _burbuja() -> Node3D:
 	return n
 
 
+func _mat_ojo(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.08
+	m.clearcoat_enabled = true
+	m.clearcoat = 1.0
+	m.clearcoat_roughness = 0.05
+	return m
+
+
 func _miembro(pos: Vector3, r: float, largo: float, col: Color, mano: Color) -> Node3D:
 	var piv := Node3D.new()
 	piv.position = pos
 	cuerpo.add_child(piv)
 	Arte.capsula(r, largo, col, piv, Vector3(0, -largo / 2.0 + r, 0))
-	Arte.esfera(r * 1.25, mano, piv, Vector3(0, -largo + r * 0.8, 0.01))
+	var fin := Vector3(0, -largo + r * 0.8, 0.01)
+	var palma := Arte.esfera(r * 1.2, mano, piv, fin)
+	palma.scale = Vector3(1.0, 0.9, 0.8)
+	# tres dedos y el pulgar
+	for k in 3:
+		Arte.esfera(r * 0.42, mano, piv, fin + Vector3((k - 1) * r * 0.6, -r * 0.95, 0.03), 8)
+	Arte.esfera(r * 0.42, mano, piv, fin + Vector3(r * 0.95, -r * 0.1, r * 0.4), 8)
+	# muñequera de liana (en las piernas, tobillera)
+	var tm := TorusMesh.new()
+	tm.inner_radius = r * 0.95
+	tm.outer_radius = r * 1.35
+	tm.rings = 14
+	tm.ring_segments = 6
+	Arte.malla(tm, Arte.mat(Color("#5fb83a"), 0.7), piv, Vector3(0, -largo + r * 2.4, 0))
+	Arte.esfera(r * 0.35, Color("#8be05a"), piv, Vector3(r * 1.2, -largo + r * 2.4, r * 0.4), 6)
 	return piv
 
 
@@ -314,9 +409,18 @@ func actualizar(m: Dictionary, t: float, dt: float) -> void:
 	brazo_d.rotation.z = lerpf(brazo_d.rotation.z, bd, k)
 	pierna_i.rotation.z = lerpf(pierna_i.rotation.z, -pi_, k)
 	pierna_d.rotation.z = lerpf(pierna_d.rotation.z, pd, k)
+	# las orejas rebotan al saltar y se mueven un poco al trepar
+	var bote := 0.0
+	if st == "air":
+		bote = clampf(-float(m.vy) / 1500.0, -0.35, 0.35)
+	elif st == "tienda" or st == "cling":
+		bote = sin(t * 3.0) * 0.06
+	for i in orejas.size():
+		var sx := -1.0 if i == 0 else 1.0
+		orejas[i].rotation.z = lerpf(orejas[i].rotation.z, -sx * (0.25 + bote), minf(1.0, dt * 10.0))
 	# parpadeo y cara
 	_parpadeo -= dt
-	var ojo_y := 1.1
+	var ojo_y := 1.18
 	if _parpadeo < 0.0:
 		ojo_y = 0.15
 		if _parpadeo < -0.12:
@@ -330,7 +434,7 @@ func actualizar(m: Dictionary, t: float, dt: float) -> void:
 
 
 func _cola(m: Dictionary, t: float) -> void:
-	var base := cuerpo.global_transform * Vector3(0.0, -0.2, -0.18)
+	var base := cuerpo.global_transform * Vector3(0.0, -0.3, -0.18)
 	if m.st == "swing" and m.hook != null:
 		# la cola se agarra a la liana: una curva de Tico hasta el gancho
 		var fin := C.p3(m.hook.x, m.hook.y, 0.15)
